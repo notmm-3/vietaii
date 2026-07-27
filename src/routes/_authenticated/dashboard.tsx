@@ -1,0 +1,235 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TradingViewChart, TradingViewMini } from "@/components/tradingview";
+import { useStore } from "@/lib/store";
+import { fmtUsd } from "@/lib/prices";
+import { toast } from "sonner";
+import {
+  ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Wallet as WalletIcon, X,
+  DollarSign, TrendingUp, TrendingDown, Award, Zap, Newspaper, ArrowUpRight,
+} from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/dashboard")({
+  head: () => ({ meta: [
+    { title: "Dashboard — VIET AI" },
+    { name: "description", content: "Your VIET AI trading dashboard." },
+    { property: "og:title", content: "Dashboard — VIET AI" },
+  ]}),
+  component: Dashboard,
+});
+
+function Dashboard() {
+  const user = useStore((s) => s.currentUser())!;
+  const wallet = useStore((s) => s.wallets[user.id]);
+  const trades = useStore((s) => s.trades.filter((t) => t.userId === user.id).slice(0, 5));
+  const placeTrade = useStore((s) => s.placeTrade);
+  const [asset, setAsset] = useState("BTCUSDT");
+  const [amount, setAmount] = useState("100");
+  const [leverage, setLeverage] = useState("10");
+  const [showWallet, setShowWallet] = useState(true);
+
+  const trade = (side: "buy" | "sell") => {
+    const amt = Number(amount);
+    if (!amt || amt < 10) { toast.error("Minimum amount is $10"); return; }
+    const res = placeTrade(asset, side, amt, Number(leverage));
+    if (!res.ok) { toast.error(res.error!); return; }
+    toast.success(`${side.toUpperCase()} order executed on ${asset}`);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold md:text-3xl">Welcome back, {user.fullName.split(" ")[0]}!</h1>
+          <p className="text-sm text-muted-foreground">Your investment dashboard overview</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => toast.info("Web3 wallet integration coming soon.")}><WalletIcon className="mr-2 h-4 w-4" />Connect Wallet</Button>
+          <Button asChild className="bg-success text-success-foreground hover:bg-success/90"><Link to="/investment-plans"><ArrowUpRight className="mr-2 h-4 w-4" />Invest Now</Link></Button>
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="glass-card p-5 lg:col-span-1">
+          <div className="flex items-center justify-between text-sm">
+            <div className="flex items-center gap-2"><WalletIcon className="h-4 w-4 text-primary" /><span className="font-semibold">Account Balance</span></div>
+            <Badge className="bg-success/20 text-success">Verified</Badge>
+          </div>
+          <div className="mt-1 text-xs text-muted-foreground">Your available funds</div>
+          <div className="mt-3 text-3xl font-bold gradient-text">{fmtUsd(wallet.balance)}</div>
+          <div className="mt-3 flex flex-wrap gap-2 text-xs">
+            <Badge variant="outline" className="border-success/40 bg-success/10 text-success">Available for Withdrawal</Badge>
+            {user.verified && <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary"><CheckCircle2 className="mr-1 h-3 w-3" />Verified Account</Badge>}
+          </div>
+          <div className="mt-4 flex gap-2">
+            <Button asChild className="flex-1 gradient-primary text-primary-foreground"><Link to="/wallet"><ArrowDownToLine className="mr-1 h-4 w-4" />Deposit</Link></Button>
+            <Button asChild variant="outline" className="flex-1"><Link to="/wallet"><ArrowUpFromLine className="mr-1 h-4 w-4" />Withdraw</Link></Button>
+          </div>
+        </Card>
+
+        <div className="grid grid-cols-2 gap-4 lg:col-span-2">
+          <StatCard label="Total Profit" value={fmtUsd(wallet.totalProfit)} icon={DollarSign} tone="success" note="Last period" />
+          <StatCard label="Total Deposit" value={fmtUsd(wallet.totalDeposit)} icon={ArrowDownToLine} tone="primary" note="All time" />
+          <StatCard label="Total Withdrawal" value={fmtUsd(wallet.totalWithdrawal)} icon={ArrowUpFromLine} tone="accent" note="All time" />
+          <StatCard label="Bonus" value={fmtUsd(wallet.bonus)} icon={Award} tone="warning" note="All time" />
+        </div>
+      </div>
+
+      {user.verified && (
+        <Card className="glass-card flex items-center gap-4 p-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-success/20"><CheckCircle2 className="h-5 w-5 text-success" /></div>
+          <div className="flex-1">
+            <div className="font-semibold">Account Verified</div>
+            <div className="text-xs text-muted-foreground">Your identity has been verified. All features are now available.</div>
+          </div>
+          <Badge className="bg-success/20 text-success">Verified</Badge>
+        </Card>
+      )}
+
+      {showWallet && (
+        <Card className="glass-card relative p-5">
+          <button onClick={() => setShowWallet(false)} className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20"><WalletIcon className="h-5 w-5 text-accent" /></div>
+            <div>
+              <div className="font-semibold">Connect Your Wallet to Start Earning</div>
+              <div className="text-xs text-muted-foreground">Unlock daily earning opportunities of up to $100 per day.</div>
+            </div>
+          </div>
+          <Button className="mt-3 gradient-primary text-primary-foreground" onClick={() => toast.info("Web3 wallet integration coming soon.")}>+ Connect Wallet Now</Button>
+        </Card>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="glass-card p-4 lg:col-span-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="font-semibold">Market Overview</div>
+            <div className="flex gap-1">
+              {["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT"].map((s) => (
+                <Button key={s} size="sm" variant={asset === s ? "default" : "ghost"} onClick={() => setAsset(s)} className={asset === s ? "gradient-primary text-primary-foreground" : ""}>{s.replace("USDT","")}</Button>
+              ))}
+            </div>
+          </div>
+          <TradingViewChart symbol={`BINANCE:${asset}`} height={420} />
+        </Card>
+
+        <Card className="glass-card p-5">
+          <div className="mb-4 flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg gradient-primary"><Zap className="h-4 w-4 text-primary-foreground" /></div>
+            <div className="font-semibold">Place a Trade</div>
+          </div>
+          <div className="space-y-3">
+            <div><Label>Asset</Label>
+              <Select value={asset} onValueChange={setAsset}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","EURUSD","GBPUSD"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div><Label>Amount (USD)</Label>
+              <Input value={amount} onChange={(e) => setAmount(e.target.value)} type="number" min={10} />
+              <div className="mt-1 text-[10px] text-muted-foreground">Min: 10, Max: 500,000</div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div><Label>Leverage</Label>
+                <Select value={leverage} onValueChange={setLeverage}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{["1","5","10","25","50","100"].map((l) => <SelectItem key={l} value={l}>{l}x</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div><Label>Expiration</Label>
+                <Select defaultValue="60">
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{[["30","30s"],["60","1m"],["300","5m"],["3600","1h"]].map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <Button onClick={() => trade("buy")} className="bg-success text-success-foreground hover:bg-success/90"><TrendingUp className="mr-1 h-4 w-4" />BUY</Button>
+              <Button onClick={() => trade("sell")} className="bg-destructive text-destructive-foreground hover:bg-destructive/90"><TrendingDown className="mr-1 h-4 w-4" />SELL</Button>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="glass-card p-5">
+          <div className="mb-3 flex items-center justify-between"><div className="font-semibold">Latest Trades</div><Link to="/portfolio" className="text-xs text-primary hover:underline">View All</Link></div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-xs text-muted-foreground"><tr><th className="pb-2 text-left">Details</th><th className="pb-2 text-right">Amount</th><th className="pb-2 text-right">P&L</th><th className="pb-2 text-right">Status</th></tr></thead>
+              <tbody className="divide-y divide-border/40">
+                {trades.length === 0 && <tr><td colSpan={4} className="py-6 text-center text-muted-foreground">No trades yet. Place your first order above.</td></tr>}
+                {trades.map((t) => (
+                  <tr key={t.id}>
+                    <td className="py-3"><div className={`text-xs font-medium ${t.side === "buy" ? "text-success" : "text-destructive"}`}>{t.side === "buy" ? "↑" : "↓"} {t.asset}</div><div className="text-[10px] text-muted-foreground">{new Date(t.createdAt).toLocaleString()}</div></td>
+                    <td className="py-3 text-right font-medium">{fmtUsd(t.amount)}</td>
+                    <td className={`py-3 text-right font-medium ${t.pnl >= 0 ? "text-success" : "text-destructive"}`}>{t.pnl >= 0 ? "+" : ""}{fmtUsd(t.pnl)}</td>
+                    <td className="py-3 text-right"><Badge variant="outline" className={t.status === "win" ? "border-success/40 text-success" : "border-destructive/40 text-destructive"}>{t.status.toUpperCase()}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <Card className="glass-card p-5">
+          <div className="mb-3 flex items-center justify-between"><div className="font-semibold">Referrals</div><Link to="/referrals" className="text-xs text-primary hover:underline">Learn More</Link></div>
+          <p className="text-xs text-muted-foreground">Invite friends and earn 5% commission on their trades.</p>
+          <div className="mt-3 space-y-1"><Label>Personal Referral Link</Label>
+            <div className="flex gap-2"><Input readOnly value={`https://vietai.app/ref/${user.referralCode}`} />
+              <Button className="gradient-primary text-primary-foreground" onClick={() => { navigator.clipboard.writeText(`https://vietai.app/ref/${user.referralCode}`); toast.success("Copied to clipboard"); }}>Copy</Button>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg border border-border/60 p-3"><div className="text-lg font-bold gradient-text">0</div><div className="text-[10px] text-muted-foreground">Invited</div></div>
+            <div className="rounded-lg border border-border/60 p-3"><div className="text-lg font-bold text-success">$0</div><div className="text-[10px] text-muted-foreground">Earned</div></div>
+            <div className="rounded-lg border border-border/60 p-3"><div className="text-lg font-bold text-primary">5%</div><div className="text-[10px] text-muted-foreground">Rate</div></div>
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        {["BINANCE:BTCUSDT","BINANCE:ETHUSDT","BINANCE:SOLUSDT"].map((s) => (
+          <Card key={s} className="glass-card p-3"><TradingViewMini symbol={s} /></Card>
+        ))}
+      </div>
+
+      <Card className="glass-card p-5">
+        <div className="mb-3 flex items-center gap-2"><Newspaper className="h-4 w-4 text-primary" /><div className="font-semibold">Top Stories</div></div>
+        <div className="space-y-3 text-sm">
+          {[
+            { time: "10 hours ago", tag: "NVDA", text: "Nvidia Stock Pops 1% on $250 Billion OpenAI Financing" },
+            { time: "11 hours ago", tag: "BTC/USD", text: "Bitcoin Steady Near $65,000 Ahead of Fed Rate Decision" },
+            { time: "11 hours ago", tag: "SPX", text: "S&P 500 Futures Jump 1% as War Jitters Ease" },
+            { time: "3 days ago", tag: "USD/JPY", text: "Dollar Pushes Yen Near ¥164 as Japan Inflation Rises" },
+          ].map((n, i) => (
+            <div key={i} className="flex items-start gap-3 border-b border-border/40 pb-3 last:border-0">
+              <Badge variant="outline" className="mt-0.5 text-xs">{n.tag}</Badge>
+              <div><div className="text-[10px] text-muted-foreground">{n.time}</div><div>{n.text}</div></div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function StatCard({ label, value, icon: Icon, tone, note }: { label: string; value: string; icon: any; tone: string; note: string }) {
+  const cls: Record<string,string> = { success: "bg-success/20 text-success", primary: "bg-primary/20 text-primary", accent: "bg-accent/20 text-accent", warning: "bg-warning/20 text-warning" };
+  return (
+    <Card className="glass-card p-5">
+      <div className="flex items-center justify-between">
+        <div className="text-xs text-muted-foreground">{label}</div>
+        <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${cls[tone]}`}><Icon className="h-4 w-4" /></div>
+      </div>
+      <div className="mt-2 text-2xl font-bold">{value}</div>
+      <div className="mt-1 text-[10px] text-muted-foreground">{note}</div>
+    </Card>
+  );
+}
