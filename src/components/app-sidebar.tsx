@@ -1,0 +1,130 @@
+import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import {
+  LayoutDashboard, FileText, PieChart, BarChart3, Activity,
+  Radio, Copy, Bot, Zap, ArrowDownToLine, ArrowUpFromLine,
+  ArrowLeftRight, CreditCard, History, User, ShieldCheck, Users, LifeBuoy, LogOut, Shield,
+} from "lucide-react";
+import {
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarHeader, SidebarFooter, useSidebar,
+} from "@/components/ui/sidebar";
+import { Badge } from "@/components/ui/badge";
+import { Logo } from "./logo";
+import { useStore } from "@/lib/store";
+import { toast } from "sonner";
+
+type Item = { title: string; url: string; icon: any; badge?: string };
+
+const groups: { label: string; items: Item[] }[] = [
+  { label: "Overview", items: [
+    { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+    { title: "Account Statement", url: "/performance", icon: FileText },
+  ]},
+  { label: "Portfolio & Investments", items: [
+    { title: "Investment Plans", url: "/investment-plans", icon: PieChart },
+    { title: "My Portfolio", url: "/portfolio", icon: BarChart3 },
+    { title: "Performance History", url: "/performance", icon: Activity },
+  ]},
+  { label: "Trading & Markets", items: [
+    { title: "Live Markets", url: "/live-markets", icon: Radio, badge: "Live" },
+    { title: "Copy Trading", url: "/copy-trading", icon: Copy, badge: "Pro" },
+    { title: "AI Trading Bots", url: "/ai-bots", icon: Bot, badge: "AI" },
+  ]},
+  { label: "Market Intelligence", items: [
+    { title: "Premium Signals", url: "/signals", icon: Zap, badge: "Premium" },
+  ]},
+  { label: "Wallet & Funds", items: [
+    { title: "Deposit Funds", url: "/wallet", icon: ArrowDownToLine },
+    { title: "Withdraw Funds", url: "/wallet", icon: ArrowUpFromLine },
+    { title: "Internal Transfer", url: "/wallet", icon: ArrowLeftRight },
+  ]},
+  { label: "Credit & Financing", items: [
+    { title: "Apply for Credit", url: "/credit", icon: CreditCard, badge: "Fast" },
+    { title: "Credit History", url: "/credit", icon: History },
+  ]},
+  { label: "Account Management", items: [
+    { title: "Profile Settings", url: "/profile", icon: User },
+    { title: "Account Verified", url: "/account-verified", icon: ShieldCheck },
+  ]},
+  { label: "Growth & Rewards", items: [
+    { title: "Referral Program", url: "/referrals", icon: Users, badge: "5%" },
+  ]},
+  { label: "Support & Help", items: [
+    { title: "Support Center", url: "/support", icon: LifeBuoy },
+  ]},
+];
+
+export function AppSidebar() {
+  const { state } = useSidebar();
+  const collapsed = state === "collapsed";
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const { currentUser, logout } = useStore();
+  const user = currentUser();
+  const isAdmin = user?.role === "admin";
+
+  return (
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
+      <SidebarHeader className="p-3">
+        <div className="flex items-center justify-between">
+          <Logo compact={collapsed} />
+          {!collapsed && <Badge className="bg-success/20 text-success border-success/30" variant="outline">● LIVE</Badge>}
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        {groups.map((g) => (
+          <SidebarGroup key={g.label}>
+            {!collapsed && <SidebarGroupLabel className="text-[10px] uppercase tracking-widest">{g.label}</SidebarGroupLabel>}
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {g.items.map((item) => {
+                  const active = pathname === item.url;
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
+                        <Link to={item.url}>
+                          <item.icon className="h-4 w-4" />
+                          {!collapsed && <span className="flex-1">{item.title}</span>}
+                          {!collapsed && item.badge && (
+                            <Badge className="ml-auto h-5 gradient-primary text-primary-foreground text-[10px] px-2">{item.badge}</Badge>
+                          )}
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+        {isAdmin && (
+          <SidebarGroup>
+            {!collapsed && <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-primary">Admin</SidebarGroupLabel>}
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={pathname.startsWith("/admin")} tooltip="Admin Panel">
+                    <Link to="/admin">
+                      <Shield className="h-4 w-4" />
+                      {!collapsed && <span>Admin Panel</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+      </SidebarContent>
+      <SidebarFooter className="p-3">
+        <SidebarMenuButton
+          onClick={() => { logout(); toast.success("Signed out"); navigate({ to: "/auth" }); }}
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          tooltip="Sign Out"
+        >
+          <LogOut className="h-4 w-4" />
+          {!collapsed && <span>Sign Out</span>}
+        </SidebarMenuButton>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

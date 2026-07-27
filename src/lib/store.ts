@@ -1,0 +1,454 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+
+export type User = {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  password: string;
+  role: "user" | "admin";
+  suspended: boolean;
+  verified: boolean;
+  twoFA: boolean;
+  referralCode: string;
+  referredBy?: string | null;
+  createdAt: string;
+  avatar?: string;
+};
+
+export type Wallet = {
+  balance: number;
+  totalProfit: number;
+  totalDeposit: number;
+  totalWithdrawal: number;
+  bonus: number;
+};
+
+export type Transaction = {
+  id: string;
+  userId: string;
+  type: "deposit" | "withdrawal" | "bonus" | "trade" | "adjustment";
+  amount: number;
+  status: "pending" | "approved" | "rejected";
+  note?: string;
+  createdAt: string;
+};
+
+export type Trade = {
+  id: string;
+  userId: string;
+  asset: string;
+  side: "buy" | "sell";
+  amount: number;
+  leverage: number;
+  pnl: number;
+  status: "open" | "win" | "loss";
+  createdAt: string;
+};
+
+export type Bot = {
+  id: string;
+  name: string;
+  description: string;
+  roi: number;
+  durationDays: number;
+  risk: "low" | "medium" | "high";
+  minInvestment: number;
+  active: boolean;
+};
+
+export type BotActivation = {
+  id: string;
+  userId: string;
+  botId: string;
+  invested: number;
+  earnings: number;
+  active: boolean;
+  activatedAt: string;
+};
+
+export type Signal = {
+  id: string;
+  name: string;
+  price: number;
+  successRate: number;
+  features: string[];
+  active: boolean;
+};
+
+export type SignalSub = {
+  id: string;
+  userId: string;
+  signalId: string;
+  active: boolean;
+  startedAt: string;
+};
+
+export type Trader = {
+  id: string;
+  name: string;
+  strategy: string;
+  roi: number;
+  pnl: number;
+  winRate: number;
+  months: number;
+  active: boolean;
+};
+
+export type CopyPos = {
+  id: string;
+  userId: string;
+  traderId: string;
+  invested: number;
+  currentValue: number;
+  active: boolean;
+  startedAt: string;
+};
+
+export type Notification = {
+  id: string;
+  userId: string | null;
+  title: string;
+  body: string;
+  read: boolean;
+  createdAt: string;
+};
+
+type AppState = {
+  users: User[];
+  currentUserId: string | null;
+  wallets: Record<string, Wallet>;
+  transactions: Transaction[];
+  trades: Trade[];
+  bots: Bot[];
+  botActivations: BotActivation[];
+  signals: Signal[];
+  signalSubs: SignalSub[];
+  traders: Trader[];
+  copyPositions: CopyPos[];
+  notifications: Notification[];
+
+  register: (data: { fullName: string; email: string; phone?: string; password: string; twoFA?: boolean; referral?: string }) => { ok: boolean; error?: string };
+  login: (email: string, password: string) => { ok: boolean; error?: string };
+  logout: () => void;
+  currentUser: () => User | null;
+
+  ensureWallet: (userId: string) => Wallet;
+  adjustBalance: (userId: string, delta: number, note: string) => void;
+
+  placeTrade: (asset: string, side: "buy" | "sell", amount: number, leverage: number) => { ok: boolean; error?: string };
+  activateBot: (botId: string, invest: number) => { ok: boolean; error?: string };
+  deactivateBot: (activationId: string) => void;
+  subscribeSignal: (signalId: string) => { ok: boolean; error?: string };
+  unsubSignal: (subId: string) => void;
+  startCopy: (traderId: string, invest: number) => { ok: boolean; error?: string };
+  stopCopy: (posId: string) => void;
+
+  requestDeposit: (amount: number) => void;
+  requestWithdrawal: (amount: number) => { ok: boolean; error?: string };
+
+  approveTx: (id: string) => void;
+  rejectTx: (id: string) => void;
+  setSuspended: (userId: string, s: boolean) => void;
+  setVerified: (userId: string, v: boolean) => void;
+
+  upsertBot: (bot: Bot) => void;
+  deleteBot: (id: string) => void;
+  upsertSignal: (s: Signal) => void;
+  deleteSignal: (id: string) => void;
+  upsertTrader: (t: Trader) => void;
+  deleteTrader: (id: string) => void;
+
+  sendNotification: (userId: string | null, title: string, body: string) => void;
+  markNotifRead: (id: string) => void;
+
+  tick: () => void;
+};
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const now = () => new Date().toISOString();
+const refCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+
+const seedBots: Bot[] = [
+  { id: "b1", name: "Quantum Alpha", description: "AI-driven momentum bot for crypto majors", roi: 12, durationDays: 30, risk: "low", minInvestment: 100, active: true },
+  { id: "b2", name: "Neural Scalper", description: "High-frequency scalping across BTC/ETH", roi: 24, durationDays: 30, risk: "medium", minInvestment: 500, active: true },
+  { id: "b3", name: "DeepGrid Pro", description: "Grid strategy with adaptive spacing", roi: 18, durationDays: 45, risk: "medium", minInvestment: 250, active: true },
+  { id: "b4", name: "Arbitrage Beast", description: "Cross-exchange arbitrage engine", roi: 32, durationDays: 60, risk: "high", minInvestment: 1000, active: true },
+  { id: "b5", name: "Stable Yield", description: "Conservative stablecoin yield strategy", roi: 8, durationDays: 90, risk: "low", minInvestment: 50, active: true },
+];
+
+const seedSignals: Signal[] = [
+  { id: "s1", name: "Momentum Signals", price: 1300, successRate: 63, features: ["Real-time notifications", "Expert analysis", "24/7 support"], active: true },
+  { id: "s2", name: "Breakout Signals", price: 3000, successRate: 68.7, features: ["Real-time notifications", "Expert analysis", "24/7 support"], active: true },
+  { id: "s3", name: "Buying Oversold", price: 3800, successRate: 75, features: ["Real-time notifications", "Expert analysis", "24/7 support"], active: true },
+  { id: "s4", name: "Trend Signal", price: 4000, successRate: 78.4, features: ["Real-time notifications", "Expert analysis", "24/7 support"], active: true },
+  { id: "s5", name: "MACD Signal", price: 500, successRate: 30, features: ["Real-time notifications", "Expert analysis"], active: true },
+  { id: "s6", name: "Bollinger Band Breakout", price: 2200, successRate: 68, features: ["Real-time notifications", "Expert analysis", "24/7 support"], active: true },
+];
+
+const seedTraders: Trader[] = [
+  { id: "t1", name: "Nexora Quant", strategy: "PRO", roi: 148, pnl: 2957, winRate: 72, months: 6, active: true },
+  { id: "t2", name: "James Thompson", strategy: "Commodities", roi: 184, pnl: 35906, winRate: 68, months: 6, active: true },
+  { id: "t3", name: "Roberto Silva", strategy: "Pro", roi: 185, pnl: 18572, winRate: 74, months: 6, active: true },
+  { id: "t4", name: "Stock Hunter", strategy: "Energy Sector", roi: 189, pnl: 9264, winRate: 65, months: 6, active: true },
+  { id: "t5", name: "Emma Wilson", strategy: "Day Trader", roi: 180, pnl: 2703, winRate: 71, months: 6, active: true },
+  { id: "t6", name: "Viktor Petrov", strategy: "HFT Expert", roi: 183, pnl: 53020, winRate: 76, months: 6, active: true },
+  { id: "t7", name: "Sarah Chen", strategy: "Crypto Specialist", roi: 178, pnl: 4467, winRate: 69, months: 6, active: true },
+  { id: "t8", name: "Havic Market", strategy: "Pro", roi: 184, pnl: 1842, winRate: 70, months: 6, active: true },
+  { id: "t9", name: "Brandon Stock", strategy: "PRO", roi: 183, pnl: 1831, winRate: 66, months: 6, active: true },
+  { id: "t10", name: "Titan X", strategy: "PRO", roi: 184, pnl: 18496, winRate: 73, months: 6, active: true },
+  { id: "t11", name: "Lisa Anderson", strategy: "ESG Investing", roi: 180, pnl: 75675, winRate: 77, months: 6, active: true },
+  { id: "t12", name: "Alex Thompson", strategy: "Forex Expert", roi: 183, pnl: 1837, winRate: 68, months: 6, active: true },
+];
+
+const adminId = "admin-seed";
+const seedAdmin: User = {
+  id: adminId,
+  fullName: "Admin",
+  email: "admin@vietai.app",
+  password: "admin1234",
+  role: "admin",
+  suspended: false,
+  verified: true,
+  twoFA: false,
+  referralCode: "ADMIN",
+  createdAt: now(),
+};
+
+const demoId = "demo-seed";
+const demoUser: User = {
+  id: demoId,
+  fullName: "Sheila Kelly",
+  email: "demo@vietai.app",
+  phone: "+1 555 0142",
+  password: "demo1234",
+  role: "user",
+  suspended: false,
+  verified: true,
+  twoFA: false,
+  referralCode: "SHEILA",
+  createdAt: now(),
+};
+
+export const useStore = create<AppState>()(
+  persist(
+    (set, get) => ({
+      users: [seedAdmin, demoUser],
+      currentUserId: null,
+      wallets: {
+        [demoId]: { balance: 1210850000, totalProfit: 826190000, totalDeposit: 5000, totalWithdrawal: 10100, bonus: 0 },
+        [adminId]: { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 },
+      },
+      transactions: [],
+      trades: [],
+      bots: seedBots,
+      botActivations: [],
+      signals: seedSignals,
+      signalSubs: [],
+      traders: seedTraders,
+      copyPositions: [],
+      notifications: [
+        { id: uid(), userId: demoId, title: "Welcome to VIET AI", body: "Your trading dashboard is ready.", read: false, createdAt: now() },
+      ],
+
+      currentUser: () => {
+        const s = get();
+        return s.users.find((u) => u.id === s.currentUserId) ?? null;
+      },
+      ensureWallet: (userId) => {
+        const s = get();
+        if (!s.wallets[userId]) {
+          const w: Wallet = { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+          set({ wallets: { ...s.wallets, [userId]: w } });
+          return w;
+        }
+        return s.wallets[userId];
+      },
+      register: ({ fullName, email, phone, password, twoFA, referral }) => {
+        const s = get();
+        if (s.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) return { ok: false, error: "Email already registered" };
+        const id = uid();
+        const u: User = {
+          id, fullName, email, phone, password,
+          role: "user", suspended: false, verified: false, twoFA: !!twoFA,
+          referralCode: refCode(), referredBy: referral ?? null, createdAt: now(),
+        };
+        set({
+          users: [...s.users, u],
+          wallets: { ...s.wallets, [id]: { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 50 } },
+          currentUserId: id,
+          notifications: [...s.notifications, { id: uid(), userId: id, title: "Welcome!", body: "Your account has been created. Enjoy a $50 signup bonus.", read: false, createdAt: now() }],
+        });
+        return { ok: true };
+      },
+      login: (email, password) => {
+        const s = get();
+        const u = s.users.find((x) => x.email.toLowerCase() === email.toLowerCase() && x.password === password);
+        if (!u) return { ok: false, error: "Invalid credentials" };
+        if (u.suspended) return { ok: false, error: "Account suspended" };
+        set({ currentUserId: u.id });
+        return { ok: true };
+      },
+      logout: () => set({ currentUserId: null }),
+
+      adjustBalance: (userId, delta, note) => {
+        const s = get();
+        const w = s.wallets[userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        const nw = { ...w, balance: w.balance + delta };
+        set({
+          wallets: { ...s.wallets, [userId]: nw },
+          transactions: [{ id: uid(), userId, type: "adjustment", amount: delta, status: "approved", note, createdAt: now() }, ...s.transactions],
+        });
+      },
+
+      placeTrade: (asset, side, amount, leverage) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const w = s.wallets[uid2]; if (!w || w.balance < amount) return { ok: false, error: "Insufficient balance" };
+        const win = Math.random() > 0.4;
+        const pnl = win ? amount * (0.05 + Math.random() * 0.15) * leverage : -amount * (0.03 + Math.random() * 0.1) * leverage;
+        const nw = { ...w, balance: w.balance + pnl, totalProfit: w.totalProfit + Math.max(0, pnl) };
+        set({
+          wallets: { ...s.wallets, [uid2]: nw },
+          trades: [{ id: uid(), userId: uid2, asset, side, amount, leverage, pnl, status: win ? "win" : "loss", createdAt: now() }, ...s.trades],
+        });
+        return { ok: true };
+      },
+      activateBot: (botId, invest) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const bot = s.bots.find((b) => b.id === botId); if (!bot) return { ok: false, error: "Bot not found" };
+        if (invest < bot.minInvestment) return { ok: false, error: `Min investment $${bot.minInvestment}` };
+        const w = s.wallets[uid2]; if (!w || w.balance < invest) return { ok: false, error: "Insufficient balance" };
+        set({
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - invest } },
+          botActivations: [...s.botActivations, { id: uid(), userId: uid2, botId, invested: invest, earnings: 0, active: true, activatedAt: now() }],
+        });
+        return { ok: true };
+      },
+      deactivateBot: (activationId) => {
+        const s = get();
+        const a = s.botActivations.find((x) => x.id === activationId); if (!a) return;
+        const w = s.wallets[a.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        set({
+          wallets: { ...s.wallets, [a.userId]: { ...w, balance: w.balance + a.invested + a.earnings, totalProfit: w.totalProfit + a.earnings } },
+          botActivations: s.botActivations.map((x) => x.id === activationId ? { ...x, active: false } : x),
+        });
+      },
+      subscribeSignal: (signalId) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const sig = s.signals.find((x) => x.id === signalId); if (!sig) return { ok: false, error: "Signal not found" };
+        const w = s.wallets[uid2]; if (!w || w.balance < sig.price) return { ok: false, error: "Insufficient balance" };
+        set({
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - sig.price } },
+          signalSubs: [...s.signalSubs, { id: uid(), userId: uid2, signalId, active: true, startedAt: now() }],
+        });
+        return { ok: true };
+      },
+      unsubSignal: (subId) => set({ signalSubs: get().signalSubs.map((x) => x.id === subId ? { ...x, active: false } : x) }),
+
+      startCopy: (traderId, invest) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const w = s.wallets[uid2]; if (!w || w.balance < invest) return { ok: false, error: "Insufficient balance" };
+        set({
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - invest } },
+          copyPositions: [...s.copyPositions, { id: uid(), userId: uid2, traderId, invested: invest, currentValue: invest, active: true, startedAt: now() }],
+        });
+        return { ok: true };
+      },
+      stopCopy: (posId) => {
+        const s = get();
+        const p = s.copyPositions.find((x) => x.id === posId); if (!p) return;
+        const w = s.wallets[p.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        const gain = p.currentValue - p.invested;
+        set({
+          wallets: { ...s.wallets, [p.userId]: { ...w, balance: w.balance + p.currentValue, totalProfit: w.totalProfit + Math.max(0, gain) } },
+          copyPositions: s.copyPositions.map((x) => x.id === posId ? { ...x, active: false } : x),
+        });
+      },
+
+      requestDeposit: (amount) => {
+        const s = get(); const uid2 = s.currentUserId; if (!uid2) return;
+        set({ transactions: [{ id: uid(), userId: uid2, type: "deposit", amount, status: "pending", createdAt: now() }, ...s.transactions] });
+      },
+      requestWithdrawal: (amount) => {
+        const s = get(); const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const w = s.wallets[uid2]; if (!w || w.balance < amount) return { ok: false, error: "Insufficient balance" };
+        set({
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - amount } },
+          transactions: [{ id: uid(), userId: uid2, type: "withdrawal", amount, status: "pending", createdAt: now() }, ...s.transactions],
+        });
+        return { ok: true };
+      },
+      approveTx: (id) => {
+        const s = get(); const tx = s.transactions.find((t) => t.id === id); if (!tx || tx.status !== "pending") return;
+        const w = s.wallets[tx.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        let nw = w;
+        if (tx.type === "deposit") nw = { ...w, balance: w.balance + tx.amount, totalDeposit: w.totalDeposit + tx.amount };
+        if (tx.type === "withdrawal") nw = { ...w, totalWithdrawal: w.totalWithdrawal + tx.amount };
+        set({
+          wallets: { ...s.wallets, [tx.userId]: nw },
+          transactions: s.transactions.map((t) => t.id === id ? { ...t, status: "approved" } : t),
+        });
+      },
+      rejectTx: (id) => {
+        const s = get(); const tx = s.transactions.find((t) => t.id === id); if (!tx || tx.status !== "pending") return;
+        if (tx.type === "withdrawal") {
+          const w = s.wallets[tx.userId]; if (w) set({ wallets: { ...s.wallets, [tx.userId]: { ...w, balance: w.balance + tx.amount } } });
+        }
+        set({ transactions: get().transactions.map((t) => t.id === id ? { ...t, status: "rejected" } : t) });
+      },
+      setSuspended: (userId, sus) => set({ users: get().users.map((u) => u.id === userId ? { ...u, suspended: sus } : u) }),
+      setVerified: (userId, v) => set({ users: get().users.map((u) => u.id === userId ? { ...u, verified: v } : u) }),
+
+      upsertBot: (b) => {
+        const s = get(); const exists = s.bots.some((x) => x.id === b.id);
+        set({ bots: exists ? s.bots.map((x) => x.id === b.id ? b : x) : [...s.bots, b] });
+      },
+      deleteBot: (id) => set({ bots: get().bots.filter((b) => b.id !== id) }),
+      upsertSignal: (sig) => {
+        const s = get(); const exists = s.signals.some((x) => x.id === sig.id);
+        set({ signals: exists ? s.signals.map((x) => x.id === sig.id ? sig : x) : [...s.signals, sig] });
+      },
+      deleteSignal: (id) => set({ signals: get().signals.filter((x) => x.id !== id) }),
+      upsertTrader: (t) => {
+        const s = get(); const exists = s.traders.some((x) => x.id === t.id);
+        set({ traders: exists ? s.traders.map((x) => x.id === t.id ? t : x) : [...s.traders, t] });
+      },
+      deleteTrader: (id) => set({ traders: get().traders.filter((x) => x.id !== id) }),
+
+      sendNotification: (userId, title, body) => {
+        const s = get();
+        if (userId === null) {
+          const notifs = s.users.filter((u) => u.role === "user").map((u) => ({ id: uid(), userId: u.id, title, body, read: false, createdAt: now() }));
+          set({ notifications: [...notifs, ...s.notifications] });
+        } else {
+          set({ notifications: [{ id: uid(), userId, title, body, read: false, createdAt: now() }, ...s.notifications] });
+        }
+      },
+      markNotifRead: (id) => set({ notifications: get().notifications.map((n) => n.id === id ? { ...n, read: true } : n) }),
+
+      tick: () => {
+        const s = get();
+        // simulate bot earnings + copy position drift
+        const newActivations = s.botActivations.map((a) => {
+          if (!a.active) return a;
+          const bot = s.bots.find((b) => b.id === a.botId); if (!bot) return a;
+          const daily = (a.invested * (bot.roi / 100)) / bot.durationDays;
+          return { ...a, earnings: a.earnings + daily / 240 };
+        });
+        const newCopy = s.copyPositions.map((p) => {
+          if (!p.active) return p;
+          const trader = s.traders.find((t) => t.id === p.traderId); if (!trader) return p;
+          const drift = p.currentValue * ((Math.random() - 0.45) * 0.008);
+          return { ...p, currentValue: Math.max(0, p.currentValue + drift) };
+        });
+        set({ botActivations: newActivations, copyPositions: newCopy });
+      },
+    }),
+    { name: "vietai-store" }
+  )
+);

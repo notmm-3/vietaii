@@ -1,24 +1,307 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Logo } from "@/components/logo";
+import { TradingViewTicker, TradingViewMini } from "@/components/tradingview";
+import { Sparkline } from "@/components/mini-sparkline";
+import { useCryptoPrices, fmtUsd } from "@/lib/prices";
+import { useStore } from "@/lib/store";
+import {
+  ShieldCheck, Zap, Bot, Copy, BarChart3, PieChart, Globe,
+  ArrowRight, Check, Star, Users, Award, LineChart, Lock, Rocket, TrendingUp,
+} from "lucide-react";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
-});
+export const Route = createFileRoute("/")({ component: Landing });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Landing() {
+  const user = useStore((s) => s.currentUser());
+  const prices = useCryptoPrices();
+  const cryptos = [
+    { key: "bitcoin", label: "Bitcoin" },
+    { key: "ethereum", label: "Ethereum" },
+    { key: "binancecoin", label: "BNB" },
+    { key: "solana", label: "Solana" },
+  ];
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen">
+      <nav className="sticky top-0 z-40 border-b border-border/40 bg-background/60 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 md:px-8">
+          <Logo />
+          <div className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
+            <a href="#markets" className="hover:text-foreground">Markets</a>
+            <a href="#features" className="hover:text-foreground">Features</a>
+            <a href="#plans" className="hover:text-foreground">Plans</a>
+            <a href="#about" className="hover:text-foreground">About</a>
+          </div>
+          <div className="flex items-center gap-2">
+            {user ? (
+              <Button asChild className="gradient-primary text-primary-foreground"><Link to="/dashboard">Dashboard</Link></Button>
+            ) : (
+              <>
+                <Button asChild variant="ghost"><Link to="/auth">Sign in</Link></Button>
+                <Button asChild className="gradient-primary text-primary-foreground"><Link to="/auth" search={{ mode: "register" }}>Get Started</Link></Button>
+              </>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0 -z-10 opacity-40">
+          <div className="absolute left-1/4 top-24 h-96 w-96 rounded-full bg-primary/30 blur-3xl" />
+          <div className="absolute right-1/4 top-40 h-96 w-96 rounded-full bg-accent/30 blur-3xl" />
+        </div>
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 md:grid-cols-2 md:px-8 md:py-24">
+          <div>
+            <Badge variant="outline" className="mb-4 border-primary/40 bg-primary/10 text-primary">● Live markets 24/7</Badge>
+            <h1 className="font-[Space_Grotesk] text-4xl font-bold leading-tight md:text-6xl">
+              Trade Global Markets<br /><span className="gradient-text">With Confidence</span>
+            </h1>
+            <p className="mt-6 max-w-lg text-lg text-muted-foreground">
+              AI-powered trading bots, copy trading from verified experts, and premium signals on one professional platform.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg" className="gradient-primary text-primary-foreground hover:opacity-90">
+                <Link to="/auth" search={{ mode: "register" }}>Start Trading <ArrowRight className="ml-2 h-4 w-4" /></Link>
+              </Button>
+              <Button asChild size="lg" variant="outline"><Link to="/auth">Sign in</Link></Button>
+            </div>
+            <div className="mt-10 grid grid-cols-3 gap-4 text-sm">
+              <div><div className="text-2xl font-bold gradient-text">2.4M+</div><div className="text-muted-foreground">Active traders</div></div>
+              <div><div className="text-2xl font-bold gradient-text">$8.2B</div><div className="text-muted-foreground">Volume traded</div></div>
+              <div><div className="text-2xl font-bold gradient-text">99.9%</div><div className="text-muted-foreground">Uptime</div></div>
+            </div>
+          </div>
+          <Card className="glass-card p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <div className="text-xs uppercase tracking-widest text-muted-foreground">BTC / USDT</div>
+                <div className="text-2xl font-bold">{fmtUsd(prices.bitcoin.price, 0)}</div>
+              </div>
+              <Badge className="bg-success/20 text-success">+{prices.bitcoin.change24h.toFixed(2)}%</Badge>
+            </div>
+            <TradingViewMini symbol="BINANCE:BTCUSDT" />
+          </Card>
+        </div>
+        <div className="border-y border-border/40 bg-background/40">
+          <TradingViewTicker />
+        </div>
+      </section>
+
+      <section id="features" className="mx-auto max-w-7xl px-4 py-20 md:px-8">
+        <div className="mb-12 text-center">
+          <h2 className="font-[Space_Grotesk] text-3xl font-bold md:text-4xl">Why Trade With Us</h2>
+          <p className="mt-3 text-muted-foreground">Institutional-grade tools for individual traders</p>
+        </div>
+        <div className="grid gap-5 md:grid-cols-4">
+          {[
+            { icon: LineChart, title: "Trading Tools", desc: "Advanced charting, indicators, and analytics" },
+            { icon: Globe, title: "Trading Products", desc: "Forex, Crypto, Stocks, Metals, Indices" },
+            { icon: Zap, title: "Trading Platforms", desc: "Web, mobile, and API access" },
+            { icon: PieChart, title: "Portfolio Diversify", desc: "Multi-asset allocation strategies" },
+          ].map((f) => (
+            <Card key={f.title} className="glass-card p-6 transition hover:border-primary/50 hover:shadow-[var(--shadow-glow)]">
+              <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl gradient-primary shadow-lg">
+                <f.icon className="h-6 w-6 text-primary-foreground" />
+              </div>
+              <div className="text-lg font-semibold">{f.title}</div>
+              <div className="mt-2 text-sm text-muted-foreground">{f.desc}</div>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section id="markets" className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+        <div className="mb-8 flex items-end justify-between">
+          <div>
+            <h2 className="font-[Space_Grotesk] text-3xl font-bold">Live Crypto Markets</h2>
+            <p className="mt-2 text-muted-foreground">Real-time prices powered by CoinGecko</p>
+          </div>
+          <Button asChild variant="outline"><Link to="/live-markets">View all</Link></Button>
+        </div>
+        <div className="grid gap-4 md:grid-cols-4">
+          {cryptos.map((c) => {
+            const p = prices[c.key];
+            const up = p.change24h >= 0;
+            return (
+              <Card key={c.key} className="glass-card p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-xs text-muted-foreground">{p.symbol}/USDT</div>
+                    <div className="text-xl font-bold">{fmtUsd(p.price, p.price > 100 ? 0 : 2)}</div>
+                  </div>
+                  <Badge className={up ? "bg-success/20 text-success" : "bg-destructive/20 text-destructive"}>
+                    {up ? "+" : ""}{p.change24h.toFixed(2)}%
+                  </Badge>
+                </div>
+                <div className="mt-3"><Sparkline trend={up ? "up" : "down"} height={50} /></div>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+        <div className="grid gap-4 md:grid-cols-4">
+          {[
+            { label: "Forex", icon: Globe },
+            { label: "Stocks", icon: BarChart3 },
+            { label: "Metals", icon: Award },
+            { label: "Indices", icon: TrendingUp },
+          ].map((p) => (
+            <Card key={p.label} className="glass-card flex flex-col items-center gap-3 p-8 text-center transition hover:border-primary/40">
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl gradient-primary"><p.icon className="h-7 w-7 text-primary-foreground" /></div>
+              <div className="text-lg font-semibold">{p.label}</div>
+              <div className="text-xs text-muted-foreground">Deep liquidity, tight spreads</div>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+        <div className="grid gap-6 md:grid-cols-2">
+          <Card className="glass-card p-8">
+            <Bot className="mb-3 h-10 w-10 text-primary" />
+            <h3 className="text-2xl font-semibold">AI Trading Bots</h3>
+            <p className="mt-2 text-muted-foreground">Automated strategies engineered by our quant team. Start earning in minutes with pre-built bots.</p>
+            <ul className="mt-4 space-y-2 text-sm">
+              {["Quantum Alpha — 12% ROI", "Neural Scalper — 24% ROI", "DeepGrid Pro — 18% ROI"].map((x) => (
+                <li key={x} className="flex items-center gap-2"><Check className="h-4 w-4 text-success" />{x}</li>
+              ))}
+            </ul>
+            <Button asChild className="mt-6 gradient-primary text-primary-foreground"><Link to="/ai-bots">Explore Bots</Link></Button>
+          </Card>
+          <Card className="glass-card p-8">
+            <Copy className="mb-3 h-10 w-10 text-accent" />
+            <h3 className="text-2xl font-semibold">Copy Trading</h3>
+            <p className="mt-2 text-muted-foreground">Mirror the trades of verified expert traders with a single click.</p>
+            <ul className="mt-4 space-y-2 text-sm">
+              {["12+ verified experts", "Real-time position mirroring", "Full transparency and analytics"].map((x) => (
+                <li key={x} className="flex items-center gap-2"><Check className="h-4 w-4 text-success" />{x}</li>
+              ))}
+            </ul>
+            <Button asChild className="mt-6 gradient-primary text-primary-foreground"><Link to="/copy-trading">Browse Experts</Link></Button>
+          </Card>
+        </div>
+      </section>
+
+      <section id="plans" className="mx-auto max-w-7xl px-4 py-20 md:px-8">
+        <div className="mb-10 text-center">
+          <h2 className="font-[Space_Grotesk] text-3xl font-bold md:text-4xl">Investment Opportunities</h2>
+          <p className="mt-3 text-muted-foreground">Choose the plan that fits your ambition</p>
+        </div>
+        <div className="grid gap-5 md:grid-cols-3">
+          {[
+            { name: "Starter", roi: "308%", range: "$100 – $999", perks: ["Basic AI bots", "Community signals", "24/7 support"] },
+            { name: "Pro", roi: "515%", range: "$1K – $10K", perks: ["Premium AI bots", "Copy trading access", "Priority support"], featured: true },
+            { name: "Elite", roi: "820%", range: "$10K+", perks: ["All bots and signals", "Personal manager", "VIP webinars"] },
+          ].map((p) => (
+            <Card key={p.name} className={`glass-card p-8 ${p.featured ? "border-primary/60 shadow-[var(--shadow-glow)]" : ""}`}>
+              {p.featured && <Badge className="mb-3 gradient-primary text-primary-foreground">Most Popular</Badge>}
+              <div className="text-sm uppercase tracking-widest text-muted-foreground">{p.name}</div>
+              <div className="mt-2 text-5xl font-bold gradient-text">{p.roi}</div>
+              <div className="text-sm text-muted-foreground">Est. annual ROI</div>
+              <div className="mt-4 text-sm">Investment range: <span className="font-medium">{p.range}</span></div>
+              <ul className="mt-4 space-y-2 text-sm">
+                {p.perks.map((x) => <li key={x} className="flex items-center gap-2"><Check className="h-4 w-4 text-success" />{x}</li>)}
+              </ul>
+              <Button asChild className="mt-6 w-full gradient-primary text-primary-foreground"><Link to="/auth" search={{ mode: "register" }}>Get Started</Link></Button>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section id="about" className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+        <Card className="glass-card p-10">
+          <div className="grid gap-8 md:grid-cols-3">
+            <div>
+              <ShieldCheck className="mb-3 h-10 w-10 text-success" />
+              <div className="text-lg font-semibold">Bank-grade Security</div>
+              <p className="mt-1 text-sm text-muted-foreground">256-bit encryption and cold storage for user assets.</p>
+            </div>
+            <div>
+              <Rocket className="mb-3 h-10 w-10 text-primary" />
+              <div className="text-lg font-semibold">Lightning Fast Execution</div>
+              <p className="mt-1 text-sm text-muted-foreground">Ultra-low latency order routing.</p>
+            </div>
+            <div>
+              <Users className="mb-3 h-10 w-10 text-accent" />
+              <div className="text-lg font-semibold">2.4M+ Traders</div>
+              <p className="mt-1 text-sm text-muted-foreground">Trusted by traders in 100+ countries.</p>
+            </div>
+          </div>
+        </Card>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+        <div className="mb-10 text-center">
+          <h2 className="font-[Space_Grotesk] text-3xl font-bold">Loved by traders worldwide</h2>
+        </div>
+        <div className="grid gap-5 md:grid-cols-3">
+          {[
+            { name: "Marcus L.", role: "Day Trader", text: "The AI bots consistently deliver. My portfolio is up 47% in 3 months." },
+            { name: "Priya S.", role: "Investor", text: "Copy trading changed the game. I mirror pros and finally sleep at night." },
+            { name: "Kenji T.", role: "Swing Trader", text: "Premium signals are impressively accurate. Best fintech product I have used." },
+          ].map((t) => (
+            <Card key={t.name} className="glass-card p-6">
+              <div className="mb-2 flex text-warning">{[0,1,2,3,4].map((i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div>
+              <p className="text-sm">{t.text}</p>
+              <div className="mt-4 text-sm font-medium">{t.name} <span className="font-normal text-muted-foreground">• {t.role}</span></div>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-20 md:px-8">
+        <Card className="glass-card gradient-primary border-transparent p-12 text-center text-primary-foreground">
+          <Lock className="mx-auto mb-4 h-10 w-10" />
+          <h2 className="font-[Space_Grotesk] text-3xl font-bold md:text-4xl">Start Trading with VIET AI Today</h2>
+          <p className="mx-auto mt-3 max-w-xl opacity-90">Join millions of traders on a modern crypto and investment platform.</p>
+          <Button asChild size="lg" className="mt-6 bg-background text-foreground hover:bg-background/90">
+            <Link to="/auth" search={{ mode: "register" }}>Create Free Account <ArrowRight className="ml-2 h-4 w-4" /></Link>
+          </Button>
+        </Card>
+      </section>
+
+      <footer className="border-t border-border/40 bg-background/40">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 md:grid-cols-4 md:px-8">
+          <div>
+            <Logo />
+            <p className="mt-3 text-sm text-muted-foreground">Modern crypto trading and investment platform for the AI era.</p>
+          </div>
+          <div>
+            <div className="mb-3 text-sm font-semibold">Platform</div>
+            <ul className="space-y-2 text-sm text-muted-foreground">
+              <li><Link to="/live-markets" className="hover:text-foreground">Live Markets</Link></li>
+              <li><Link to="/ai-bots" className="hover:text-foreground">AI Bots</Link></li>
+              <li><Link to="/copy-trading" className="hover:text-foreground">Copy Trading</Link></li>
+              <li><Link to="/signals" className="hover:text-foreground">Premium Signals</Link></li>
+            </ul>
+          </div>
+          <div>
+            <div className="mb-3 text-sm font-semibold">Company</div>
+            <ul className="space-y-2 text-sm text-muted-foreground">
+              <li><a href="#about" className="hover:text-foreground">About</a></li>
+              <li><a href="#" className="hover:text-foreground">Careers</a></li>
+              <li><a href="#" className="hover:text-foreground">Blog</a></li>
+              <li><Link to="/support" className="hover:text-foreground">Support</Link></li>
+            </ul>
+          </div>
+          <div>
+            <div className="mb-3 text-sm font-semibold">Supported Assets</div>
+            <div className="flex flex-wrap gap-2">
+              {["BTC","ETH","BNB","SOL","USDT","XRP","ADA","DOGE"].map((s) => (
+                <span key={s} className="rounded-full border border-border/60 bg-card/40 px-3 py-1 text-xs">{s}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-border/40 px-4 py-4 text-center text-xs text-muted-foreground md:px-8">
+          © 2026 VIET AI. All rights reserved. Trading involves risk.
+        </div>
+      </footer>
     </div>
   );
 }
