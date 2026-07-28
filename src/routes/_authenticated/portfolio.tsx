@@ -1,0 +1,64 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { useStore } from "@/lib/store";
+import { fmtUsd } from "@/lib/prices";
+import { BarChart3, TrendingUp } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/portfolio")({
+  head: () => ({ meta: [
+    { title: "My Portfolio — VIET AI" },
+    { name: "description", content: "Track your active investments and bot performance." },
+    { property: "og:title", content: "My Portfolio — VIET AI" },
+    { property: "og:description", content: "Your active investments in VIET AI." },
+  ]}),
+  component: Page,
+});
+
+function Page() {
+  const user = useStore((s) => s.currentUser())!;
+  const wallet = useStore((s) => s.wallets[user.id]);
+  const activations = useStore((s) => s.botActivations.filter((a) => a.userId === user.id));
+  const copies = useStore((s) => s.copyPositions.filter((c) => c.userId === user.id));
+  const bots = useStore((s) => s.bots);
+  const traders = useStore((s) => s.traders);
+
+  const invested = activations.filter(a => a.active).reduce((s, a) => s + a.invested, 0) + copies.filter(c => c.active).reduce((s, c) => s + c.invested, 0);
+  const currentVal = activations.filter(a => a.active).reduce((s, a) => s + a.invested + a.earnings, 0) + copies.filter(c => c.active).reduce((s, c) => s + c.currentValue, 0);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">My Portfolio</h1>
+        <p className="text-sm text-muted-foreground">Overview of your capital across all strategies.</p>
+      </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="glass-card p-5"><div className="text-xs text-muted-foreground">Cash Balance</div><div className="mt-1 font-[Space_Grotesk] text-2xl font-bold">{fmtUsd(wallet?.balance ?? 0)}</div></Card>
+        <Card className="glass-card p-5"><div className="text-xs text-muted-foreground">Total Invested</div><div className="mt-1 font-[Space_Grotesk] text-2xl font-bold">{fmtUsd(invested)}</div></Card>
+        <Card className="glass-card p-5"><div className="text-xs text-muted-foreground">Current Value</div><div className="mt-1 font-[Space_Grotesk] text-2xl font-bold gradient-text">{fmtUsd(currentVal)}</div></Card>
+      </div>
+      <Card className="glass-card p-6">
+        <div className="mb-4 flex items-center gap-2"><BarChart3 className="h-5 w-5 text-primary" /><div className="font-semibold">Bot Positions</div></div>
+        {activations.length === 0 ? <div className="py-6 text-center text-sm text-muted-foreground">No bot activations yet</div> : (
+          <div className="space-y-2">{activations.map(a => { const b = bots.find(x => x.id === a.botId); return (
+            <div key={a.id} className="flex items-center justify-between rounded-lg border border-border/40 p-3 text-sm">
+              <div><div className="font-medium">{b?.name}</div><div className="text-xs text-muted-foreground">Invested {fmtUsd(a.invested)}</div></div>
+              <div className="text-right"><div className="font-semibold text-success">+{fmtUsd(a.earnings)}</div><Badge variant="outline" className={a.active ? "text-success" : "text-muted-foreground"}>{a.active ? "Active" : "Closed"}</Badge></div>
+            </div>
+          );})}</div>
+        )}
+      </Card>
+      <Card className="glass-card p-6">
+        <div className="mb-4 flex items-center gap-2"><TrendingUp className="h-5 w-5 text-primary" /><div className="font-semibold">Copy Positions</div></div>
+        {copies.length === 0 ? <div className="py-6 text-center text-sm text-muted-foreground">No copy positions yet</div> : (
+          <div className="space-y-2">{copies.map(c => { const t = traders.find(x => x.id === c.traderId); const gain = c.currentValue - c.invested; return (
+            <div key={c.id} className="flex items-center justify-between rounded-lg border border-border/40 p-3 text-sm">
+              <div><div className="font-medium">{t?.name}</div><div className="text-xs text-muted-foreground">Invested {fmtUsd(c.invested)}</div></div>
+              <div className="text-right"><div className={"font-semibold " + (gain >= 0 ? "text-success" : "text-destructive")}>{gain >= 0 ? "+" : ""}{fmtUsd(gain)}</div><Badge variant="outline" className={c.active ? "text-success" : "text-muted-foreground"}>{c.active ? "Active" : "Closed"}</Badge></div>
+            </div>
+          );})}</div>
+        )}
+      </Card>
+    </div>
+  );
+}
