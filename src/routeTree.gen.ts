@@ -12,8 +12,21 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
+import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
+import { Route as AuthenticatedSignalsRouteImport } from './routes/_authenticated/signals'
+import { Route as AuthenticatedReferralsRouteImport } from './routes/_authenticated/referrals'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
+import { Route as AuthenticatedPerformanceRouteImport } from './routes/_authenticated/performance'
+import { Route as AuthenticatedLiveMarketsRouteImport } from './routes/_authenticated/live-markets'
+import { Route as AuthenticatedInvestmentPlansRouteImport } from './routes/_authenticated/investment-plans'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedCreditRouteImport } from './routes/_authenticated/credit'
 import { Route as AuthenticatedCopyTradingRouteImport } from './routes/_authenticated/copy-trading'
+import { Route as AuthenticatedAiBotsRouteImport } from './routes/_authenticated/ai-bots'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAccountVerifiedRouteImport } from './routes/_authenticated/account-verified'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -29,9 +42,62 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedWalletRoute = AuthenticatedWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSupportRoute = AuthenticatedSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSignalsRoute = AuthenticatedSignalsRouteImport.update({
+  id: '/signals',
+  path: '/signals',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedReferralsRoute = AuthenticatedReferralsRouteImport.update({
+  id: '/referrals',
+  path: '/referrals',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedPortfolioRoute = AuthenticatedPortfolioRouteImport.update({
+  id: '/portfolio',
+  path: '/portfolio',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedPerformanceRoute =
+  AuthenticatedPerformanceRouteImport.update({
+    id: '/performance',
+    path: '/performance',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedLiveMarketsRoute =
+  AuthenticatedLiveMarketsRouteImport.update({
+    id: '/live-markets',
+    path: '/live-markets',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedInvestmentPlansRoute =
+  AuthenticatedInvestmentPlansRouteImport.update({
+    id: '/investment-plans',
+    path: '/investment-plans',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedCreditRoute = AuthenticatedCreditRouteImport.update({
+  id: '/credit',
+  path: '/credit',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedCopyTradingRoute =
@@ -40,39 +106,141 @@ const AuthenticatedCopyTradingRoute =
     path: '/copy-trading',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedAiBotsRoute = AuthenticatedAiBotsRouteImport.update({
+  id: '/ai-bots',
+  path: '/ai-bots',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAccountVerifiedRoute =
+  AuthenticatedAccountVerifiedRouteImport.update({
+    id: '/account-verified',
+    path: '/account-verified',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/account-verified': typeof AuthenticatedAccountVerifiedRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/ai-bots': typeof AuthenticatedAiBotsRoute
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
+  '/credit': typeof AuthenticatedCreditRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
+  '/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/performance': typeof AuthenticatedPerformanceRoute
+  '/portfolio': typeof AuthenticatedPortfolioRoute
+  '/profile': typeof AuthenticatedProfileRoute
+  '/referrals': typeof AuthenticatedReferralsRoute
+  '/signals': typeof AuthenticatedSignalsRoute
+  '/support': typeof AuthenticatedSupportRoute
+  '/wallet': typeof AuthenticatedWalletRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/account-verified': typeof AuthenticatedAccountVerifiedRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/ai-bots': typeof AuthenticatedAiBotsRoute
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
+  '/credit': typeof AuthenticatedCreditRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
+  '/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/performance': typeof AuthenticatedPerformanceRoute
+  '/portfolio': typeof AuthenticatedPortfolioRoute
+  '/profile': typeof AuthenticatedProfileRoute
+  '/referrals': typeof AuthenticatedReferralsRoute
+  '/signals': typeof AuthenticatedSignalsRoute
+  '/support': typeof AuthenticatedSupportRoute
+  '/wallet': typeof AuthenticatedWalletRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/account-verified': typeof AuthenticatedAccountVerifiedRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/ai-bots': typeof AuthenticatedAiBotsRoute
   '/_authenticated/copy-trading': typeof AuthenticatedCopyTradingRoute
+  '/_authenticated/credit': typeof AuthenticatedCreditRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/investment-plans': typeof AuthenticatedInvestmentPlansRoute
+  '/_authenticated/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/_authenticated/performance': typeof AuthenticatedPerformanceRoute
+  '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
+  '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/referrals': typeof AuthenticatedReferralsRoute
+  '/_authenticated/signals': typeof AuthenticatedSignalsRoute
+  '/_authenticated/support': typeof AuthenticatedSupportRoute
+  '/_authenticated/wallet': typeof AuthenticatedWalletRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/copy-trading' | '/dashboard'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/account-verified'
+    | '/admin'
+    | '/ai-bots'
+    | '/copy-trading'
+    | '/credit'
+    | '/dashboard'
+    | '/investment-plans'
+    | '/live-markets'
+    | '/performance'
+    | '/portfolio'
+    | '/profile'
+    | '/referrals'
+    | '/signals'
+    | '/support'
+    | '/wallet'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/copy-trading' | '/dashboard'
+  to:
+    | '/'
+    | '/auth'
+    | '/account-verified'
+    | '/admin'
+    | '/ai-bots'
+    | '/copy-trading'
+    | '/credit'
+    | '/dashboard'
+    | '/investment-plans'
+    | '/live-markets'
+    | '/performance'
+    | '/portfolio'
+    | '/profile'
+    | '/referrals'
+    | '/signals'
+    | '/support'
+    | '/wallet'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/account-verified'
+    | '/_authenticated/admin'
+    | '/_authenticated/ai-bots'
     | '/_authenticated/copy-trading'
+    | '/_authenticated/credit'
     | '/_authenticated/dashboard'
+    | '/_authenticated/investment-plans'
+    | '/_authenticated/live-markets'
+    | '/_authenticated/performance'
+    | '/_authenticated/portfolio'
+    | '/_authenticated/profile'
+    | '/_authenticated/referrals'
+    | '/_authenticated/signals'
+    | '/_authenticated/support'
+    | '/_authenticated/wallet'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -104,11 +272,81 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/wallet': {
+      id: '/_authenticated/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof AuthenticatedWalletRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/support': {
+      id: '/_authenticated/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AuthenticatedSupportRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/signals': {
+      id: '/_authenticated/signals'
+      path: '/signals'
+      fullPath: '/signals'
+      preLoaderRoute: typeof AuthenticatedSignalsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/referrals': {
+      id: '/_authenticated/referrals'
+      path: '/referrals'
+      fullPath: '/referrals'
+      preLoaderRoute: typeof AuthenticatedReferralsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/portfolio': {
+      id: '/_authenticated/portfolio'
+      path: '/portfolio'
+      fullPath: '/portfolio'
+      preLoaderRoute: typeof AuthenticatedPortfolioRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/performance': {
+      id: '/_authenticated/performance'
+      path: '/performance'
+      fullPath: '/performance'
+      preLoaderRoute: typeof AuthenticatedPerformanceRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/live-markets': {
+      id: '/_authenticated/live-markets'
+      path: '/live-markets'
+      fullPath: '/live-markets'
+      preLoaderRoute: typeof AuthenticatedLiveMarketsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/investment-plans': {
+      id: '/_authenticated/investment-plans'
+      path: '/investment-plans'
+      fullPath: '/investment-plans'
+      preLoaderRoute: typeof AuthenticatedInvestmentPlansRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/credit': {
+      id: '/_authenticated/credit'
+      path: '/credit'
+      fullPath: '/credit'
+      preLoaderRoute: typeof AuthenticatedCreditRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/copy-trading': {
@@ -118,17 +356,64 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCopyTradingRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/ai-bots': {
+      id: '/_authenticated/ai-bots'
+      path: '/ai-bots'
+      fullPath: '/ai-bots'
+      preLoaderRoute: typeof AuthenticatedAiBotsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/account-verified': {
+      id: '/_authenticated/account-verified'
+      path: '/account-verified'
+      fullPath: '/account-verified'
+      preLoaderRoute: typeof AuthenticatedAccountVerifiedRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAccountVerifiedRoute: typeof AuthenticatedAccountVerifiedRoute
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAiBotsRoute: typeof AuthenticatedAiBotsRoute
   AuthenticatedCopyTradingRoute: typeof AuthenticatedCopyTradingRoute
+  AuthenticatedCreditRoute: typeof AuthenticatedCreditRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedInvestmentPlansRoute: typeof AuthenticatedInvestmentPlansRoute
+  AuthenticatedLiveMarketsRoute: typeof AuthenticatedLiveMarketsRoute
+  AuthenticatedPerformanceRoute: typeof AuthenticatedPerformanceRoute
+  AuthenticatedPortfolioRoute: typeof AuthenticatedPortfolioRoute
+  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedReferralsRoute: typeof AuthenticatedReferralsRoute
+  AuthenticatedSignalsRoute: typeof AuthenticatedSignalsRoute
+  AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
+  AuthenticatedWalletRoute: typeof AuthenticatedWalletRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAccountVerifiedRoute: AuthenticatedAccountVerifiedRoute,
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAiBotsRoute: AuthenticatedAiBotsRoute,
   AuthenticatedCopyTradingRoute: AuthenticatedCopyTradingRoute,
+  AuthenticatedCreditRoute: AuthenticatedCreditRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedInvestmentPlansRoute: AuthenticatedInvestmentPlansRoute,
+  AuthenticatedLiveMarketsRoute: AuthenticatedLiveMarketsRoute,
+  AuthenticatedPerformanceRoute: AuthenticatedPerformanceRoute,
+  AuthenticatedPortfolioRoute: AuthenticatedPortfolioRoute,
+  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedReferralsRoute: AuthenticatedReferralsRoute,
+  AuthenticatedSignalsRoute: AuthenticatedSignalsRoute,
+  AuthenticatedSupportRoute: AuthenticatedSupportRoute,
+  AuthenticatedWalletRoute: AuthenticatedWalletRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

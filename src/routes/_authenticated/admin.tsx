@@ -1,0 +1,231 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { useStore } from "@/lib/store";
+import { fmtUsd } from "@/lib/prices";
+import { toast } from "sonner";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2 } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => ({ meta: [
+    { title: "Admin Panel — VIET AI" },
+    { name: "description", content: "Administrative control center for VIET AI." },
+    { property: "og:title", content: "Admin — VIET AI" },
+    { property: "og:description", content: "Manage users, bots, signals and transactions." },
+  ]}),
+  component: Admin,
+});
+
+function Admin() {
+  const user = useStore((s) => s.currentUser());
+  const navigate = useNavigate();
+  useEffect(() => { if (user && user.role !== "admin") navigate({ to: "/dashboard" }); }, [user, navigate]);
+  if (!user || user.role !== "admin") return null;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs text-primary">ADMIN CONSOLE</div>
+        <h1 className="mt-2 font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Platform Control</h1>
+      </div>
+      <StatsRow />
+      <Tabs defaultValue="users">
+        <TabsList className="flex flex-wrap h-auto">
+          <TabsTrigger value="users"><Users className="mr-1.5 h-4 w-4" />Users</TabsTrigger>
+          <TabsTrigger value="txs"><Receipt className="mr-1.5 h-4 w-4" />Transactions</TabsTrigger>
+          <TabsTrigger value="bots"><Bot className="mr-1.5 h-4 w-4" />Bots</TabsTrigger>
+          <TabsTrigger value="signals"><Zap className="mr-1.5 h-4 w-4" />Signals</TabsTrigger>
+          <TabsTrigger value="traders"><Copy className="mr-1.5 h-4 w-4" />Copy Traders</TabsTrigger>
+          <TabsTrigger value="notifs"><Bell className="mr-1.5 h-4 w-4" />Notifications</TabsTrigger>
+        </TabsList>
+        <TabsContent value="users" className="mt-4"><UsersTab /></TabsContent>
+        <TabsContent value="txs" className="mt-4"><TxsTab /></TabsContent>
+        <TabsContent value="bots" className="mt-4"><BotsTab /></TabsContent>
+        <TabsContent value="signals" className="mt-4"><SignalsTab /></TabsContent>
+        <TabsContent value="traders" className="mt-4"><TradersTab /></TabsContent>
+        <TabsContent value="notifs" className="mt-4"><NotifsTab /></TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function StatsRow() {
+  const users = useStore((s) => s.users.filter((u) => u.role === "user"));
+  const wallets = useStore((s) => s.wallets);
+  const txs = useStore((s) => s.transactions);
+  const totalBalance = users.reduce((s, u) => s + (wallets[u.id]?.balance ?? 0), 0);
+  const pending = txs.filter((t) => t.status === "pending").length;
+  return (
+    <div className="grid gap-4 md:grid-cols-4">
+      <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Total Users</div><div className="mt-1 font-[Space_Grotesk] text-2xl font-bold">{users.length}</div></Card>
+      <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Assets Under Management</div><div className="mt-1 font-[Space_Grotesk] text-2xl font-bold gradient-text">{fmtUsd(totalBalance)}</div></Card>
+      <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Pending Transactions</div><div className="mt-1 font-[Space_Grotesk] text-2xl font-bold text-warning">{pending}</div></Card>
+      <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Total Transactions</div><div className="mt-1 font-[Space_Grotesk] text-2xl font-bold">{txs.length}</div></Card>
+    </div>
+  );
+}
+
+function UsersTab() {
+  const users = useStore((s) => s.users);
+  const wallets = useStore((s) => s.wallets);
+  const setSuspended = useStore((s) => s.setSuspended);
+  const setVerified = useStore((s) => s.setVerified);
+  const adjustBalance = useStore((s) => s.adjustBalance);
+  const [q, setQ] = useState("");
+  const list = users.filter((u) => u.email.toLowerCase().includes(q.toLowerCase()) || u.fullName.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <Card className="glass-card p-4">
+      <Input placeholder="Search users..." value={q} onChange={(e) => setQ(e.target.value)} className="mb-3" />
+      <div className="space-y-2">
+        {list.map((u) => (
+          <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+            <div className="min-w-[180px]">
+              <div className="font-medium">{u.fullName}</div>
+              <div className="text-xs text-muted-foreground">{u.email}</div>
+              <div className="mt-1 flex gap-1">
+                <Badge variant="outline" className={u.role === "admin" ? "text-primary" : ""}>{u.role}</Badge>
+                {u.suspended && <Badge variant="outline" className="text-destructive">suspended</Badge>}
+                {u.verified && <Badge variant="outline" className="text-success">verified</Badge>}
+              </div>
+            </div>
+            <div className="text-sm"><div className="text-xs text-muted-foreground">Balance</div><div className="font-semibold">{fmtUsd(wallets[u.id]?.balance ?? 0)}</div></div>
+            <div className="flex flex-wrap gap-2">
+              <AdjustDialog userId={u.id} onAdjust={adjustBalance} />
+              <Button size="sm" variant="outline" onClick={() => setVerified(u.id, !u.verified)}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.verified ? "Unverify" : "Verify"}</Button>
+              <Button size="sm" variant="outline" className={u.suspended ? "" : "text-destructive"} onClick={() => { setSuspended(u.id, !u.suspended); toast.success(u.suspended ? "Unsuspended" : "Suspended"); }}>{u.suspended ? "Unsuspend" : <><ShieldOff className="mr-1 h-3.5 w-3.5" />Suspend</>}</Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function AdjustDialog({ userId, onAdjust }: { userId: string; onAdjust: (id: string, d: number, n: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [amt, setAmt] = useState(0);
+  const [note, setNote] = useState("Manual adjustment");
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild><Button size="sm" variant="outline">Adjust Balance</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Adjust Balance</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div><Label>Amount (positive credits, negative debits)</Label><Input type="number" value={amt} onChange={(e) => setAmt(Number(e.target.value))} /></div>
+          <div><Label>Note</Label><Input value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => { onAdjust(userId, amt, note); toast.success("Balance updated"); setOpen(false); }}>Apply</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TxsTab() {
+  const txs = useStore((s) => s.transactions);
+  const users = useStore((s) => s.users);
+  const approveTx = useStore((s) => s.approveTx);
+  const rejectTx = useStore((s) => s.rejectTx);
+  return (
+    <Card className="glass-card p-4">
+      <div className="space-y-2">
+        {txs.length === 0 && <div className="py-8 text-center text-sm text-muted-foreground">No transactions</div>}
+        {txs.map((t) => { const u = users.find((x) => x.id === t.userId); return (
+          <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+            <div><div className="font-medium capitalize">{t.type} · {fmtUsd(t.amount)}</div><div className="text-xs text-muted-foreground">{u?.email} · {new Date(t.createdAt).toLocaleString()}</div></div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className={t.status === "approved" ? "text-success" : t.status === "rejected" ? "text-destructive" : "text-warning"}>{t.status}</Badge>
+              {t.status === "pending" && (<>
+                <Button size="sm" onClick={() => { approveTx(t.id); toast.success("Approved"); }}>Approve</Button>
+                <Button size="sm" variant="outline" onClick={() => { rejectTx(t.id); toast.success("Rejected"); }}>Reject</Button>
+              </>)}
+            </div>
+          </div>
+        );})}
+      </div>
+    </Card>
+  );
+}
+
+function BotsTab() {
+  const bots = useStore((s) => s.bots);
+  const upsertBot = useStore((s) => s.upsertBot);
+  const deleteBot = useStore((s) => s.deleteBot);
+  return (
+    <Card className="glass-card p-4 space-y-3">
+      <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertBot({ id: Math.random().toString(36).slice(2, 8), name: "New Bot", description: "Describe...", roi: 10, durationDays: 30, risk: "medium", minInvestment: 100, active: true })}><Plus className="mr-1 h-4 w-4" />Add Bot</Button>
+      <div className="space-y-2">
+        {bots.map((b) => (
+          <div key={b.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-6">
+            <Input value={b.name} onChange={(e) => upsertBot({ ...b, name: e.target.value })} />
+            <Input value={b.description} onChange={(e) => upsertBot({ ...b, description: e.target.value })} className="md:col-span-2" />
+            <Input type="number" value={b.roi} onChange={(e) => upsertBot({ ...b, roi: Number(e.target.value) })} placeholder="ROI %" />
+            <Input type="number" value={b.minInvestment} onChange={(e) => upsertBot({ ...b, minInvestment: Number(e.target.value) })} placeholder="Min $" />
+            <div className="flex gap-2"><Button size="sm" variant={b.active ? "default" : "outline"} onClick={() => upsertBot({ ...b, active: !b.active })}>{b.active ? "Live" : "Off"}</Button><Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteBot(b.id)}><Trash2 className="h-3.5 w-3.5" /></Button></div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function SignalsTab() {
+  const signals = useStore((s) => s.signals);
+  const upsertSignal = useStore((s) => s.upsertSignal);
+  const deleteSignal = useStore((s) => s.deleteSignal);
+  return (
+    <Card className="glass-card p-4 space-y-3">
+      <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertSignal({ id: Math.random().toString(36).slice(2, 8), name: "New Signal", price: 500, successRate: 60, features: ["Real-time notifications"], active: true })}><Plus className="mr-1 h-4 w-4" />Add Signal</Button>
+      {signals.map((s) => (
+        <div key={s.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-5">
+          <Input value={s.name} onChange={(e) => upsertSignal({ ...s, name: e.target.value })} />
+          <Input type="number" value={s.price} onChange={(e) => upsertSignal({ ...s, price: Number(e.target.value) })} placeholder="Price" />
+          <Input type="number" value={s.successRate} onChange={(e) => upsertSignal({ ...s, successRate: Number(e.target.value) })} placeholder="Success %" />
+          <Button size="sm" variant={s.active ? "default" : "outline"} onClick={() => upsertSignal({ ...s, active: !s.active })}>{s.active ? "Live" : "Off"}</Button>
+          <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteSignal(s.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+function TradersTab() {
+  const traders = useStore((s) => s.traders);
+  const upsertTrader = useStore((s) => s.upsertTrader);
+  const deleteTrader = useStore((s) => s.deleteTrader);
+  return (
+    <Card className="glass-card p-4 space-y-3">
+      <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertTrader({ id: Math.random().toString(36).slice(2, 8), name: "New Trader", strategy: "PRO", roi: 100, pnl: 0, winRate: 60, months: 3, active: true })}><Plus className="mr-1 h-4 w-4" />Add Trader</Button>
+      {traders.map((t) => (
+        <div key={t.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-6">
+          <Input value={t.name} onChange={(e) => upsertTrader({ ...t, name: e.target.value })} />
+          <Input value={t.strategy} onChange={(e) => upsertTrader({ ...t, strategy: e.target.value })} />
+          <Input type="number" value={t.roi} onChange={(e) => upsertTrader({ ...t, roi: Number(e.target.value) })} placeholder="ROI %" />
+          <Input type="number" value={t.winRate} onChange={(e) => upsertTrader({ ...t, winRate: Number(e.target.value) })} placeholder="Win %" />
+          <Button size="sm" variant={t.active ? "default" : "outline"} onClick={() => upsertTrader({ ...t, active: !t.active })}>{t.active ? "Live" : "Off"}</Button>
+          <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteTrader(t.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+function NotifsTab() {
+  const sendNotification = useStore((s) => s.sendNotification);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  return (
+    <Card className="glass-card p-4 space-y-3 max-w-xl">
+      <div className="font-semibold">Broadcast Notification</div>
+      <Input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <Textarea placeholder="Message" value={body} onChange={(e) => setBody(e.target.value)} rows={4} />
+      <Button className="gradient-primary text-primary-foreground" onClick={() => { if (!title || !body) return toast.error("Fill title and body"); sendNotification(null, title, body); toast.success("Sent to all users"); setTitle(""); setBody(""); }}>Send to All Users</Button>
+    </Card>
+  );
+}
