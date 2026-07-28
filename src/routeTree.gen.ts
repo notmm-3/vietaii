@@ -16,6 +16,7 @@ import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSignalsRouteImport } from './routes/_authenticated/signals'
 import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
 import { Route as AuthenticatedPerformanceRouteImport } from './routes/_authenticated/performance'
+import { Route as AuthenticatedLiveMarketsRouteImport } from './routes/_authenticated/live-markets'
 import { Route as AuthenticatedInvestmentPlansRouteImport } from './routes/_authenticated/investment-plans'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCopyTradingRouteImport } from './routes/_authenticated/copy-trading'
@@ -56,6 +57,12 @@ const AuthenticatedPerformanceRoute =
     path: '/performance',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedLiveMarketsRoute =
+  AuthenticatedLiveMarketsRouteImport.update({
+    id: '/live-markets',
+    path: '/live-markets',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedInvestmentPlansRoute =
   AuthenticatedInvestmentPlansRouteImport.update({
     id: '/investment-plans',
@@ -86,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
+  '/live-markets': typeof AuthenticatedLiveMarketsRoute
   '/performance': typeof AuthenticatedPerformanceRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/signals': typeof AuthenticatedSignalsRoute
@@ -98,6 +106,7 @@ export interface FileRoutesByTo {
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
+  '/live-markets': typeof AuthenticatedLiveMarketsRoute
   '/performance': typeof AuthenticatedPerformanceRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/signals': typeof AuthenticatedSignalsRoute
@@ -112,6 +121,7 @@ export interface FileRoutesById {
   '/_authenticated/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/investment-plans': typeof AuthenticatedInvestmentPlansRoute
+  '/_authenticated/live-markets': typeof AuthenticatedLiveMarketsRoute
   '/_authenticated/performance': typeof AuthenticatedPerformanceRoute
   '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
   '/_authenticated/signals': typeof AuthenticatedSignalsRoute
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/copy-trading'
     | '/dashboard'
     | '/investment-plans'
+    | '/live-markets'
     | '/performance'
     | '/portfolio'
     | '/signals'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/copy-trading'
     | '/dashboard'
     | '/investment-plans'
+    | '/live-markets'
     | '/performance'
     | '/portfolio'
     | '/signals'
@@ -151,6 +163,7 @@ export interface FileRouteTypes {
     | '/_authenticated/copy-trading'
     | '/_authenticated/dashboard'
     | '/_authenticated/investment-plans'
+    | '/_authenticated/live-markets'
     | '/_authenticated/performance'
     | '/_authenticated/portfolio'
     | '/_authenticated/signals'
@@ -214,6 +227,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPerformanceRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/live-markets': {
+      id: '/_authenticated/live-markets'
+      path: '/live-markets'
+      fullPath: '/live-markets'
+      preLoaderRoute: typeof AuthenticatedLiveMarketsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/investment-plans': {
       id: '/_authenticated/investment-plans'
       path: '/investment-plans'
@@ -250,6 +270,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCopyTradingRoute: typeof AuthenticatedCopyTradingRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedInvestmentPlansRoute: typeof AuthenticatedInvestmentPlansRoute
+  AuthenticatedLiveMarketsRoute: typeof AuthenticatedLiveMarketsRoute
   AuthenticatedPerformanceRoute: typeof AuthenticatedPerformanceRoute
   AuthenticatedPortfolioRoute: typeof AuthenticatedPortfolioRoute
   AuthenticatedSignalsRoute: typeof AuthenticatedSignalsRoute
@@ -261,6 +282,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCopyTradingRoute: AuthenticatedCopyTradingRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedInvestmentPlansRoute: AuthenticatedInvestmentPlansRoute,
+  AuthenticatedLiveMarketsRoute: AuthenticatedLiveMarketsRoute,
   AuthenticatedPerformanceRoute: AuthenticatedPerformanceRoute,
   AuthenticatedPortfolioRoute: AuthenticatedPortfolioRoute,
   AuthenticatedSignalsRoute: AuthenticatedSignalsRoute,

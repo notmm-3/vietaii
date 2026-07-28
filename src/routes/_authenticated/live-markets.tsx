@@ -16,12 +16,13 @@ export const Route = createFileRoute("/_authenticated/live-markets")({
   component: Page,
 });
 
-const pairs = [
+type Pair = { id: string; label: string; tv: string };
+const pairs: Pair[] = [
   { id: "bitcoin", label: "BTC/USDT", tv: "BINANCE:BTCUSDT" },
   { id: "ethereum", label: "ETH/USDT", tv: "BINANCE:ETHUSDT" },
   { id: "solana", label: "SOL/USDT", tv: "BINANCE:SOLUSDT" },
   { id: "binancecoin", label: "BNB/USDT", tv: "BINANCE:BNBUSDT" },
-] as const;
+];
 
 function Page() {
   const prices = useCryptoPrices();
