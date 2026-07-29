@@ -45,7 +45,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ...props,
         className: cn(classes, child.props.className),
         ref,
-      } as React.ComponentProps<typeof child.type>);
+      } as React.ComponentProps<any>);
     }
 
     return (
