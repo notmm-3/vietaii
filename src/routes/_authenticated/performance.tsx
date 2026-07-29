@@ -16,9 +16,11 @@ export const Route = createFileRoute("/_authenticated/performance")({
 
 function Page() {
   const user = useStore((s) => s.currentUser())!;
-  const trades = useStore((s) => s.trades.filter((t) => t.userId === user.id));
-  const txs = useStore((s) => s.transactions.filter((t) => t.userId === user.id));
+  const allTrades = useStore((s) => s.trades);
+  const allTxs = useStore((s) => s.transactions);
   const wallet = useStore((s) => s.wallets[user.id]);
+  const trades = allTrades.filter((t) => t.userId === user.id);
+  const txs = allTxs.filter((t) => t.userId === user.id);
   const wins = trades.filter(t => t.status === "win").length;
   const winRate = trades.length ? Math.round((wins / trades.length) * 100) : 0;
 

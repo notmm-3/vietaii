@@ -24,11 +24,12 @@ export const Route = createFileRoute("/_authenticated/wallet")({
 function Page() {
   const user = useStore((s) => s.currentUser())!;
   const wallet = useStore((s) => s.wallets[user.id]);
-  const txs = useStore((s) => s.transactions.filter((t) => t.userId === user.id));
+  const transactions = useStore((s) => s.transactions);
   const requestDeposit = useStore((s) => s.requestDeposit);
   const requestWithdrawal = useStore((s) => s.requestWithdrawal);
   const [dep, setDep] = useState(500);
   const [wd, setWd] = useState(100);
+  const txs = transactions.filter((t) => t.userId === user.id);
 
   return (
     <div className="space-y-6">

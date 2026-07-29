@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useStore } from "@/lib/store";
 import { useCryptoPrices, fmtUsd } from "@/lib/prices";
-import { useNavigate, Link } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 export function TopBar() {
@@ -40,15 +40,13 @@ export function TopBar() {
           <Zap className="mr-1.5 h-4 w-4" />Quick Trade
         </Button>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="relative">
+          <DropdownMenuTrigger className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
               <Bell className="h-5 w-5" />
               {unread > 0 && (
                 <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">
                   {unread > 99 ? "99+" : unread}
                 </span>
               )}
-            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80">
             <DropdownMenuLabel>Notifications</DropdownMenuLabel>
@@ -66,23 +64,21 @@ export function TopBar() {
           </DropdownMenuContent>
         </DropdownMenu>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="gap-2 px-2">
+          <DropdownMenuTrigger className="inline-flex h-9 items-center justify-center gap-2 rounded-md px-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
               <Avatar className="h-8 w-8"><AvatarFallback className="gradient-primary text-primary-foreground text-xs font-bold">{user?.fullName.split(" ").map((x) => x[0]).join("").slice(0, 2)}</AvatarFallback></Avatar>
               <div className="hidden text-left md:block">
                 <div className="text-sm font-medium leading-tight">{user?.fullName}</div>
                 <div className="text-[10px] leading-tight text-muted-foreground">Trading Account</div>
               </div>
               <ChevronDown className="h-4 w-4 opacity-50" />
-            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild><Link to="/profile">Profile Settings</Link></DropdownMenuItem>
-            <DropdownMenuItem asChild><Link to="/account-verified">Account Verified</Link></DropdownMenuItem>
-            <DropdownMenuItem asChild><Link to="/referrals">Referrals</Link></DropdownMenuItem>
-            {user?.role === "admin" && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
+            <DropdownMenuItem onSelect={() => navigate({ to: "/profile" })}>Profile Settings</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate({ to: "/account-verified" })}>Account Verified</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate({ to: "/referrals" })}>Referrals</DropdownMenuItem>
+            {user?.role === "admin" && <DropdownMenuItem onSelect={() => navigate({ to: "/admin" })}>Admin Panel</DropdownMenuItem>}
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-destructive" onClick={() => { logout(); toast.success("Signed out"); navigate({ to: "/auth" }); }}>Sign Out</DropdownMenuItem>
           </DropdownMenuContent>

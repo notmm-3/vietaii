@@ -18,11 +18,13 @@ export const Route = createFileRoute("/_authenticated/signals")({
 });
 
 function Page() {
-  const signals = useStore((s) => s.signals.filter((x) => x.active));
+  const allSignals = useStore((s) => s.signals);
   const user = useStore((s) => s.currentUser())!;
-  const subs = useStore((s) => s.signalSubs.filter((x) => x.userId === user.id && x.active));
+  const allSubs = useStore((s) => s.signalSubs);
   const subscribe = useStore((s) => s.subscribeSignal);
   const unsub = useStore((s) => s.unsubSignal);
+  const signals = allSignals.filter((x) => x.active);
+  const subs = allSubs.filter((x) => x.userId === user.id && x.active);
 
   return (
     <div className="space-y-6">

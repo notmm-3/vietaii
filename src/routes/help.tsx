@@ -1,0 +1,58 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Logo } from "@/components/logo";
+import { LifeBuoy, Mail, MessageSquare, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/help")({
+  head: () => ({ meta: [
+    { title: "Support — VIET AI" },
+    { name: "description", content: "Contact VIET AI support for help with accounts, trading tools, deposits, withdrawals and platform access." },
+    { property: "og:title", content: "Support — VIET AI" },
+    { property: "og:description", content: "Get help with VIET AI accounts and trading tools." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ]}),
+  component: HelpPage,
+});
+
+function HelpPage() {
+  return (
+    <main className="min-h-screen bg-background">
+      <Header />
+      <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+        <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-6xl">Support Center</h1>
+        <p className="mt-5 max-w-3xl text-lg text-muted-foreground">Get help with sign in, dashboards, deposits, withdrawals, AI bots, copy trading and premium signals.</p>
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {[
+            { icon: LifeBuoy, title: "Dashboard access", text: "Use demo@vietai.app / demo1234 for user access or admin@vietai.app / admin1234 for admin access." },
+            { icon: ShieldCheck, title: "Account security", text: "Support covers verification, password guidance and account status checks." },
+            { icon: Mail, title: "Trading help", text: "Ask about live markets, bot activations, signal plans, copy trading or wallet requests." },
+          ].map((item) => (
+            <Card key={item.title} className="glass-card p-6">
+              <item.icon className="h-6 w-6 text-primary" />
+              <h2 className="mt-4 text-lg font-semibold">{item.title}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{item.text}</p>
+            </Card>
+          ))}
+        </div>
+        <Card className="glass-card mt-8 max-w-2xl p-6">
+          <div className="mb-4 flex items-center gap-2 font-semibold"><MessageSquare className="h-5 w-5 text-primary" /> Send a support request</div>
+          <div className="space-y-3">
+            <div><Label>Email</Label><Input type="email" placeholder="you@example.com" /></div>
+            <div><Label>Message</Label><Textarea rows={5} placeholder="Tell us what you need help with" /></div>
+            <Button className="gradient-primary text-primary-foreground" onClick={() => toast.success("Support request received")}>Submit Request</Button>
+          </div>
+        </Card>
+      </section>
+    </main>
+  );
+}
+
+function Header() {
+  return <header className="border-b border-border/40 bg-background/70 px-4 py-4 backdrop-blur md:px-8"><div className="mx-auto flex max-w-7xl items-center justify-between"><Link to="/"><Logo /></Link><Button asChild className="gradient-primary text-primary-foreground"><Link to="/auth">Sign in</Link></Button></div></header>;
+}
