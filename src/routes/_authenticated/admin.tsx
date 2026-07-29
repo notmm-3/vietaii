@@ -57,9 +57,10 @@ function Admin() {
 }
 
 function StatsRow() {
-  const users = useStore((s) => s.users.filter((u) => u.role === "user"));
+  const allUsers = useStore((s) => s.users);
   const wallets = useStore((s) => s.wallets);
   const txs = useStore((s) => s.transactions);
+  const users = allUsers.filter((u) => u.role === "user");
   const totalBalance = users.reduce((s, u) => s + (wallets[u.id]?.balance ?? 0), 0);
   const pending = txs.filter((t) => t.status === "pending").length;
   return (

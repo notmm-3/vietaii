@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,10 +13,21 @@ import {
   ArrowRight, Check, Star, Users, Award, LineChart, Lock, Rocket, TrendingUp,
 } from "lucide-react";
 
-export const Route = createFileRoute("/")({ component: Landing });
+export const Route = createFileRoute("/")({
+  head: () => ({ meta: [
+    { title: "VIET AI — Crypto Trading Platform" },
+    { name: "description", content: "Trade crypto with live markets, AI bots, copy trading and premium signals on VIET AI." },
+    { property: "og:title", content: "VIET AI — Crypto Trading Platform" },
+    { property: "og:description", content: "Trade crypto with live markets, AI bots, copy trading and premium signals." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ]}),
+  component: Landing,
+});
 
 function Landing() {
   const user = useStore((s) => s.currentUser());
+  const [hydrated, setHydrated] = useState(false);
   const prices = useCryptoPrices();
   const cryptos = [
     { key: "bitcoin", label: "Bitcoin" },
@@ -23,6 +35,8 @@ function Landing() {
     { key: "binancecoin", label: "BNB" },
     { key: "solana", label: "Solana" },
   ];
+
+  useEffect(() => setHydrated(true), []);
 
   return (
     <div className="min-h-screen">
@@ -33,10 +47,10 @@ function Landing() {
             <a href="#markets" className="hover:text-foreground">Markets</a>
             <a href="#features" className="hover:text-foreground">Features</a>
             <a href="#plans" className="hover:text-foreground">Plans</a>
-            <a href="#about" className="hover:text-foreground">About</a>
+            <Link to="/about" className="hover:text-foreground">About</Link>
           </div>
           <div className="flex items-center gap-2">
-            {user ? (
+            {hydrated && user ? (
               <Button asChild className="gradient-primary text-primary-foreground"><Link to="/dashboard">Dashboard</Link></Button>
             ) : (
               <>
@@ -281,12 +295,12 @@ function Landing() {
             </ul>
           </div>
           <div>
-            <div className="mb-3 text-sm font-semibold">Company</div>
+            <Link to="/company" className="mb-3 block text-sm font-semibold hover:text-primary">Company</Link>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><a href="#about" className="hover:text-foreground">About</a></li>
-              <li><a href="#" className="hover:text-foreground">Careers</a></li>
-              <li><a href="#" className="hover:text-foreground">Blog</a></li>
-              <li><Link to="/support" className="hover:text-foreground">Support</Link></li>
+              <li><Link to="/about" className="hover:text-foreground">About</Link></li>
+              <li><Link to="/careers" className="hover:text-foreground">Careers</Link></li>
+              <li><Link to="/blog" className="hover:text-foreground">Blog</Link></li>
+              <li><Link to="/help" className="hover:text-foreground">Support</Link></li>
             </ul>
           </div>
           <div>

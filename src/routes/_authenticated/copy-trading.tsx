@@ -18,8 +18,10 @@ export const Route = createFileRoute("/_authenticated/copy-trading")({
 
 function CopyTrading() {
   const user = useStore((s) => s.currentUser())!;
-  const traders = useStore((s) => s.traders.filter((t) => t.active));
-  const positions = useStore((s) => s.copyPositions.filter((p) => p.userId === user.id));
+  const allTraders = useStore((s) => s.traders);
+  const allPositions = useStore((s) => s.copyPositions);
+  const traders = allTraders.filter((t) => t.active);
+  const positions = allPositions.filter((p) => p.userId === user.id);
   const active = positions.filter((p) => p.active);
   const invested = active.reduce((a, p) => a + p.invested, 0);
   const value = active.reduce((a, p) => a + p.currentValue, 0);

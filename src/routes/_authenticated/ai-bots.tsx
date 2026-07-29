@@ -22,11 +22,13 @@ export const Route = createFileRoute("/_authenticated/ai-bots")({
 });
 
 function Page() {
-  const bots = useStore((s) => s.bots.filter((b) => b.active));
+  const allBots = useStore((s) => s.bots);
   const user = useStore((s) => s.currentUser())!;
-  const activations = useStore((s) => s.botActivations.filter((a) => a.userId === user.id));
+  const allActivations = useStore((s) => s.botActivations);
   const activateBot = useStore((s) => s.activateBot);
   const deactivateBot = useStore((s) => s.deactivateBot);
+  const bots = allBots.filter((b) => b.active);
+  const activations = allActivations.filter((a) => a.userId === user.id);
 
   return (
     <div className="space-y-6">

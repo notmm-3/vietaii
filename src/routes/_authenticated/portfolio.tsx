@@ -18,10 +18,12 @@ export const Route = createFileRoute("/_authenticated/portfolio")({
 function Page() {
   const user = useStore((s) => s.currentUser())!;
   const wallet = useStore((s) => s.wallets[user.id]);
-  const activations = useStore((s) => s.botActivations.filter((a) => a.userId === user.id));
-  const copies = useStore((s) => s.copyPositions.filter((c) => c.userId === user.id));
+  const allActivations = useStore((s) => s.botActivations);
+  const allCopies = useStore((s) => s.copyPositions);
   const bots = useStore((s) => s.bots);
   const traders = useStore((s) => s.traders);
+  const activations = allActivations.filter((a) => a.userId === user.id);
+  const copies = allCopies.filter((c) => c.userId === user.id);
 
   const invested = activations.filter(a => a.active).reduce((s, a) => s + a.invested, 0) + copies.filter(c => c.active).reduce((s, c) => s + c.invested, 0);
   const currentVal = activations.filter(a => a.active).reduce((s, a) => s + a.invested + a.earnings, 0) + copies.filter(c => c.active).reduce((s, c) => s + c.currentValue, 0);

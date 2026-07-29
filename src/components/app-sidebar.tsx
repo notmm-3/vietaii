@@ -1,4 +1,4 @@
-import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import { useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, FileText, PieChart, BarChart3, Activity,
   Radio, Copy, Bot, Zap, ArrowDownToLine, ArrowUpFromLine,
@@ -13,7 +13,25 @@ import { Logo } from "./logo";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 
-type Item = { title: string; url: string; icon: any; badge?: string };
+type RoutePath =
+  | "/dashboard"
+  | "/performance"
+  | "/investment-plans"
+  | "/portfolio"
+  | "/live-markets"
+  | "/copy-trading"
+  | "/ai-bots"
+  | "/signals"
+  | "/wallet"
+  | "/credit"
+  | "/profile"
+  | "/account-verified"
+  | "/referrals"
+  | "/support"
+  | "/admin"
+  | "/auth";
+
+type Item = { title: string; url: RoutePath; icon: any; badge?: string };
 
 const groups: { label: string; items: Item[] }[] = [
   { label: "Overview", items: [
@@ -81,14 +99,16 @@ export function AppSidebar() {
                   const active = pathname === item.url;
                   return (
                     <SidebarMenuItem key={item.title}>
-                      <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                        <Link to={item.url}>
-                          <item.icon className="h-4 w-4" />
-                          {!collapsed && <span className="flex-1">{item.title}</span>}
-                          {!collapsed && item.badge && (
-                            <Badge className="ml-auto h-5 gradient-primary text-primary-foreground text-[10px] px-2">{item.badge}</Badge>
-                          )}
-                        </Link>
+                      <SidebarMenuButton
+                        isActive={active}
+                        title={item.title}
+                        onClick={() => navigate({ to: item.url })}
+                      >
+                        <item.icon className="h-4 w-4" />
+                        {!collapsed && <span className="flex-1">{item.title}</span>}
+                        {!collapsed && item.badge && (
+                          <Badge className="ml-auto h-5 gradient-primary text-primary-foreground text-[10px] px-2">{item.badge}</Badge>
+                        )}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   );
@@ -103,11 +123,13 @@ export function AppSidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild isActive={pathname.startsWith("/admin")} tooltip="Admin Panel">
-                    <Link to="/admin">
-                      <Shield className="h-4 w-4" />
-                      {!collapsed && <span>Admin Panel</span>}
-                    </Link>
+                  <SidebarMenuButton
+                    isActive={pathname.startsWith("/admin")}
+                    title="Admin Panel"
+                    onClick={() => navigate({ to: "/admin" })}
+                  >
+                    <Shield className="h-4 w-4" />
+                    {!collapsed && <span>Admin Panel</span>}
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
@@ -119,7 +141,7 @@ export function AppSidebar() {
         <SidebarMenuButton
           onClick={() => { logout(); toast.success("Signed out"); navigate({ to: "/auth" }); }}
           className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-          tooltip="Sign Out"
+          title="Sign Out"
         >
           <LogOut className="h-4 w-4" />
           {!collapsed && <span>Sign Out</span>}

@@ -27,12 +27,13 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function Dashboard() {
   const user = useStore((s) => s.currentUser())!;
   const wallet = useStore((s) => s.wallets[user.id]);
-  const trades = useStore((s) => s.trades.filter((t) => t.userId === user.id).slice(0, 5));
+  const allTrades = useStore((s) => s.trades);
   const placeTrade = useStore((s) => s.placeTrade);
   const [asset, setAsset] = useState("BTCUSDT");
   const [amount, setAmount] = useState("100");
   const [leverage, setLeverage] = useState("10");
   const [showWallet, setShowWallet] = useState(true);
+  const trades = allTrades.filter((t) => t.userId === user.id).slice(0, 5);
 
   const trade = (side: "buy" | "sell") => {
     const amt = Number(amount);
