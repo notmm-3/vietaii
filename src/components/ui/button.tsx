@@ -42,10 +42,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     if (asChild && React.isValidElement(children)) {
       const child = children as React.ReactElement<{ className?: string }>;
       return React.cloneElement(child, {
-        ...(props as Record<string, unknown>),
+        ...props,
         className: cn(classes, child.props.className),
         ref,
-      } as Partial<{ className: string; ref: typeof ref }>);
+      } as React.ComponentProps<typeof child.type>);
     }
 
     return (
