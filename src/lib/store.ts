@@ -45,6 +45,7 @@ export type Trade = {
   pnl: number;
   status: "open" | "win" | "loss";
   createdAt: string;
+  expiresAt?: string;
 };
 
 export type Bot = {
@@ -115,6 +116,41 @@ export type Notification = {
   createdAt: string;
 };
 
+export type MiningPlan = {
+  id: string;
+  name: string;
+  coin: "BTC" | "ETH" | "LTC" | "DOGE";
+  hashrate: string;
+  pricePerUnit: number;
+  dailyRoi: number;
+  durationDays: number;
+  active: boolean;
+};
+
+export type MiningContract = {
+  id: string;
+  userId: string;
+  planId: string;
+  units: number;
+  invested: number;
+  mined: number;
+  active: boolean;
+  startedAt: string;
+};
+
+export type Review = {
+  id: string;
+  userId: string | null;
+  name: string;
+  rating: number;
+  title: string;
+  body: string;
+  sentiment: "positive" | "negative";
+  generated: boolean;
+  published: boolean;
+  createdAt: string;
+};
+
 type AppState = {
   users: User[];
   currentUserId: string | null;
@@ -128,6 +164,9 @@ type AppState = {
   traders: Trader[];
   copyPositions: CopyPos[];
   notifications: Notification[];
+  miningPlans: MiningPlan[];
+  miningContracts: MiningContract[];
+  reviews: Review[];
 
   register: (data: { fullName: string; email: string; phone?: string; password: string; twoFA?: boolean; referral?: string }) => { ok: boolean; error?: string };
   login: (email: string, password: string) => { ok: boolean; error?: string };
@@ -137,7 +176,8 @@ type AppState = {
   ensureWallet: (userId: string) => Wallet;
   adjustBalance: (userId: string, delta: number, note: string) => void;
 
-  placeTrade: (asset: string, side: "buy" | "sell", amount: number, leverage: number) => { ok: boolean; error?: string };
+  placeTrade: (asset: string, side: "buy" | "sell", amount: number, leverage: number, expirySec?: number) => { ok: boolean; error?: string };
+  closeTrade: (id: string) => void;
   activateBot: (botId: string, invest: number) => { ok: boolean; error?: string };
   deactivateBot: (activationId: string) => void;
   subscribeSignal: (signalId: string) => { ok: boolean; error?: string };
@@ -162,6 +202,16 @@ type AppState = {
 
   sendNotification: (userId: string | null, title: string, body: string) => void;
   markNotifRead: (id: string) => void;
+
+  startMining: (planId: string, units: number) => { ok: boolean; error?: string };
+  stopMining: (contractId: string) => void;
+  upsertMiningPlan: (p: MiningPlan) => void;
+  deleteMiningPlan: (id: string) => void;
+
+  addReview: (data: { name: string; rating: number; title: string; body: string }) => { ok: boolean; error?: string };
+  deleteReview: (id: string) => void;
+  toggleReviewPublished: (id: string) => void;
+  generateReviews: (count: number, sentiment: "positive" | "negative") => number;
 
   tick: () => void;
 };
