@@ -527,6 +527,69 @@ export const useStore = create<AppState>()(
       },
       markNotifRead: (id) => set({ notifications: get().notifications.map((n) => n.id === id ? { ...n, read: true } : n) }),
 
+      startMining: (planId, units) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const plan = s.miningPlans.find((p) => p.id === planId); if (!plan) return { ok: false, error: "Plan not found" };
+        if (units < 1) return { ok: false, error: "Minimum 1 unit" };
+        const cost = plan.pricePerUnit * units;
+        const w = s.wallets[uid2]; if (!w || w.balance < cost) return { ok: false, error: "Insufficient balance" };
+        set({
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - cost } },
+          miningContracts: [...s.miningContracts, { id: uid(), userId: uid2, planId, units, invested: cost, mined: 0, active: true, startedAt: now() }],
+        });
+        return { ok: true };
+      },
+      stopMining: (contractId) => {
+        const s = get();
+        const c = s.miningContracts.find((x) => x.id === contractId); if (!c || !c.active) return;
+        const w = s.wallets[c.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        set({
+          wallets: { ...s.wallets, [c.userId]: { ...w, balance: w.balance + c.invested + c.mined, totalProfit: w.totalProfit + c.mined } },
+          miningContracts: s.miningContracts.map((x) => x.id === contractId ? { ...x, active: false } : x),
+        });
+      },
+      upsertMiningPlan: (p) => {
+        const s = get();
+        set({ miningPlans: s.miningPlans.some((x) => x.id === p.id) ? s.miningPlans.map((x) => x.id === p.id ? p : x) : [...s.miningPlans, p] });
+      },
+      deleteMiningPlan: (id) => set({ miningPlans: get().miningPlans.filter((x) => x.id !== id) }),
+
+      addReview: ({ name, rating, title, body }) => {
+        const s = get();
+        if (!name.trim() || !body.trim()) return { ok: false, error: "Name and review are required" };
+        set({
+          reviews: [{
+            id: uid(), userId: s.currentUserId, name: name.trim().slice(0, 60), rating: Math.min(5, Math.max(1, rating)),
+            title: title.trim().slice(0, 80), body: body.trim().slice(0, 600),
+            sentiment: rating >= 3 ? "positive" : "negative", generated: false, published: true, createdAt: now(),
+          }, ...s.reviews],
+        });
+        return { ok: true };
+      },
+      deleteReview: (id) => set({ reviews: get().reviews.filter((r) => r.id !== id) }),
+      toggleReviewPublished: (id) => set({ reviews: get().reviews.map((r) => r.id === id ? { ...r, published: !r.published } : r) }),
+      generateReviews: (count, sentiment) => {
+        const s = get();
+        const n = Math.min(100, Math.max(1, Math.floor(count)));
+        const made: Review[] = Array.from({ length: n }).map(() => {
+          const name = `${firstNames[Math.floor(Math.random() * firstNames.length)]} ${lastInitials[Math.floor(Math.random() * lastInitials.length)]}`;
+          const pos = sentiment === "positive";
+          const body = pos
+            ? `${posFirst[Math.floor(Math.random() * posFirst.length)]} ${posBodies[Math.floor(Math.random() * posBodies.length)]}`
+            : negBodies[Math.floor(Math.random() * negBodies.length)];
+          return {
+            id: uid(), userId: null, name,
+            rating: pos ? 4 + Math.round(Math.random()) : 1 + Math.round(Math.random()),
+            title: pos ? "Great experience" : "Could be better",
+            body, sentiment, generated: true, published: true,
+            createdAt: new Date(Date.now() - Math.floor(Math.random() * 60) * 86400000).toISOString(),
+          };
+        });
+        set({ reviews: [...made, ...s.reviews] });
+        return n;
+      },
+
       tick: () => {
         const s = get();
         // simulate bot earnings + copy position drift
@@ -542,7 +605,24 @@ export const useStore = create<AppState>()(
           const drift = p.currentValue * ((Math.random() - 0.45) * 0.008);
           return { ...p, currentValue: Math.max(0, p.currentValue + drift) };
         });
-        set({ botActivations: newActivations, copyPositions: newCopy });
+        const newMining = s.miningContracts.map((c) => {
+          if (!c.active) return c;
+          const plan = s.miningPlans.find((p) => p.id === c.planId); if (!plan) return c;
+          return { ...c, mined: c.mined + (c.invested * (plan.dailyRoi / 100)) / 240 };
+        });
+        // settle expired open trades
+        const wallets = { ...s.wallets };
+        const nowMs = Date.now();
+        const newTrades = s.trades.map((t) => {
+          if (t.status !== "open" || !t.expiresAt || new Date(t.expiresAt).getTime() > nowMs) return t;
+          const win = Math.random() > 0.42;
+          const lev = Math.min(t.leverage, 10);
+          const pnl = win ? t.amount * (0.05 + Math.random() * 0.15) * lev : -t.amount * (0.03 + Math.random() * 0.1) * lev;
+          const w = wallets[t.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+          wallets[t.userId] = { ...w, balance: w.balance + t.amount + pnl, totalProfit: w.totalProfit + Math.max(0, pnl) };
+          return { ...t, pnl, status: (win ? "win" : "loss") as Trade["status"] };
+        });
+        set({ botActivations: newActivations, copyPositions: newCopy, miningContracts: newMining, trades: newTrades, wallets });
       },
     }),
     { name: "vietai-store" }
