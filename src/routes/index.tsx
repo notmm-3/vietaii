@@ -220,6 +220,44 @@ function Landing() {
         </div>
       </section>
 
+      <section id="mining" className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+        <Card className="glass-card grid gap-0 overflow-hidden md:grid-cols-2">
+          <img src={miningImg} alt="Crypto mining farm with rows of GPU rigs lit in blue" width={1200} height={900} loading="lazy" className="h-full min-h-[280px] w-full object-cover" />
+          <div className="p-8 md:p-10">
+            <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">New</Badge>
+            <h2 className="mt-3 font-[Space_Grotesk] text-3xl font-bold">Cloud Crypto Mining</h2>
+            <p className="mt-3 text-muted-foreground">Rent hashrate from our green data centres and mine BTC, ETH and LTC without buying hardware. Daily rewards paid straight into your wallet.</p>
+            <ul className="mt-5 space-y-2 text-sm">
+              {["No hardware, no maintenance", "Daily payouts credited automatically", "Contracts from $100 with live hashrate stats"].map((x) => (
+                <li key={x} className="flex items-center gap-2"><Check className="h-4 w-4 text-success" />{x}</li>
+              ))}
+            </ul>
+            <Button asChild className="mt-6 gradient-primary text-primary-foreground"><Link to="/mining"><Cpu className="mr-2 h-4 w-4" />Start Mining</Link></Button>
+          </div>
+        </Card>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+        <div className="grid gap-6 md:grid-cols-2">
+          <Card className="glass-card overflow-hidden">
+            <img src={signalsImg} alt="Mobile trading app showing premium crypto signal alerts" width={1200} height={900} loading="lazy" className="h-56 w-full object-cover" />
+            <div className="p-8">
+              <h3 className="text-2xl font-semibold">Premium Signals</h3>
+              <p className="mt-2 text-muted-foreground">Momentum, breakout and swing setups delivered in real time with entries, targets and stop levels.</p>
+              <Button asChild className="mt-5 gradient-primary text-primary-foreground"><Link to="/signals">View Signal Plans</Link></Button>
+            </div>
+          </Card>
+          <Card className="glass-card overflow-hidden">
+            <img src={securityImg} alt="Digital vault shield hologram representing asset security" width={1200} height={900} loading="lazy" className="h-56 w-full object-cover" />
+            <div className="p-8">
+              <h3 className="text-2xl font-semibold">Your Funds, Protected</h3>
+              <p className="mt-2 text-muted-foreground">Cold storage custody, 256-bit encryption, 2FA and continuous monitoring across every account.</p>
+              <Button asChild variant="outline" className="mt-5"><Link to="/about">How we secure funds</Link></Button>
+            </div>
+          </Card>
+        </div>
+      </section>
+
       <section id="plans" className="mx-auto max-w-7xl px-4 py-20 md:px-8">
         <div className="mb-10 text-center">
           <h2 className="font-[Space_Grotesk] text-3xl font-bold md:text-4xl">Investment Opportunities</h2>
@@ -271,19 +309,19 @@ function Landing() {
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
         <div className="mb-10 text-center">
           <h2 className="font-[Space_Grotesk] text-3xl font-bold">Loved by traders worldwide</h2>
+          <p className="mt-3 text-muted-foreground">Real feedback from the VIET AI community</p>
         </div>
         <div className="grid gap-5 md:grid-cols-3">
-          {[
-            { name: "Marcus L.", role: "Day Trader", text: "The AI bots consistently deliver. My portfolio is up 47% in 3 months." },
-            { name: "Priya S.", role: "Investor", text: "Copy trading changed the game. I mirror pros and finally sleep at night." },
-            { name: "Kenji T.", role: "Swing Trader", text: "Premium signals are impressively accurate. Best fintech product I have used." },
-          ].map((t) => (
-            <Card key={t.name} className="glass-card p-6">
-              <div className="mb-2 flex text-warning">{[0,1,2,3,4].map((i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div>
-              <p className="text-sm">{t.text}</p>
-              <div className="mt-4 text-sm font-medium">{t.name} <span className="font-normal text-muted-foreground">• {t.role}</span></div>
+          {reviews.map((t) => (
+            <Card key={t.id} className="glass-card p-6">
+              <div className="mb-2 flex text-warning">{Array.from({ length: t.rating }).map((_, i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div>
+              <p className="text-sm">{t.body}</p>
+              <div className="mt-4 text-sm font-medium">{t.name} <span className="font-normal text-muted-foreground">• {t.role ?? "Trader"}</span></div>
             </Card>
           ))}
+        </div>
+        <div className="mt-8 text-center">
+          <Button asChild variant="outline"><Link to="/reviews">Read all reviews & leave yours</Link></Button>
         </div>
       </section>
 
@@ -309,6 +347,7 @@ function Landing() {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><Link to="/live-markets" className="hover:text-foreground">Live Markets</Link></li>
               <li><Link to="/ai-bots" className="hover:text-foreground">AI Bots</Link></li>
+              <li><Link to="/mining" className="hover:text-foreground">Crypto Mining</Link></li>
               <li><Link to="/copy-trading" className="hover:text-foreground">Copy Trading</Link></li>
               <li><Link to="/signals" className="hover:text-foreground">Premium Signals</Link></li>
             </ul>
@@ -319,6 +358,7 @@ function Landing() {
               <li><Link to="/about" className="hover:text-foreground">About</Link></li>
               <li><Link to="/careers" className="hover:text-foreground">Careers</Link></li>
               <li><Link to="/blog" className="hover:text-foreground">Blog</Link></li>
+              <li><Link to="/reviews" className="hover:text-foreground">Reviews</Link></li>
               <li><Link to="/help" className="hover:text-foreground">Support</Link></li>
             </ul>
           </div>
