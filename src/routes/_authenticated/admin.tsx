@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2 } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [
@@ -43,6 +44,8 @@ function Admin() {
           <TabsTrigger value="bots"><Bot className="mr-1.5 h-4 w-4" />Bots</TabsTrigger>
           <TabsTrigger value="signals"><Zap className="mr-1.5 h-4 w-4" />Signals</TabsTrigger>
           <TabsTrigger value="traders"><Copy className="mr-1.5 h-4 w-4" />Copy Traders</TabsTrigger>
+          <TabsTrigger value="mining"><Cpu className="mr-1.5 h-4 w-4" />Mining</TabsTrigger>
+          <TabsTrigger value="reviews"><Star className="mr-1.5 h-4 w-4" />Reviews</TabsTrigger>
           <TabsTrigger value="notifs"><Bell className="mr-1.5 h-4 w-4" />Notifications</TabsTrigger>
         </TabsList>
         <TabsContent value="users" className="mt-4"><UsersTab /></TabsContent>
@@ -50,6 +53,8 @@ function Admin() {
         <TabsContent value="bots" className="mt-4"><BotsTab /></TabsContent>
         <TabsContent value="signals" className="mt-4"><SignalsTab /></TabsContent>
         <TabsContent value="traders" className="mt-4"><TradersTab /></TabsContent>
+        <TabsContent value="mining" className="mt-4"><MiningTab /></TabsContent>
+        <TabsContent value="reviews" className="mt-4"><ReviewsTab /></TabsContent>
         <TabsContent value="notifs" className="mt-4"><NotifsTab /></TabsContent>
       </Tabs>
     </div>
