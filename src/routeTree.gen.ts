@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as CompanyRouteImport } from './routes/company'
 import { Route as CareersRouteImport } from './routes/careers'
@@ -34,6 +35,11 @@ import { Route as AuthenticatedAiBotsRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAccountVerifiedRouteImport } from './routes/_authenticated/account-verified'
 
+const ReviewsRoute = ReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HelpRoute = HelpRouteImport.update({
   id: '/help',
   path: '/help',
@@ -167,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/careers': typeof CareersRoute
   '/company': typeof CompanyRoute
   '/help': typeof HelpRoute
+  '/reviews': typeof ReviewsRoute
   '/account-verified': typeof AuthenticatedAccountVerifiedRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/ai-bots': typeof AuthenticatedAiBotsRoute
@@ -192,6 +199,7 @@ export interface FileRoutesByTo {
   '/careers': typeof CareersRoute
   '/company': typeof CompanyRoute
   '/help': typeof HelpRoute
+  '/reviews': typeof ReviewsRoute
   '/account-verified': typeof AuthenticatedAccountVerifiedRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/ai-bots': typeof AuthenticatedAiBotsRoute
@@ -219,6 +227,7 @@ export interface FileRoutesById {
   '/careers': typeof CareersRoute
   '/company': typeof CompanyRoute
   '/help': typeof HelpRoute
+  '/reviews': typeof ReviewsRoute
   '/_authenticated/account-verified': typeof AuthenticatedAccountVerifiedRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/ai-bots': typeof AuthenticatedAiBotsRoute
@@ -246,6 +255,7 @@ export interface FileRouteTypes {
     | '/careers'
     | '/company'
     | '/help'
+    | '/reviews'
     | '/account-verified'
     | '/admin'
     | '/ai-bots'
@@ -271,6 +281,7 @@ export interface FileRouteTypes {
     | '/careers'
     | '/company'
     | '/help'
+    | '/reviews'
     | '/account-verified'
     | '/admin'
     | '/ai-bots'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/careers'
     | '/company'
     | '/help'
+    | '/reviews'
     | '/_authenticated/account-verified'
     | '/_authenticated/admin'
     | '/_authenticated/ai-bots'
@@ -324,10 +336,18 @@ export interface RootRouteChildren {
   CareersRoute: typeof CareersRoute
   CompanyRoute: typeof CompanyRoute
   HelpRoute: typeof HelpRoute
+  ReviewsRoute: typeof ReviewsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/reviews': {
+      id: '/reviews'
+      path: '/reviews'
+      fullPath: '/reviews'
+      preLoaderRoute: typeof ReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/help': {
       id: '/help'
       path: '/help'
@@ -550,6 +570,7 @@ const rootRouteChildren: RootRouteChildren = {
   CareersRoute: CareersRoute,
   CompanyRoute: CompanyRoute,
   HelpRoute: HelpRoute,
+  ReviewsRoute: ReviewsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
