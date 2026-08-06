@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TradingViewChart, TradingViewMini } from "@/components/tradingview";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
@@ -198,12 +197,6 @@ function Dashboard() {
             <div className="rounded-lg border border-border/60 p-3"><div className="text-lg font-bold text-primary">5%</div><div className="text-[10px] text-muted-foreground">Rate</div></div>
           </div>
         </Card>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        {["BINANCE:BTCUSDT","BINANCE:ETHUSDT","BINANCE:SOLUSDT"].map((s) => (
-          <Card key={s} className="glass-card p-3"><TradingViewMini symbol={s} /></Card>
-        ))}
       </div>
 
       <Card className="glass-card p-5">
