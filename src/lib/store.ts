@@ -253,6 +253,33 @@ const seedTraders: Trader[] = [
 ];
 
 const adminId = "admin-seed";
+
+const seedMiningPlans: MiningPlan[] = [
+  { id: "m1", name: "Starter Rig", coin: "DOGE", hashrate: "50 MH/s", pricePerUnit: 50, dailyRoi: 1.2, durationDays: 30, active: true },
+  { id: "m2", name: "Silver Miner", coin: "LTC", hashrate: "250 MH/s", pricePerUnit: 250, dailyRoi: 1.6, durationDays: 60, active: true },
+  { id: "m3", name: "Gold ASIC", coin: "BTC", hashrate: "110 TH/s", pricePerUnit: 1000, dailyRoi: 2.1, durationDays: 90, active: true },
+  { id: "m4", name: "Ether Cluster", coin: "ETH", hashrate: "1.2 GH/s", pricePerUnit: 500, dailyRoi: 1.9, durationDays: 60, active: true },
+  { id: "m5", name: "Institutional Farm", coin: "BTC", hashrate: "500 TH/s", pricePerUnit: 5000, dailyRoi: 2.6, durationDays: 120, active: true },
+];
+
+const posFirst = ["Absolutely", "Genuinely", "Honestly", "Consistently", "Really"];
+const posBodies = [
+  "the withdrawals hit my wallet in under an hour and the AI bots have been profitable every single week.",
+  "the copy trading feature alone paid for my subscription. Support answered me at 2am.",
+  "best crypto platform I have used. The mining contracts are transparent and the dashboard is beautiful.",
+  "signals are accurate, the charts are fast, and my portfolio is up double digits this quarter.",
+  "onboarding took two minutes and I was mining Bitcoin the same day. Very impressed.",
+];
+const negBodies = [
+  "verification took longer than advertised and support was slow to respond to my ticket.",
+  "the mining returns were lower than I expected in the first week. Interface is good though.",
+  "withdrawal fees should be clearer before you confirm the request.",
+  "I lost money copying a trader who changed strategy without notice.",
+  "the mobile layout still feels cramped on a small phone screen.",
+];
+const firstNames = ["Marcus","Priya","Kenji","Elena","Tobias","Amara","Lucas","Sofia","Daniel","Yuki","Chidi","Nora","Ibrahim","Clara","Mateo","Hana"];
+const lastInitials = ["L.","S.","T.","M.","R.","K.","B.","O.","D.","V."];
+
 const seedAdmin: User = {
   id: adminId,
   fullName: "Admin",
