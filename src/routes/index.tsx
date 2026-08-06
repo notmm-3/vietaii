@@ -153,7 +153,7 @@ function Landing() {
           <Button asChild variant="outline"><Link to="/live-markets">View all</Link></Button>
         </div>
         <div className="grid gap-4 md:grid-cols-4">
-          {cryptos.map((c) => {
+          {cryptos.map((c, i) => {
             const p = prices[c.key];
             const up = p.change24h >= 0;
             return (
@@ -167,7 +167,7 @@ function Landing() {
                     {up ? "+" : ""}{p.change24h.toFixed(2)}%
                   </Badge>
                 </div>
-                <div className="mt-3"><Sparkline trend={up ? "up" : "down"} height={50} /></div>
+                <div className="mt-3"><Sparkline trend={up ? "up" : "down"} height={50} seed={i} /></div>
               </Card>
             );
           })}
