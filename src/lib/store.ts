@@ -384,18 +384,32 @@ export const useStore = create<AppState>()(
         });
       },
 
-      placeTrade: (asset, side, amount, leverage) => {
+      placeTrade: (asset, side, amount, leverage, expirySec = 60) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
         const w = s.wallets[uid2]; if (!w || w.balance < amount) return { ok: false, error: "Insufficient balance" };
-        const win = Math.random() > 0.4;
-        const pnl = win ? amount * (0.05 + Math.random() * 0.15) * leverage : -amount * (0.03 + Math.random() * 0.1) * leverage;
-        const nw = { ...w, balance: w.balance + pnl, totalProfit: w.totalProfit + Math.max(0, pnl) };
         set({
-          wallets: { ...s.wallets, [uid2]: nw },
-          trades: [{ id: uid(), userId: uid2, asset, side, amount, leverage, pnl, status: win ? "win" : "loss", createdAt: now() }, ...s.trades],
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - amount } },
+          trades: [{
+            id: uid(), userId: uid2, asset, side, amount, leverage, pnl: 0, status: "open",
+            createdAt: now(), expiresAt: new Date(Date.now() + expirySec * 1000).toISOString(),
+          }, ...s.trades],
         });
         return { ok: true };
+      },
+      closeTrade: (id) => {
+        const s = get();
+        const t = s.trades.find((x) => x.id === id);
+        if (!t || t.status !== "open") return;
+        const win = Math.random() > 0.42;
+        const pnl = win
+          ? t.amount * (0.05 + Math.random() * 0.15) * Math.min(t.leverage, 10)
+          : -t.amount * (0.03 + Math.random() * 0.1) * Math.min(t.leverage, 10);
+        const w = s.wallets[t.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        set({
+          wallets: { ...s.wallets, [t.userId]: { ...w, balance: w.balance + t.amount + pnl, totalProfit: w.totalProfit + Math.max(0, pnl) } },
+          trades: s.trades.map((x) => x.id === id ? { ...x, pnl, status: win ? "win" : "loss" } : x),
+        });
       },
       activateBot: (botId, invest) => {
         const s = get();
