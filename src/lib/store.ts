@@ -325,6 +325,11 @@ export const useStore = create<AppState>()(
       signalSubs: [],
       traders: seedTraders,
       copyPositions: [],
+      miningPlans: seedMiningPlans,
+      miningContracts: [],
+      reviews: [
+        { id: uid(), userId: demoId, name: "Sheila Kelly", rating: 5, title: "Reliable and fast", body: "Withdrawals are instant and the AI bots have been consistently profitable for me.", sentiment: "positive", generated: false, published: true, createdAt: now() },
+      ],
       notifications: [
         { id: uid(), userId: demoId, title: "Welcome to VIET AI", body: "Your trading dashboard is ready.", read: false, createdAt: now() },
       ],
