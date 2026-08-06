@@ -316,7 +316,7 @@ function Landing() {
             <Card key={t.id} className="glass-card p-6">
               <div className="mb-2 flex text-warning">{Array.from({ length: t.rating }).map((_, i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div>
               <p className="text-sm">{t.body}</p>
-              <div className="mt-4 text-sm font-medium">{t.name} <span className="font-normal text-muted-foreground">• {t.role ?? "Trader"}</span></div>
+              <div className="mt-4 text-sm font-medium">{t.name} <span className="font-normal text-muted-foreground">• Verified trader</span></div>
             </Card>
           ))}
         </div>
