@@ -11,7 +11,14 @@ import { useStore } from "@/lib/store";
 import {
   ShieldCheck, Zap, Bot, Copy, BarChart3, PieChart, Globe,
   ArrowRight, Check, Star, Users, Award, LineChart, Lock, Rocket, TrendingUp,
+  Cpu,
 } from "lucide-react";
+import heroImg from "@/assets/hero-trading.jpg";
+import miningImg from "@/assets/mining-farm.jpg";
+import aiImg from "@/assets/ai-bots.jpg";
+import copyImg from "@/assets/copy-traders.jpg";
+import securityImg from "@/assets/security.jpg";
+import signalsImg from "@/assets/signals-app.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -29,6 +36,8 @@ function Landing() {
   const user = useStore((s) => s.currentUser());
   const [hydrated, setHydrated] = useState(false);
   const prices = useCryptoPrices();
+  const allReviews = useStore((s) => s.reviews);
+  const reviews = allReviews.filter((r) => r.published && r.sentiment === "positive").slice(0, 3);
   const cryptos = [
     { key: "bitcoin", label: "Bitcoin" },
     { key: "ethereum", label: "Ethereum" },
@@ -46,7 +55,9 @@ function Landing() {
           <div className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
             <a href="#markets" className="hover:text-foreground">Markets</a>
             <a href="#features" className="hover:text-foreground">Features</a>
+            <a href="#mining" className="hover:text-foreground">Mining</a>
             <a href="#plans" className="hover:text-foreground">Plans</a>
+            <Link to="/reviews" className="hover:text-foreground">Reviews</Link>
             <Link to="/about" className="hover:text-foreground">About</Link>
           </div>
           <div className="flex items-center gap-2">
@@ -88,16 +99,22 @@ function Landing() {
               <div><div className="text-2xl font-bold gradient-text">99.9%</div><div className="text-muted-foreground">Uptime</div></div>
             </div>
           </div>
-          <Card className="glass-card p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <div className="text-xs uppercase tracking-widest text-muted-foreground">BTC / USDT</div>
-                <div className="text-2xl font-bold">{fmtUsd(prices.bitcoin.price, 0)}</div>
-              </div>
-              <Badge className="bg-success/20 text-success">+{prices.bitcoin.change24h.toFixed(2)}%</Badge>
+          <div className="space-y-4">
+            <div className="relative overflow-hidden rounded-2xl border border-border/60">
+              <img src={heroImg} alt="Holographic crypto trading dashboard with glowing blue candlestick charts" width={1600} height={1104} className="h-64 w-full object-cover md:h-80" />
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
             </div>
-            <TradingViewMini symbol="BINANCE:BTCUSDT" />
-          </Card>
+            <Card className="glass-card p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <div className="text-xs uppercase tracking-widest text-muted-foreground">BTC / USDT</div>
+                  <div className="text-2xl font-bold">{fmtUsd(prices.bitcoin.price, 0)}</div>
+                </div>
+                <Badge className="bg-success/20 text-success">+{prices.bitcoin.change24h.toFixed(2)}%</Badge>
+              </div>
+              <TradingViewMini symbol="BINANCE:BTCUSDT" />
+            </Card>
+          </div>
         </div>
         <div className="border-y border-border/40 bg-background/40">
           <TradingViewTicker />
@@ -177,6 +194,7 @@ function Landing() {
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
         <div className="grid gap-6 md:grid-cols-2">
           <Card className="glass-card p-8">
+            <img src={aiImg} alt="Neural network of glowing blue nodes representing AI trading bots" width={1200} height={900} loading="lazy" className="mb-6 h-44 w-full rounded-xl object-cover" />
             <Bot className="mb-3 h-10 w-10 text-primary" />
             <h3 className="text-2xl font-semibold">AI Trading Bots</h3>
             <p className="mt-2 text-muted-foreground">Automated strategies engineered by our quant team. Start earning in minutes with pre-built bots.</p>
@@ -188,6 +206,7 @@ function Landing() {
             <Button asChild className="mt-6 gradient-primary text-primary-foreground"><Link to="/ai-bots">Explore Bots</Link></Button>
           </Card>
           <Card className="glass-card p-8">
+            <img src={copyImg} alt="Professional traders monitoring market screens in a dark trading room" width={1200} height={900} loading="lazy" className="mb-6 h-44 w-full rounded-xl object-cover" />
             <Copy className="mb-3 h-10 w-10 text-accent" />
             <h3 className="text-2xl font-semibold">Copy Trading</h3>
             <p className="mt-2 text-muted-foreground">Mirror the trades of verified expert traders with a single click.</p>
