@@ -11,7 +11,14 @@ import { useStore } from "@/lib/store";
 import {
   ShieldCheck, Zap, Bot, Copy, BarChart3, PieChart, Globe,
   ArrowRight, Check, Star, Users, Award, LineChart, Lock, Rocket, TrendingUp,
+  Cpu,
 } from "lucide-react";
+import heroImg from "@/assets/hero-trading.jpg";
+import miningImg from "@/assets/mining-farm.jpg";
+import aiImg from "@/assets/ai-bots.jpg";
+import copyImg from "@/assets/copy-traders.jpg";
+import securityImg from "@/assets/security.jpg";
+import signalsImg from "@/assets/signals-app.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -29,6 +36,8 @@ function Landing() {
   const user = useStore((s) => s.currentUser());
   const [hydrated, setHydrated] = useState(false);
   const prices = useCryptoPrices();
+  const allReviews = useStore((s) => s.reviews);
+  const reviews = allReviews.filter((r) => r.published && r.sentiment === "positive").slice(0, 3);
   const cryptos = [
     { key: "bitcoin", label: "Bitcoin" },
     { key: "ethereum", label: "Ethereum" },
@@ -46,7 +55,9 @@ function Landing() {
           <div className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
             <a href="#markets" className="hover:text-foreground">Markets</a>
             <a href="#features" className="hover:text-foreground">Features</a>
+            <a href="#mining" className="hover:text-foreground">Mining</a>
             <a href="#plans" className="hover:text-foreground">Plans</a>
+            <Link to="/reviews" className="hover:text-foreground">Reviews</Link>
             <Link to="/about" className="hover:text-foreground">About</Link>
           </div>
           <div className="flex items-center gap-2">
@@ -88,16 +99,22 @@ function Landing() {
               <div><div className="text-2xl font-bold gradient-text">99.9%</div><div className="text-muted-foreground">Uptime</div></div>
             </div>
           </div>
-          <Card className="glass-card p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <div className="text-xs uppercase tracking-widest text-muted-foreground">BTC / USDT</div>
-                <div className="text-2xl font-bold">{fmtUsd(prices.bitcoin.price, 0)}</div>
-              </div>
-              <Badge className="bg-success/20 text-success">+{prices.bitcoin.change24h.toFixed(2)}%</Badge>
+          <div className="space-y-4">
+            <div className="relative overflow-hidden rounded-2xl border border-border/60">
+              <img src={heroImg} alt="Holographic crypto trading dashboard with glowing blue candlestick charts" width={1600} height={1104} className="h-64 w-full object-cover md:h-80" />
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
             </div>
-            <TradingViewMini symbol="BINANCE:BTCUSDT" />
-          </Card>
+            <Card className="glass-card p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <div className="text-xs uppercase tracking-widest text-muted-foreground">BTC / USDT</div>
+                  <div className="text-2xl font-bold">{fmtUsd(prices.bitcoin.price, 0)}</div>
+                </div>
+                <Badge className="bg-success/20 text-success">+{prices.bitcoin.change24h.toFixed(2)}%</Badge>
+              </div>
+              <TradingViewMini symbol="BINANCE:BTCUSDT" />
+            </Card>
+          </div>
         </div>
         <div className="border-y border-border/40 bg-background/40">
           <TradingViewTicker />
@@ -136,7 +153,7 @@ function Landing() {
           <Button asChild variant="outline"><Link to="/live-markets">View all</Link></Button>
         </div>
         <div className="grid gap-4 md:grid-cols-4">
-          {cryptos.map((c) => {
+          {cryptos.map((c, i) => {
             const p = prices[c.key];
             const up = p.change24h >= 0;
             return (
@@ -150,7 +167,7 @@ function Landing() {
                     {up ? "+" : ""}{p.change24h.toFixed(2)}%
                   </Badge>
                 </div>
-                <div className="mt-3"><Sparkline trend={up ? "up" : "down"} height={50} /></div>
+                <div className="mt-3"><Sparkline trend={up ? "up" : "down"} height={50} seed={i} /></div>
               </Card>
             );
           })}
@@ -177,6 +194,7 @@ function Landing() {
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
         <div className="grid gap-6 md:grid-cols-2">
           <Card className="glass-card p-8">
+            <img src={aiImg} alt="Neural network of glowing blue nodes representing AI trading bots" width={1200} height={900} loading="lazy" className="mb-6 h-44 w-full rounded-xl object-cover" />
             <Bot className="mb-3 h-10 w-10 text-primary" />
             <h3 className="text-2xl font-semibold">AI Trading Bots</h3>
             <p className="mt-2 text-muted-foreground">Automated strategies engineered by our quant team. Start earning in minutes with pre-built bots.</p>
@@ -188,6 +206,7 @@ function Landing() {
             <Button asChild className="mt-6 gradient-primary text-primary-foreground"><Link to="/ai-bots">Explore Bots</Link></Button>
           </Card>
           <Card className="glass-card p-8">
+            <img src={copyImg} alt="Professional traders monitoring market screens in a dark trading room" width={1200} height={900} loading="lazy" className="mb-6 h-44 w-full rounded-xl object-cover" />
             <Copy className="mb-3 h-10 w-10 text-accent" />
             <h3 className="text-2xl font-semibold">Copy Trading</h3>
             <p className="mt-2 text-muted-foreground">Mirror the trades of verified expert traders with a single click.</p>
@@ -197,6 +216,44 @@ function Landing() {
               ))}
             </ul>
             <Button asChild className="mt-6 gradient-primary text-primary-foreground"><Link to="/copy-trading">Browse Experts</Link></Button>
+          </Card>
+        </div>
+      </section>
+
+      <section id="mining" className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+        <Card className="glass-card grid gap-0 overflow-hidden md:grid-cols-2">
+          <img src={miningImg} alt="Crypto mining farm with rows of GPU rigs lit in blue" width={1200} height={900} loading="lazy" className="h-full min-h-[280px] w-full object-cover" />
+          <div className="p-8 md:p-10">
+            <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">New</Badge>
+            <h2 className="mt-3 font-[Space_Grotesk] text-3xl font-bold">Cloud Crypto Mining</h2>
+            <p className="mt-3 text-muted-foreground">Rent hashrate from our green data centres and mine BTC, ETH and LTC without buying hardware. Daily rewards paid straight into your wallet.</p>
+            <ul className="mt-5 space-y-2 text-sm">
+              {["No hardware, no maintenance", "Daily payouts credited automatically", "Contracts from $100 with live hashrate stats"].map((x) => (
+                <li key={x} className="flex items-center gap-2"><Check className="h-4 w-4 text-success" />{x}</li>
+              ))}
+            </ul>
+            <Button asChild className="mt-6 gradient-primary text-primary-foreground"><Link to="/mining"><Cpu className="mr-2 h-4 w-4" />Start Mining</Link></Button>
+          </div>
+        </Card>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+        <div className="grid gap-6 md:grid-cols-2">
+          <Card className="glass-card overflow-hidden">
+            <img src={signalsImg} alt="Mobile trading app showing premium crypto signal alerts" width={1200} height={900} loading="lazy" className="h-56 w-full object-cover" />
+            <div className="p-8">
+              <h3 className="text-2xl font-semibold">Premium Signals</h3>
+              <p className="mt-2 text-muted-foreground">Momentum, breakout and swing setups delivered in real time with entries, targets and stop levels.</p>
+              <Button asChild className="mt-5 gradient-primary text-primary-foreground"><Link to="/signals">View Signal Plans</Link></Button>
+            </div>
+          </Card>
+          <Card className="glass-card overflow-hidden">
+            <img src={securityImg} alt="Digital vault shield hologram representing asset security" width={1200} height={900} loading="lazy" className="h-56 w-full object-cover" />
+            <div className="p-8">
+              <h3 className="text-2xl font-semibold">Your Funds, Protected</h3>
+              <p className="mt-2 text-muted-foreground">Cold storage custody, 256-bit encryption, 2FA and continuous monitoring across every account.</p>
+              <Button asChild variant="outline" className="mt-5"><Link to="/about">How we secure funds</Link></Button>
+            </div>
           </Card>
         </div>
       </section>
@@ -252,19 +309,19 @@ function Landing() {
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
         <div className="mb-10 text-center">
           <h2 className="font-[Space_Grotesk] text-3xl font-bold">Loved by traders worldwide</h2>
+          <p className="mt-3 text-muted-foreground">Real feedback from the VIET AI community</p>
         </div>
         <div className="grid gap-5 md:grid-cols-3">
-          {[
-            { name: "Marcus L.", role: "Day Trader", text: "The AI bots consistently deliver. My portfolio is up 47% in 3 months." },
-            { name: "Priya S.", role: "Investor", text: "Copy trading changed the game. I mirror pros and finally sleep at night." },
-            { name: "Kenji T.", role: "Swing Trader", text: "Premium signals are impressively accurate. Best fintech product I have used." },
-          ].map((t) => (
-            <Card key={t.name} className="glass-card p-6">
-              <div className="mb-2 flex text-warning">{[0,1,2,3,4].map((i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div>
-              <p className="text-sm">{t.text}</p>
-              <div className="mt-4 text-sm font-medium">{t.name} <span className="font-normal text-muted-foreground">• {t.role}</span></div>
+          {reviews.map((t) => (
+            <Card key={t.id} className="glass-card p-6">
+              <div className="mb-2 flex text-warning">{Array.from({ length: t.rating }).map((_, i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div>
+              <p className="text-sm">{t.body}</p>
+              <div className="mt-4 text-sm font-medium">{t.name} <span className="font-normal text-muted-foreground">• Verified trader</span></div>
             </Card>
           ))}
+        </div>
+        <div className="mt-8 text-center">
+          <Button asChild variant="outline"><Link to="/reviews">Read all reviews & leave yours</Link></Button>
         </div>
       </section>
 
@@ -290,6 +347,7 @@ function Landing() {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><Link to="/live-markets" className="hover:text-foreground">Live Markets</Link></li>
               <li><Link to="/ai-bots" className="hover:text-foreground">AI Bots</Link></li>
+              <li><Link to="/mining" className="hover:text-foreground">Crypto Mining</Link></li>
               <li><Link to="/copy-trading" className="hover:text-foreground">Copy Trading</Link></li>
               <li><Link to="/signals" className="hover:text-foreground">Premium Signals</Link></li>
             </ul>
@@ -300,6 +358,7 @@ function Landing() {
               <li><Link to="/about" className="hover:text-foreground">About</Link></li>
               <li><Link to="/careers" className="hover:text-foreground">Careers</Link></li>
               <li><Link to="/blog" className="hover:text-foreground">Blog</Link></li>
+              <li><Link to="/reviews" className="hover:text-foreground">Reviews</Link></li>
               <li><Link to="/help" className="hover:text-foreground">Support</Link></li>
             </ul>
           </div>

@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2 } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [
@@ -43,6 +44,8 @@ function Admin() {
           <TabsTrigger value="bots"><Bot className="mr-1.5 h-4 w-4" />Bots</TabsTrigger>
           <TabsTrigger value="signals"><Zap className="mr-1.5 h-4 w-4" />Signals</TabsTrigger>
           <TabsTrigger value="traders"><Copy className="mr-1.5 h-4 w-4" />Copy Traders</TabsTrigger>
+          <TabsTrigger value="mining"><Cpu className="mr-1.5 h-4 w-4" />Mining</TabsTrigger>
+          <TabsTrigger value="reviews"><Star className="mr-1.5 h-4 w-4" />Reviews</TabsTrigger>
           <TabsTrigger value="notifs"><Bell className="mr-1.5 h-4 w-4" />Notifications</TabsTrigger>
         </TabsList>
         <TabsContent value="users" className="mt-4"><UsersTab /></TabsContent>
@@ -50,6 +53,8 @@ function Admin() {
         <TabsContent value="bots" className="mt-4"><BotsTab /></TabsContent>
         <TabsContent value="signals" className="mt-4"><SignalsTab /></TabsContent>
         <TabsContent value="traders" className="mt-4"><TradersTab /></TabsContent>
+        <TabsContent value="mining" className="mt-4"><MiningTab /></TabsContent>
+        <TabsContent value="reviews" className="mt-4"><ReviewsTab /></TabsContent>
         <TabsContent value="notifs" className="mt-4"><NotifsTab /></TabsContent>
       </Tabs>
     </div>
@@ -228,5 +233,123 @@ function NotifsTab() {
       <Textarea placeholder="Message" value={body} onChange={(e) => setBody(e.target.value)} rows={4} />
       <Button className="gradient-primary text-primary-foreground" onClick={() => { if (!title || !body) return toast.error("Fill title and body"); sendNotification(null, title, body); toast.success("Sent to all users"); setTitle(""); setBody(""); }}>Send to All Users</Button>
     </Card>
+  );
+}
+
+function MiningTab() {
+  const plans = useStore((s) => s.miningPlans);
+  const contracts = useStore((s) => s.miningContracts);
+  const users = useStore((s) => s.users);
+  const upsertMiningPlan = useStore((s) => s.upsertMiningPlan);
+  const deleteMiningPlan = useStore((s) => s.deleteMiningPlan);
+  return (
+    <div className="space-y-4">
+      <Card className="glass-card space-y-3 p-4">
+        <div className="flex items-center justify-between">
+          <div className="font-semibold">Mining Plans</div>
+          <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertMiningPlan({ id: Math.random().toString(36).slice(2, 8), name: "New Rig", coin: "BTC", hashrate: "10 TH/s", pricePerUnit: 100, dailyRoi: 1.5, durationDays: 30, active: true })}><Plus className="mr-1 h-4 w-4" />Add Plan</Button>
+        </div>
+        {plans.map((p) => (
+          <div key={p.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-7">
+            <Input value={p.name} onChange={(e) => upsertMiningPlan({ ...p, name: e.target.value })} />
+            <Input value={p.hashrate} onChange={(e) => upsertMiningPlan({ ...p, hashrate: e.target.value })} />
+            <Input value={p.coin} onChange={(e) => upsertMiningPlan({ ...p, coin: e.target.value as typeof p.coin })} />
+            <Input type="number" value={p.pricePerUnit} onChange={(e) => upsertMiningPlan({ ...p, pricePerUnit: Number(e.target.value) })} />
+            <Input type="number" step="0.1" value={p.dailyRoi} onChange={(e) => upsertMiningPlan({ ...p, dailyRoi: Number(e.target.value) })} />
+            <Input type="number" value={p.durationDays} onChange={(e) => upsertMiningPlan({ ...p, durationDays: Number(e.target.value) })} />
+            <div className="flex gap-2">
+              <Button size="sm" variant={p.active ? "default" : "outline"} onClick={() => upsertMiningPlan({ ...p, active: !p.active })}>{p.active ? "Live" : "Off"}</Button>
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteMiningPlan(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+            </div>
+          </div>
+        ))}
+      </Card>
+      <Card className="glass-card p-4">
+        <div className="mb-3 font-semibold">Active Mining Contracts</div>
+        {contracts.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No contracts yet</div>}
+        <div className="space-y-2">
+          {contracts.map((c) => {
+            const u = users.find((x) => x.id === c.userId);
+            const p = plans.find((x) => x.id === c.planId);
+            return (
+              <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+                <div><div className="font-medium">{p?.name ?? "Rig"} · {c.units} unit(s)</div><div className="text-xs text-muted-foreground">{u?.email} · {new Date(c.startedAt).toLocaleString()}</div></div>
+                <div>Invested <span className="font-semibold">{fmtUsd(c.invested)}</span></div>
+                <div>Mined <span className="font-semibold text-success">{fmtUsd(c.mined)}</span></div>
+                <Badge variant="outline" className={c.active ? "text-success" : ""}>{c.active ? "active" : "closed"}</Badge>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function ReviewsTab() {
+  const reviews = useStore((s) => s.reviews);
+  const generateReviews = useStore((s) => s.generateReviews);
+  const deleteReview = useStore((s) => s.deleteReview);
+  const togglePublished = useStore((s) => s.toggleReviewPublished);
+  const [count, setCount] = useState(10);
+  const [sentiment, setSentiment] = useState<"positive" | "negative">("positive");
+  const [filter, setFilter] = useState<"all" | "generated" | "user" | "positive" | "negative">("all");
+
+  const list = reviews.filter((r) =>
+    filter === "all" ? true :
+    filter === "generated" ? r.generated :
+    filter === "user" ? !r.generated :
+    r.sentiment === filter);
+  const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-4">
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Total Reviews</div><div className="mt-1 text-2xl font-bold">{reviews.length}</div></Card>
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Average Rating</div><div className="mt-1 text-2xl font-bold gradient-text">{avg.toFixed(1)}</div></Card>
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Positive</div><div className="mt-1 text-2xl font-bold text-success">{reviews.filter((r) => r.sentiment === "positive").length}</div></Card>
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Negative</div><div className="mt-1 text-2xl font-bold text-destructive">{reviews.filter((r) => r.sentiment === "negative").length}</div></Card>
+      </div>
+
+      <Card className="glass-card space-y-3 p-4">
+        <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" />Generate Reviews</div>
+        <div className="grid gap-3 md:grid-cols-4 md:items-end">
+          <div><Label>Number of reviews</Label><Input type="number" min={1} max={100} value={count} onChange={(e) => setCount(Number(e.target.value))} /></div>
+          <div><Label>Type</Label>
+            <Select value={sentiment} onValueChange={(v) => setSentiment(v as "positive" | "negative")}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="positive">Positive</SelectItem><SelectItem value="negative">Negative</SelectItem></SelectContent>
+            </Select>
+          </div>
+          <Button className="gradient-primary text-primary-foreground" onClick={() => { const n = generateReviews(count, sentiment); toast.success(`Generated ${n} ${sentiment} review${n > 1 ? "s" : ""}`); }}>Generate</Button>
+        </div>
+      </Card>
+
+      <Card className="glass-card p-4">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="font-semibold">All Reviews</div>
+          {(["all","generated","user","positive","negative"] as const).map((f) => (
+            <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} className="capitalize" onClick={() => setFilter(f)}>{f}</Button>
+          ))}
+        </div>
+        <div className="space-y-2">
+          {list.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No reviews</div>}
+          {list.map((r) => (
+            <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+              <div className="min-w-[240px] flex-1">
+                <div className="font-medium">{r.name} · {"★".repeat(r.rating)}<span className="opacity-30">{"★".repeat(5 - r.rating)}</span></div>
+                <div className="text-xs text-muted-foreground">{r.title ? `${r.title} — ` : ""}{r.body}</div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline" className={r.sentiment === "positive" ? "text-success" : "text-destructive"}>{r.sentiment}</Badge>
+                <Badge variant="outline">{r.generated ? "generated" : "user"}</Badge>
+                <Button size="sm" variant="outline" onClick={() => togglePublished(r.id)}>{r.published ? "Unpublish" : "Publish"}</Button>
+                <Button size="sm" variant="outline" className="text-destructive" onClick={() => { deleteReview(r.id); toast.success("Review deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
   );
 }

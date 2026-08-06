@@ -45,6 +45,7 @@ export type Trade = {
   pnl: number;
   status: "open" | "win" | "loss";
   createdAt: string;
+  expiresAt?: string;
 };
 
 export type Bot = {
@@ -115,6 +116,41 @@ export type Notification = {
   createdAt: string;
 };
 
+export type MiningPlan = {
+  id: string;
+  name: string;
+  coin: "BTC" | "ETH" | "LTC" | "DOGE";
+  hashrate: string;
+  pricePerUnit: number;
+  dailyRoi: number;
+  durationDays: number;
+  active: boolean;
+};
+
+export type MiningContract = {
+  id: string;
+  userId: string;
+  planId: string;
+  units: number;
+  invested: number;
+  mined: number;
+  active: boolean;
+  startedAt: string;
+};
+
+export type Review = {
+  id: string;
+  userId: string | null;
+  name: string;
+  rating: number;
+  title: string;
+  body: string;
+  sentiment: "positive" | "negative";
+  generated: boolean;
+  published: boolean;
+  createdAt: string;
+};
+
 type AppState = {
   users: User[];
   currentUserId: string | null;
@@ -128,6 +164,9 @@ type AppState = {
   traders: Trader[];
   copyPositions: CopyPos[];
   notifications: Notification[];
+  miningPlans: MiningPlan[];
+  miningContracts: MiningContract[];
+  reviews: Review[];
 
   register: (data: { fullName: string; email: string; phone?: string; password: string; twoFA?: boolean; referral?: string }) => { ok: boolean; error?: string };
   login: (email: string, password: string) => { ok: boolean; error?: string };
@@ -137,7 +176,8 @@ type AppState = {
   ensureWallet: (userId: string) => Wallet;
   adjustBalance: (userId: string, delta: number, note: string) => void;
 
-  placeTrade: (asset: string, side: "buy" | "sell", amount: number, leverage: number) => { ok: boolean; error?: string };
+  placeTrade: (asset: string, side: "buy" | "sell", amount: number, leverage: number, expirySec?: number) => { ok: boolean; error?: string };
+  closeTrade: (id: string) => void;
   activateBot: (botId: string, invest: number) => { ok: boolean; error?: string };
   deactivateBot: (activationId: string) => void;
   subscribeSignal: (signalId: string) => { ok: boolean; error?: string };
@@ -162,6 +202,16 @@ type AppState = {
 
   sendNotification: (userId: string | null, title: string, body: string) => void;
   markNotifRead: (id: string) => void;
+
+  startMining: (planId: string, units: number) => { ok: boolean; error?: string };
+  stopMining: (contractId: string) => void;
+  upsertMiningPlan: (p: MiningPlan) => void;
+  deleteMiningPlan: (id: string) => void;
+
+  addReview: (data: { name: string; rating: number; title: string; body: string }) => { ok: boolean; error?: string };
+  deleteReview: (id: string) => void;
+  toggleReviewPublished: (id: string) => void;
+  generateReviews: (count: number, sentiment: "positive" | "negative") => number;
 
   tick: () => void;
 };
@@ -203,6 +253,33 @@ const seedTraders: Trader[] = [
 ];
 
 const adminId = "admin-seed";
+
+const seedMiningPlans: MiningPlan[] = [
+  { id: "m1", name: "Starter Rig", coin: "DOGE", hashrate: "50 MH/s", pricePerUnit: 50, dailyRoi: 1.2, durationDays: 30, active: true },
+  { id: "m2", name: "Silver Miner", coin: "LTC", hashrate: "250 MH/s", pricePerUnit: 250, dailyRoi: 1.6, durationDays: 60, active: true },
+  { id: "m3", name: "Gold ASIC", coin: "BTC", hashrate: "110 TH/s", pricePerUnit: 1000, dailyRoi: 2.1, durationDays: 90, active: true },
+  { id: "m4", name: "Ether Cluster", coin: "ETH", hashrate: "1.2 GH/s", pricePerUnit: 500, dailyRoi: 1.9, durationDays: 60, active: true },
+  { id: "m5", name: "Institutional Farm", coin: "BTC", hashrate: "500 TH/s", pricePerUnit: 5000, dailyRoi: 2.6, durationDays: 120, active: true },
+];
+
+const posFirst = ["Absolutely", "Genuinely", "Honestly", "Consistently", "Really"];
+const posBodies = [
+  "the withdrawals hit my wallet in under an hour and the AI bots have been profitable every single week.",
+  "the copy trading feature alone paid for my subscription. Support answered me at 2am.",
+  "best crypto platform I have used. The mining contracts are transparent and the dashboard is beautiful.",
+  "signals are accurate, the charts are fast, and my portfolio is up double digits this quarter.",
+  "onboarding took two minutes and I was mining Bitcoin the same day. Very impressed.",
+];
+const negBodies = [
+  "verification took longer than advertised and support was slow to respond to my ticket.",
+  "the mining returns were lower than I expected in the first week. Interface is good though.",
+  "withdrawal fees should be clearer before you confirm the request.",
+  "I lost money copying a trader who changed strategy without notice.",
+  "the mobile layout still feels cramped on a small phone screen.",
+];
+const firstNames = ["Marcus","Priya","Kenji","Elena","Tobias","Amara","Lucas","Sofia","Daniel","Yuki","Chidi","Nora","Ibrahim","Clara","Mateo","Hana"];
+const lastInitials = ["L.","S.","T.","M.","R.","K.","B.","O.","D.","V."];
+
 const seedAdmin: User = {
   id: adminId,
   fullName: "Admin",
@@ -248,6 +325,11 @@ export const useStore = create<AppState>()(
       signalSubs: [],
       traders: seedTraders,
       copyPositions: [],
+      miningPlans: seedMiningPlans,
+      miningContracts: [],
+      reviews: [
+        { id: uid(), userId: demoId, name: "Sheila Kelly", rating: 5, title: "Reliable and fast", body: "Withdrawals are instant and the AI bots have been consistently profitable for me.", sentiment: "positive", generated: false, published: true, createdAt: now() },
+      ],
       notifications: [
         { id: uid(), userId: demoId, title: "Welcome to VIET AI", body: "Your trading dashboard is ready.", read: false, createdAt: now() },
       ],
@@ -302,18 +384,32 @@ export const useStore = create<AppState>()(
         });
       },
 
-      placeTrade: (asset, side, amount, leverage) => {
+      placeTrade: (asset, side, amount, leverage, expirySec = 60) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
         const w = s.wallets[uid2]; if (!w || w.balance < amount) return { ok: false, error: "Insufficient balance" };
-        const win = Math.random() > 0.4;
-        const pnl = win ? amount * (0.05 + Math.random() * 0.15) * leverage : -amount * (0.03 + Math.random() * 0.1) * leverage;
-        const nw = { ...w, balance: w.balance + pnl, totalProfit: w.totalProfit + Math.max(0, pnl) };
         set({
-          wallets: { ...s.wallets, [uid2]: nw },
-          trades: [{ id: uid(), userId: uid2, asset, side, amount, leverage, pnl, status: win ? "win" : "loss", createdAt: now() }, ...s.trades],
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - amount } },
+          trades: [{
+            id: uid(), userId: uid2, asset, side, amount, leverage, pnl: 0, status: "open",
+            createdAt: now(), expiresAt: new Date(Date.now() + expirySec * 1000).toISOString(),
+          }, ...s.trades],
         });
         return { ok: true };
+      },
+      closeTrade: (id) => {
+        const s = get();
+        const t = s.trades.find((x) => x.id === id);
+        if (!t || t.status !== "open") return;
+        const win = Math.random() > 0.42;
+        const pnl = win
+          ? t.amount * (0.05 + Math.random() * 0.15) * Math.min(t.leverage, 10)
+          : -t.amount * (0.03 + Math.random() * 0.1) * Math.min(t.leverage, 10);
+        const w = s.wallets[t.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        set({
+          wallets: { ...s.wallets, [t.userId]: { ...w, balance: w.balance + t.amount + pnl, totalProfit: w.totalProfit + Math.max(0, pnl) } },
+          trades: s.trades.map((x) => x.id === id ? { ...x, pnl, status: win ? "win" : "loss" } : x),
+        });
       },
       activateBot: (botId, invest) => {
         const s = get();
@@ -431,6 +527,69 @@ export const useStore = create<AppState>()(
       },
       markNotifRead: (id) => set({ notifications: get().notifications.map((n) => n.id === id ? { ...n, read: true } : n) }),
 
+      startMining: (planId, units) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const plan = s.miningPlans.find((p) => p.id === planId); if (!plan) return { ok: false, error: "Plan not found" };
+        if (units < 1) return { ok: false, error: "Minimum 1 unit" };
+        const cost = plan.pricePerUnit * units;
+        const w = s.wallets[uid2]; if (!w || w.balance < cost) return { ok: false, error: "Insufficient balance" };
+        set({
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - cost } },
+          miningContracts: [...s.miningContracts, { id: uid(), userId: uid2, planId, units, invested: cost, mined: 0, active: true, startedAt: now() }],
+        });
+        return { ok: true };
+      },
+      stopMining: (contractId) => {
+        const s = get();
+        const c = s.miningContracts.find((x) => x.id === contractId); if (!c || !c.active) return;
+        const w = s.wallets[c.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        set({
+          wallets: { ...s.wallets, [c.userId]: { ...w, balance: w.balance + c.invested + c.mined, totalProfit: w.totalProfit + c.mined } },
+          miningContracts: s.miningContracts.map((x) => x.id === contractId ? { ...x, active: false } : x),
+        });
+      },
+      upsertMiningPlan: (p) => {
+        const s = get();
+        set({ miningPlans: s.miningPlans.some((x) => x.id === p.id) ? s.miningPlans.map((x) => x.id === p.id ? p : x) : [...s.miningPlans, p] });
+      },
+      deleteMiningPlan: (id) => set({ miningPlans: get().miningPlans.filter((x) => x.id !== id) }),
+
+      addReview: ({ name, rating, title, body }) => {
+        const s = get();
+        if (!name.trim() || !body.trim()) return { ok: false, error: "Name and review are required" };
+        set({
+          reviews: [{
+            id: uid(), userId: s.currentUserId, name: name.trim().slice(0, 60), rating: Math.min(5, Math.max(1, rating)),
+            title: title.trim().slice(0, 80), body: body.trim().slice(0, 600),
+            sentiment: rating >= 3 ? "positive" : "negative", generated: false, published: true, createdAt: now(),
+          }, ...s.reviews],
+        });
+        return { ok: true };
+      },
+      deleteReview: (id) => set({ reviews: get().reviews.filter((r) => r.id !== id) }),
+      toggleReviewPublished: (id) => set({ reviews: get().reviews.map((r) => r.id === id ? { ...r, published: !r.published } : r) }),
+      generateReviews: (count, sentiment) => {
+        const s = get();
+        const n = Math.min(100, Math.max(1, Math.floor(count)));
+        const made: Review[] = Array.from({ length: n }).map(() => {
+          const name = `${firstNames[Math.floor(Math.random() * firstNames.length)]} ${lastInitials[Math.floor(Math.random() * lastInitials.length)]}`;
+          const pos = sentiment === "positive";
+          const body = pos
+            ? `${posFirst[Math.floor(Math.random() * posFirst.length)]} ${posBodies[Math.floor(Math.random() * posBodies.length)]}`
+            : negBodies[Math.floor(Math.random() * negBodies.length)];
+          return {
+            id: uid(), userId: null, name,
+            rating: pos ? 4 + Math.round(Math.random()) : 1 + Math.round(Math.random()),
+            title: pos ? "Great experience" : "Could be better",
+            body, sentiment, generated: true, published: true,
+            createdAt: new Date(Date.now() - Math.floor(Math.random() * 60) * 86400000).toISOString(),
+          };
+        });
+        set({ reviews: [...made, ...s.reviews] });
+        return n;
+      },
+
       tick: () => {
         const s = get();
         // simulate bot earnings + copy position drift
@@ -446,7 +605,24 @@ export const useStore = create<AppState>()(
           const drift = p.currentValue * ((Math.random() - 0.45) * 0.008);
           return { ...p, currentValue: Math.max(0, p.currentValue + drift) };
         });
-        set({ botActivations: newActivations, copyPositions: newCopy });
+        const newMining = s.miningContracts.map((c) => {
+          if (!c.active) return c;
+          const plan = s.miningPlans.find((p) => p.id === c.planId); if (!plan) return c;
+          return { ...c, mined: c.mined + (c.invested * (plan.dailyRoi / 100)) / 240 };
+        });
+        // settle expired open trades
+        const wallets = { ...s.wallets };
+        const nowMs = Date.now();
+        const newTrades = s.trades.map((t) => {
+          if (t.status !== "open" || !t.expiresAt || new Date(t.expiresAt).getTime() > nowMs) return t;
+          const win = Math.random() > 0.42;
+          const lev = Math.min(t.leverage, 10);
+          const pnl = win ? t.amount * (0.05 + Math.random() * 0.15) * lev : -t.amount * (0.03 + Math.random() * 0.1) * lev;
+          const w = wallets[t.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+          wallets[t.userId] = { ...w, balance: w.balance + t.amount + pnl, totalProfit: w.totalProfit + Math.max(0, pnl) };
+          return { ...t, pnl, status: (win ? "win" : "loss") as Trade["status"] };
+        });
+        set({ botActivations: newActivations, copyPositions: newCopy, miningContracts: newMining, trades: newTrades, wallets });
       },
     }),
     { name: "vietai-store" }

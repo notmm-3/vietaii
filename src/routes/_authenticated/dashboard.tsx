@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TradingViewChart, TradingViewMini } from "@/components/tradingview";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
@@ -108,16 +107,21 @@ function Dashboard() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="glass-card p-4 lg:col-span-2">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="font-semibold">Market Overview</div>
-            <div className="flex gap-1">
-              {["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT"].map((s) => (
-                <Button key={s} size="sm" variant={asset === s ? "default" : "ghost"} onClick={() => setAsset(s)} className={asset === s ? "gradient-primary text-primary-foreground" : ""}>{s.replace("USDT","")}</Button>
-              ))}
-            </div>
+        <Card className="glass-card flex flex-col justify-between p-6 lg:col-span-2">
+          <div>
+            <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">● Live charts moved</Badge>
+            <div className="mt-3 text-xl font-semibold">Full charting lives in Live Markets</div>
+            <p className="mt-2 max-w-lg text-sm text-muted-foreground">Open Live Markets for interactive TradingView charts, order placement and your running trades in one screen.</p>
           </div>
-          <TradingViewChart symbol={`BINANCE:${asset}`} height={420} />
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button asChild className="gradient-primary text-primary-foreground"><Link to="/live-markets">Open Live Markets</Link></Button>
+            <Button asChild variant="outline"><Link to="/mining">Crypto Mining</Link></Button>
+          </div>
+          <div className="mt-6 grid grid-cols-4 gap-2">
+            {["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT"].map((s) => (
+              <div key={s} className="rounded-lg border border-border/50 bg-card/40 p-3 text-center text-xs text-muted-foreground">{s.replace("USDT","")}</div>
+            ))}
+          </div>
         </Card>
 
         <Card className="glass-card p-5">
@@ -193,12 +197,6 @@ function Dashboard() {
             <div className="rounded-lg border border-border/60 p-3"><div className="text-lg font-bold text-primary">5%</div><div className="text-[10px] text-muted-foreground">Rate</div></div>
           </div>
         </Card>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        {["BINANCE:BTCUSDT","BINANCE:ETHUSDT","BINANCE:SOLUSDT"].map((s) => (
-          <Card key={s} className="glass-card p-3"><TradingViewMini symbol={s} /></Card>
-        ))}
       </div>
 
       <Card className="glass-card p-5">
