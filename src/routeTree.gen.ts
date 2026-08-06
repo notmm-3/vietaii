@@ -24,6 +24,7 @@ import { Route as AuthenticatedReferralsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
 import { Route as AuthenticatedPerformanceRouteImport } from './routes/_authenticated/performance'
+import { Route as AuthenticatedMiningRouteImport } from './routes/_authenticated/mining'
 import { Route as AuthenticatedLiveMarketsRouteImport } from './routes/_authenticated/live-markets'
 import { Route as AuthenticatedInvestmentPlansRouteImport } from './routes/_authenticated/investment-plans'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -108,6 +109,11 @@ const AuthenticatedPerformanceRoute =
     path: '/performance',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedMiningRoute = AuthenticatedMiningRouteImport.update({
+  id: '/mining',
+  path: '/mining',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedLiveMarketsRoute =
   AuthenticatedLiveMarketsRouteImport.update({
     id: '/live-markets',
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/mining': typeof AuthenticatedMiningRoute
   '/performance': typeof AuthenticatedPerformanceRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -193,6 +200,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/mining': typeof AuthenticatedMiningRoute
   '/performance': typeof AuthenticatedPerformanceRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -219,6 +227,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/_authenticated/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/_authenticated/mining': typeof AuthenticatedMiningRoute
   '/_authenticated/performance': typeof AuthenticatedPerformanceRoute
   '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -245,6 +254,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/investment-plans'
     | '/live-markets'
+    | '/mining'
     | '/performance'
     | '/portfolio'
     | '/profile'
@@ -269,6 +279,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/investment-plans'
     | '/live-markets'
+    | '/mining'
     | '/performance'
     | '/portfolio'
     | '/profile'
@@ -294,6 +305,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/investment-plans'
     | '/_authenticated/live-markets'
+    | '/_authenticated/mining'
     | '/_authenticated/performance'
     | '/_authenticated/portfolio'
     | '/_authenticated/profile'
@@ -421,6 +433,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPerformanceRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/mining': {
+      id: '/_authenticated/mining'
+      path: '/mining'
+      fullPath: '/mining'
+      preLoaderRoute: typeof AuthenticatedMiningRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/live-markets': {
       id: '/_authenticated/live-markets'
       path: '/live-markets'
@@ -489,6 +508,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedInvestmentPlansRoute: typeof AuthenticatedInvestmentPlansRoute
   AuthenticatedLiveMarketsRoute: typeof AuthenticatedLiveMarketsRoute
+  AuthenticatedMiningRoute: typeof AuthenticatedMiningRoute
   AuthenticatedPerformanceRoute: typeof AuthenticatedPerformanceRoute
   AuthenticatedPortfolioRoute: typeof AuthenticatedPortfolioRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
@@ -507,6 +527,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedInvestmentPlansRoute: AuthenticatedInvestmentPlansRoute,
   AuthenticatedLiveMarketsRoute: AuthenticatedLiveMarketsRoute,
+  AuthenticatedMiningRoute: AuthenticatedMiningRoute,
   AuthenticatedPerformanceRoute: AuthenticatedPerformanceRoute,
   AuthenticatedPortfolioRoute: AuthenticatedPortfolioRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
@@ -533,13 +554,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
