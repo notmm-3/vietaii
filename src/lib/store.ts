@@ -215,7 +215,7 @@ type AppState = {
   addReview: (data: { name: string; rating: number; title: string; body: string }) => { ok: boolean; error?: string };
   deleteReview: (id: string) => void;
   toggleReviewPublished: (id: string) => void;
-  generateReviews: (count: number, sentiment: "positive" | "negative") => number;
+  generateReviews: (count: number, sentiment: "positive" | "negative", fromYear?: number, toYear?: number) => number;
 
   tick: () => void;
 };
@@ -623,11 +623,15 @@ export const useStore = create<AppState>()(
       },
       deleteReview: (id) => set({ reviews: get().reviews.filter((r) => r.id !== id) }),
       toggleReviewPublished: (id) => set({ reviews: get().reviews.map((r) => r.id === id ? { ...r, published: !r.published } : r) }),
-      generateReviews: (count, sentiment) => {
+      generateReviews: (count, sentiment, fromYear, toYear) => {
         const s = get();
-        const n = Math.min(100, Math.max(1, Math.floor(count)));
+        const n = Math.min(200, Math.max(1, Math.floor(count)));
+        const used = new Set(s.reviews.map((r) => r.name.toLowerCase()));
+        const thisYear = new Date().getFullYear();
+        const from = fromYear ?? thisYear;
+        const to = toYear ?? thisYear;
         const made: Review[] = Array.from({ length: n }).map(() => {
-          const name = `${firstNames[Math.floor(Math.random() * firstNames.length)]} ${lastInitials[Math.floor(Math.random() * lastInitials.length)]}`;
+          const name = uniqueName(used);
           const pos = sentiment === "positive";
           const body = pos
             ? `${posFirst[Math.floor(Math.random() * posFirst.length)]} ${posBodies[Math.floor(Math.random() * posBodies.length)]}`
@@ -637,7 +641,7 @@ export const useStore = create<AppState>()(
             rating: pos ? 4 + Math.round(Math.random()) : 1 + Math.round(Math.random()),
             title: pos ? "Great experience" : "Could be better",
             body, sentiment, generated: true, published: true,
-            createdAt: new Date(Date.now() - Math.floor(Math.random() * 60) * 86400000).toISOString(),
+            createdAt: dateInYearRange(from, to),
           };
         });
         set({ reviews: [...made, ...s.reviews] });
