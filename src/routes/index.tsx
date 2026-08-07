@@ -61,6 +61,7 @@ function Landing() {
             <Link to="/about" className="hover:text-foreground">About</Link>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {hydrated && user ? (
               <Button asChild className="gradient-primary text-primary-foreground"><Link to="/dashboard">Dashboard</Link></Button>
             ) : (
