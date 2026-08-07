@@ -383,6 +383,9 @@ export const useStore = create<AppState>()(
       miningContracts: [],
       reviews: [
         { id: uid(), userId: demoId, name: "Sheila Kelly", rating: 5, title: "Reliable and fast", body: "Withdrawals are instant and the AI bots have been consistently profitable for me.", sentiment: "positive", generated: false, published: true, createdAt: now() },
+        ...seedReviewData.map(([name, rating, title, body, sentiment, createdAt]) => ({
+          id: uid(), userId: null, name, rating, title, body, sentiment, generated: false, published: true, createdAt,
+        })),
       ],
       notifications: [
         { id: uid(), userId: demoId, title: "Welcome to VIET AI", body: "Your trading dashboard is ready.", read: false, createdAt: now() },
@@ -683,6 +686,36 @@ export const useStore = create<AppState>()(
         set({ botActivations: newActivations, copyPositions: newCopy, miningContracts: newMining, trades: newTrades, wallets });
       },
     }),
-    { name: "vietai-store" }
+    {
+      name: "vietai-store",
+      version: 2,
+      migrate: (persisted: any, version: number) => {
+        if (!persisted) return persisted;
+        if (version < 2) {
+          const existing: Review[] = Array.isArray(persisted.reviews) ? persisted.reviews : [];
+          const seen = new Set<string>();
+          const seeded: Review[] = seedReviewData.map(([name, rating, title, body, sentiment, createdAt]) => ({
+            id: uid(), userId: null, name, rating, title, body, sentiment, generated: false, published: true, createdAt,
+          }));
+          const merged = [...seeded, ...existing].filter((r) => {
+            const k = r.name.toLowerCase();
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+          const plans: MiningPlan[] = Array.isArray(persisted.miningPlans) ? persisted.miningPlans : [];
+          const planIds = new Set(plans.map((p) => p.id));
+          persisted.miningPlans = [
+            ...plans.map((p) => ({ ...p, kind: p.kind ?? "crypto", users: p.users ?? seedMiningPlans.find((x) => x.id === p.id)?.users ?? 1200 })),
+            ...seedMiningPlans.filter((p) => !planIds.has(p.id)),
+          ];
+          persisted.bots = (Array.isArray(persisted.bots) ? persisted.bots : seedBots).map((b: Bot) => ({
+            ...b, users: b.users ?? seedBots.find((x) => x.id === b.id)?.users ?? 3200,
+          }));
+          persisted.reviews = merged;
+        }
+        return persisted;
+      },
+    }
   )
 );
