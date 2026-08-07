@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
+import { PurchaseDialog } from "@/components/purchase-dialog";
 import { Check, Zap, TrendingUp } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/signals")({
@@ -34,33 +36,68 @@ function Page() {
         <p className="mt-2 text-sm text-muted-foreground">Monthly subscriptions to institutional-grade trading signals.</p>
       </div>
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {signals.map((s) => {
-          const isSubbed = subs.some((x) => x.signalId === s.id);
-          const subId = subs.find((x) => x.signalId === s.id)?.id;
-          return (
-            <Card key={s.id} className="glass-card relative flex flex-col p-6">
-              {isSubbed && <Badge className="absolute right-4 top-4 bg-success/20 text-success">Active</Badge>}
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl gradient-primary"><TrendingUp className="h-6 w-6 text-primary-foreground" /></div>
-              <div className="mt-4 font-[Space_Grotesk] text-xl font-bold">{s.name}</div>
-              <div className="mt-1 text-xs text-muted-foreground">Success rate: <span className="text-success font-semibold">{s.successRate}%</span></div>
-              <div className="mt-4">
-                <span className="font-[Space_Grotesk] text-3xl font-bold gradient-text">{fmtUsd(s.price, 0)}</span>
-                <span className="text-sm text-muted-foreground">/month</span>
-              </div>
-              <ul className="mt-4 space-y-2 text-sm">
-                {s.features.map((f) => <li key={f} className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> {f}</li>)}
-              </ul>
-              <div className="mt-auto pt-4">
-                {isSubbed ? (
-                  <Button variant="outline" className="w-full" onClick={() => { unsub(subId!); toast.success("Unsubscribed"); }}>Cancel Subscription</Button>
-                ) : (
-                  <Button className="w-full gradient-primary text-primary-foreground" onClick={() => { const r = subscribe(s.id); if (!r.ok) toast.error(r.error!); else toast.success(`Subscribed to ${s.name}`); }}>Subscribe Now</Button>
-                )}
-              </div>
-            </Card>
-          );
-        })}
+        {signals.map((s) => (
+          <SignalCard
+            key={s.id}
+            signal={s}
+            subId={subs.find((x) => x.signalId === s.id)?.id}
+            onSubscribe={subscribe}
+            onUnsub={unsub}
+          />
+        ))}
       </div>
     </div>
+  );
+}
+
+function SignalCard({ signal: s, subId, onSubscribe, onUnsub }: { signal: any; subId?: string; onSubscribe: (id: string) => { ok: boolean; error?: string }; onUnsub: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [amt, setAmt] = useState(s.price);
+  const isSubbed = Boolean(subId);
+  return (
+    <Card className="glass-card relative flex flex-col p-6 transition hover:border-primary/40">
+      {isSubbed && <Badge className="absolute right-4 top-4 bg-success/20 text-success">Active</Badge>}
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl gradient-primary"><TrendingUp className="h-6 w-6 text-primary-foreground" /></div>
+      <div className="mt-4 font-[Space_Grotesk] text-xl font-bold tracking-tight">{s.name}</div>
+      <div className="mt-1 text-xs text-muted-foreground">Success rate: <span className="font-semibold text-success">{s.successRate}%</span></div>
+      <div className="mt-4">
+        <span className="font-[Space_Grotesk] text-3xl font-bold gradient-text">{fmtUsd(s.price, 0)}</span>
+        <span className="text-sm text-muted-foreground">/month</span>
+      </div>
+      <ul className="mt-4 space-y-2 text-sm">
+        {s.features.map((f: string) => <li key={f} className="flex items-center gap-2"><Check className="h-4 w-4 shrink-0 text-success" /> {f}</li>)}
+      </ul>
+      <div className="mt-auto pt-4">
+        {isSubbed ? (
+          <Button variant="outline" className="w-full" onClick={() => { onUnsub(subId!); toast.success("Unsubscribed"); }}>Cancel Subscription</Button>
+        ) : (
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => { setAmt(s.price); setOpen(true); }}>Subscribe Now</Button>
+        )}
+      </div>
+      <PurchaseDialog
+        open={open}
+        onOpenChange={setOpen}
+        icon={<Zap className="h-5 w-5" />}
+        title="Subscribe to Signal"
+        subtitle={s.name}
+        amountLabel="Subscription Amount"
+        amountSuffix="USD / month"
+        amount={amt}
+        onAmountChange={setAmt}
+        note={`Billed monthly. Standard plan price ${fmtUsd(s.price, 0)}.`}
+        rows={[
+          { label: "Signal success rate", value: `${s.successRate}%`, tone: "success" },
+          { label: "Billing cycle", value: "Monthly, cancel anytime" },
+          { label: "Charged today", value: fmtUsd(amt, 0) },
+        ]}
+        confirmLabel="Complete Subscription"
+        onConfirm={() => {
+          const r = onSubscribe(s.id);
+          if (!r.ok) { toast.error(r.error!); return; }
+          toast.success(`Subscribed to ${s.name}`);
+          setOpen(false);
+        }}
+      />
+    </Card>
   );
 }
