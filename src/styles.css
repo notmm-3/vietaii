@@ -141,6 +141,45 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+/* Light mode — applied by adding the .light class to <html> */
+.light {
+  --background: oklch(0.985 0.005 250);
+  --foreground: oklch(0.22 0.03 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.03 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.03 260);
+  --primary: oklch(0.55 0.19 255);
+  --primary-foreground: oklch(0.99 0.01 255);
+  --secondary: oklch(0.95 0.015 250);
+  --secondary-foreground: oklch(0.28 0.04 260);
+  --muted: oklch(0.95 0.012 250);
+  --muted-foreground: oklch(0.48 0.03 258);
+  --accent: oklch(0.62 0.13 205);
+  --accent-foreground: oklch(0.99 0.01 255);
+  --destructive: oklch(0.58 0.22 22);
+  --destructive-foreground: oklch(0.99 0.01 255);
+  --success: oklch(0.56 0.15 155);
+  --success-foreground: oklch(0.99 0.01 255);
+  --warning: oklch(0.68 0.15 70);
+  --warning-foreground: oklch(0.2 0.03 260);
+  --border: oklch(0.88 0.015 255 / 90%);
+  --input: oklch(0.92 0.012 255);
+  --ring: oklch(0.55 0.19 255);
+  --sidebar: oklch(0.985 0.008 250);
+  --sidebar-foreground: oklch(0.26 0.03 260);
+  --sidebar-primary: oklch(0.55 0.19 255);
+  --sidebar-primary-foreground: oklch(0.99 0.01 255);
+  --sidebar-accent: oklch(0.94 0.015 250);
+  --sidebar-accent-foreground: oklch(0.24 0.03 260);
+  --sidebar-border: oklch(0.88 0.015 255 / 90%);
+  --sidebar-ring: oklch(0.55 0.19 255);
+  --gradient-primary: linear-gradient(135deg, oklch(0.55 0.19 255), oklch(0.62 0.13 205));
+  --gradient-hero: linear-gradient(135deg, oklch(0.97 0.02 250), oklch(0.99 0.005 250) 55%, oklch(0.95 0.03 230));
+  --shadow-glow: 0 20px 60px -20px oklch(0.55 0.19 255 / 28%);
+  --shadow-card: 0 8px 26px -14px oklch(0.4 0.06 260 / 30%);
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -151,8 +190,15 @@
     background-attachment: fixed;
     color: var(--color-foreground);
     font-family: 'Inter', system-ui, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "ss01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    letter-spacing: -0.005em;
   }
   html { color-scheme: dark; }
+  html.light { color-scheme: light; }
+  h1, h2, h3, h4 { letter-spacing: -0.02em; }
+  p { line-height: 1.65; }
 }
 
 @theme inline {

@@ -57,6 +57,7 @@ export type Bot = {
   risk: "low" | "medium" | "high";
   minInvestment: number;
   active: boolean;
+  users?: number;
 };
 
 export type BotActivation = {
@@ -119,12 +120,15 @@ export type Notification = {
 export type MiningPlan = {
   id: string;
   name: string;
-  coin: "BTC" | "ETH" | "LTC" | "DOGE";
+  coin: "BTC" | "ETH" | "LTC" | "DOGE" | "XAU";
   hashrate: string;
   pricePerUnit: number;
   dailyRoi: number;
   durationDays: number;
   active: boolean;
+  kind?: "crypto" | "gold";
+  equipment?: string;
+  users?: number;
 };
 
 export type MiningContract = {
@@ -211,7 +215,7 @@ type AppState = {
   addReview: (data: { name: string; rating: number; title: string; body: string }) => { ok: boolean; error?: string };
   deleteReview: (id: string) => void;
   toggleReviewPublished: (id: string) => void;
-  generateReviews: (count: number, sentiment: "positive" | "negative") => number;
+  generateReviews: (count: number, sentiment: "positive" | "negative", fromYear?: number, toYear?: number) => number;
 
   tick: () => void;
 };
@@ -221,11 +225,11 @@ const now = () => new Date().toISOString();
 const refCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
 const seedBots: Bot[] = [
-  { id: "b1", name: "Quantum Alpha", description: "AI-driven momentum bot for crypto majors", roi: 12, durationDays: 30, risk: "low", minInvestment: 100, active: true },
-  { id: "b2", name: "Neural Scalper", description: "High-frequency scalping across BTC/ETH", roi: 24, durationDays: 30, risk: "medium", minInvestment: 500, active: true },
-  { id: "b3", name: "DeepGrid Pro", description: "Grid strategy with adaptive spacing", roi: 18, durationDays: 45, risk: "medium", minInvestment: 250, active: true },
-  { id: "b4", name: "Arbitrage Beast", description: "Cross-exchange arbitrage engine", roi: 32, durationDays: 60, risk: "high", minInvestment: 1000, active: true },
-  { id: "b5", name: "Stable Yield", description: "Conservative stablecoin yield strategy", roi: 8, durationDays: 90, risk: "low", minInvestment: 50, active: true },
+  { id: "b1", name: "Quantum Alpha", description: "AI-driven momentum bot for crypto majors", roi: 12, durationDays: 30, risk: "low", minInvestment: 100, active: true, users: 18420 },
+  { id: "b2", name: "Neural Scalper", description: "High-frequency scalping across BTC/ETH", roi: 24, durationDays: 30, risk: "medium", minInvestment: 500, active: true, users: 12735 },
+  { id: "b3", name: "DeepGrid Pro", description: "Grid strategy with adaptive spacing", roi: 18, durationDays: 45, risk: "medium", minInvestment: 250, active: true, users: 9648 },
+  { id: "b4", name: "Arbitrage Beast", description: "Cross-exchange arbitrage engine", roi: 32, durationDays: 60, risk: "high", minInvestment: 1000, active: true, users: 5312 },
+  { id: "b5", name: "Stable Yield", description: "Conservative stablecoin yield strategy", roi: 8, durationDays: 90, risk: "low", minInvestment: 50, active: true, users: 24190 },
 ];
 
 const seedSignals: Signal[] = [
@@ -255,11 +259,14 @@ const seedTraders: Trader[] = [
 const adminId = "admin-seed";
 
 const seedMiningPlans: MiningPlan[] = [
-  { id: "m1", name: "Starter Rig", coin: "DOGE", hashrate: "50 MH/s", pricePerUnit: 50, dailyRoi: 1.2, durationDays: 30, active: true },
-  { id: "m2", name: "Silver Miner", coin: "LTC", hashrate: "250 MH/s", pricePerUnit: 250, dailyRoi: 1.6, durationDays: 60, active: true },
-  { id: "m3", name: "Gold ASIC", coin: "BTC", hashrate: "110 TH/s", pricePerUnit: 1000, dailyRoi: 2.1, durationDays: 90, active: true },
-  { id: "m4", name: "Ether Cluster", coin: "ETH", hashrate: "1.2 GH/s", pricePerUnit: 500, dailyRoi: 1.9, durationDays: 60, active: true },
-  { id: "m5", name: "Institutional Farm", coin: "BTC", hashrate: "500 TH/s", pricePerUnit: 5000, dailyRoi: 2.6, durationDays: 120, active: true },
+  { id: "m1", name: "Starter Rig", coin: "DOGE", hashrate: "50 MH/s", pricePerUnit: 50, dailyRoi: 1.2, durationDays: 30, active: true, kind: "crypto", equipment: "Antminer L3+", users: 14280 },
+  { id: "m2", name: "Silver Miner", coin: "LTC", hashrate: "250 MH/s", pricePerUnit: 250, dailyRoi: 1.6, durationDays: 60, active: true, kind: "crypto", equipment: "Goldshell LT6", users: 8965 },
+  { id: "m3", name: "Bitcoin ASIC Hash", coin: "BTC", hashrate: "110 TH/s", pricePerUnit: 1000, dailyRoi: 2.1, durationDays: 90, active: true, kind: "crypto", equipment: "Antminer S19 XP", users: 6421 },
+  { id: "m4", name: "Ether Cluster", coin: "ETH", hashrate: "1.2 GH/s", pricePerUnit: 500, dailyRoi: 1.9, durationDays: 60, active: true, kind: "crypto", equipment: "RTX 4090 Cluster", users: 5177 },
+  { id: "m5", name: "Institutional Farm", coin: "BTC", hashrate: "500 TH/s", pricePerUnit: 5000, dailyRoi: 2.6, durationDays: 120, active: true, kind: "crypto", equipment: "Whatsminer M60S Array", users: 2043 },
+  { id: "g1", name: "Gold Starter Vault", coin: "XAU", hashrate: "0.5 kg/mo", pricePerUnit: 300, dailyRoi: 1.4, durationDays: 45, active: true, kind: "gold", equipment: "Alluvial Sluice Line", users: 7310 },
+  { id: "g2", name: "Gold Reef Extractor", coin: "XAU", hashrate: "2.4 kg/mo", pricePerUnit: 1500, dailyRoi: 2.0, durationDays: 90, active: true, kind: "gold", equipment: "Hard-Rock Ball Mill", users: 4188 },
+  { id: "g3", name: "Gold Bullion Syndicate", coin: "XAU", hashrate: "9 kg/mo", pricePerUnit: 7500, dailyRoi: 2.8, durationDays: 150, active: true, kind: "gold", equipment: "Rotary Kiln Refinery", users: 1276 },
 ];
 
 const posFirst = ["Absolutely", "Genuinely", "Honestly", "Consistently", "Really"];
@@ -277,8 +284,55 @@ const negBodies = [
   "I lost money copying a trader who changed strategy without notice.",
   "the mobile layout still feels cramped on a small phone screen.",
 ];
-const firstNames = ["Marcus","Priya","Kenji","Elena","Tobias","Amara","Lucas","Sofia","Daniel","Yuki","Chidi","Nora","Ibrahim","Clara","Mateo","Hana"];
-const lastInitials = ["L.","S.","T.","M.","R.","K.","B.","O.","D.","V."];
+const firstNames = [
+  "Marcus","Priya","Kenji","Elena","Tobias","Amara","Lucas","Sofia","Daniel","Yuki","Chidi","Nora","Ibrahim","Clara","Mateo","Hana",
+  "Olivia","Noah","Zara","Felix","Ingrid","Rafael","Leila","Dmitri","Aiko","Samuel","Fatima","Henrik","Beatriz","Omar","Grace","Tariq",
+  "Anika","Julian","Camille","Kwame","Rosa","Viktor","Mei","Andres","Solveig","Bilal","Naomi","Theo","Aditi","Gustav","Yara","Nikolai",
+  "Esther","Pablo","Lina","Hugo","Wanjiru","Marta","Sung-ho","Delphine","Rohan","Astrid","Emeka","Paloma","Jonas","Keiko","Sebastian",
+];
+const lastNames = [
+  "Lindqvist","Sharma","Tanaka","Moreau","Rossi","Kovacs","Bennett","Okafor","Delgado","Vasquez","Novak","Aldridge","Bergman","Chukwu",
+  "Fontaine","Grimaldi","Halvorsen","Iqbal","Jansen","Kaur","Larsen","Mbeki","Nakamura","Ortega","Petrov","Quintero","Ramirez","Strand",
+  "Thorne","Ubaldi","Varga","Whitfield","Xu","Yilmaz","Zielinski","Almeida","Brennan","Castellanos","Dubois","Eriksen","Falconer",
+  "Gonzalez","Hartmann","Ivanova","Jokinen","Karlsson","Lombardi","Marchetti","Nwosu","Olsen","Prasad","Rahman","Salinas","Takahashi",
+];
+
+const uniqueName = (used: Set<string>) => {
+  for (let i = 0; i < 400; i++) {
+    const n = `${firstNames[Math.floor(Math.random() * firstNames.length)]} ${lastNames[Math.floor(Math.random() * lastNames.length)]}`;
+    if (!used.has(n.toLowerCase())) { used.add(n.toLowerCase()); return n; }
+  }
+  let n = `${firstNames[Math.floor(Math.random() * firstNames.length)]} ${lastNames[Math.floor(Math.random() * lastNames.length)]}`;
+  let k = 2;
+  while (used.has(`${n} ${k}`.toLowerCase())) k++;
+  n = `${n} ${k}`;
+  used.add(n.toLowerCase());
+  return n;
+};
+
+const dateInYearRange = (from: number, to: number) => {
+  const lo = Math.min(from, to), hi = Math.max(from, to);
+  const start = new Date(lo, 0, 1).getTime();
+  const endCandidate = new Date(hi, 11, 31, 23, 59).getTime();
+  const end = Math.min(endCandidate, Date.now());
+  const t = start + Math.random() * Math.max(1, end - start);
+  return new Date(t).toISOString();
+};
+
+const seedReviewData: Array<[string, number, string, string, "positive" | "negative", string]> = [
+  ["Marcus Lindqvist", 5, "Been here since 2023", "Joined during the last bear market and the AI bots carried my portfolio through it. Withdrawals have never failed once.", "positive", "2023-03-14T10:12:00.000Z"],
+  ["Priya Sharma", 5, "Mining contracts pay out", "My Bitcoin ASIC contract has run for over a year now. Daily rewards land exactly as advertised.", "positive", "2023-06-02T08:45:00.000Z"],
+  ["Kenji Tanaka", 4, "Solid copy trading", "Copied two verified traders in 2023 and finished the year up 41%. The dashboard makes tracking simple.", "positive", "2023-09-21T16:30:00.000Z"],
+  ["Elena Moreau", 2, "Verification was slow", "Back in 2023 my KYC took nine days. Everything works well now, but that first impression stung.", "negative", "2023-11-08T12:00:00.000Z"],
+  ["Tobias Bergman", 5, "Gold mining is a great addition", "Diversifying into the gold vault contracts smoothed out my monthly returns considerably.", "positive", "2024-01-19T09:20:00.000Z"],
+  ["Amara Okafor", 5, "Support that actually answers", "Raised a ticket at midnight and got a real human in eleven minutes. Rare these days.", "positive", "2024-04-27T22:05:00.000Z"],
+  ["Lucas Delgado", 4, "Signals worth the fee", "The breakout signal package paid for itself in the first fortnight of 2024.", "positive", "2024-07-11T14:40:00.000Z"],
+  ["Sofia Rossi", 2, "Fees could be clearer", "Withdrawal fees were not obvious before confirming. Support refunded the difference, but it should be upfront.", "negative", "2024-10-03T11:15:00.000Z"],
+  ["Daniel Kovacs", 5, "Best dashboard in the space", "Charts are fast, the mobile layout finally works, and my bots run without babysitting.", "positive", "2025-02-16T18:25:00.000Z"],
+  ["Yuki Nakamura", 5, "Two years, zero issues", "Deposits, withdrawals, mining payouts — all consistent since I opened my account.", "positive", "2025-05-30T07:55:00.000Z"],
+  ["Chidi Nwosu", 3, "Good, with room to grow", "Returns are real but I would like deeper analytics on individual bot trades.", "negative", "2025-08-12T13:10:00.000Z"],
+  ["Nora Bennett", 5, "Gold miner is my favourite", "Set the equipment tier, check the daily earnings, collect. It is genuinely that simple.", "positive", "2025-12-04T15:35:00.000Z"],
+];
 
 const seedAdmin: User = {
   id: adminId,
@@ -329,6 +383,9 @@ export const useStore = create<AppState>()(
       miningContracts: [],
       reviews: [
         { id: uid(), userId: demoId, name: "Sheila Kelly", rating: 5, title: "Reliable and fast", body: "Withdrawals are instant and the AI bots have been consistently profitable for me.", sentiment: "positive", generated: false, published: true, createdAt: now() },
+        ...seedReviewData.map(([name, rating, title, body, sentiment, createdAt]) => ({
+          id: uid(), userId: null, name, rating, title, body, sentiment, generated: false, published: true, createdAt,
+        })),
       ],
       notifications: [
         { id: uid(), userId: demoId, title: "Welcome to VIET AI", body: "Your trading dashboard is ready.", read: false, createdAt: now() },
@@ -569,11 +626,15 @@ export const useStore = create<AppState>()(
       },
       deleteReview: (id) => set({ reviews: get().reviews.filter((r) => r.id !== id) }),
       toggleReviewPublished: (id) => set({ reviews: get().reviews.map((r) => r.id === id ? { ...r, published: !r.published } : r) }),
-      generateReviews: (count, sentiment) => {
+      generateReviews: (count, sentiment, fromYear, toYear) => {
         const s = get();
-        const n = Math.min(100, Math.max(1, Math.floor(count)));
+        const n = Math.min(200, Math.max(1, Math.floor(count)));
+        const used = new Set(s.reviews.map((r) => r.name.toLowerCase()));
+        const thisYear = new Date().getFullYear();
+        const from = fromYear ?? thisYear;
+        const to = toYear ?? thisYear;
         const made: Review[] = Array.from({ length: n }).map(() => {
-          const name = `${firstNames[Math.floor(Math.random() * firstNames.length)]} ${lastInitials[Math.floor(Math.random() * lastInitials.length)]}`;
+          const name = uniqueName(used);
           const pos = sentiment === "positive";
           const body = pos
             ? `${posFirst[Math.floor(Math.random() * posFirst.length)]} ${posBodies[Math.floor(Math.random() * posBodies.length)]}`
@@ -583,7 +644,7 @@ export const useStore = create<AppState>()(
             rating: pos ? 4 + Math.round(Math.random()) : 1 + Math.round(Math.random()),
             title: pos ? "Great experience" : "Could be better",
             body, sentiment, generated: true, published: true,
-            createdAt: new Date(Date.now() - Math.floor(Math.random() * 60) * 86400000).toISOString(),
+            createdAt: dateInYearRange(from, to),
           };
         });
         set({ reviews: [...made, ...s.reviews] });
@@ -625,6 +686,36 @@ export const useStore = create<AppState>()(
         set({ botActivations: newActivations, copyPositions: newCopy, miningContracts: newMining, trades: newTrades, wallets });
       },
     }),
-    { name: "vietai-store" }
+    {
+      name: "vietai-store",
+      version: 2,
+      migrate: (persisted: any, version: number) => {
+        if (!persisted) return persisted;
+        if (version < 2) {
+          const existing: Review[] = Array.isArray(persisted.reviews) ? persisted.reviews : [];
+          const seen = new Set<string>();
+          const seeded: Review[] = seedReviewData.map(([name, rating, title, body, sentiment, createdAt]) => ({
+            id: uid(), userId: null, name, rating, title, body, sentiment, generated: false, published: true, createdAt,
+          }));
+          const merged = [...seeded, ...existing].filter((r) => {
+            const k = r.name.toLowerCase();
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+          const plans: MiningPlan[] = Array.isArray(persisted.miningPlans) ? persisted.miningPlans : [];
+          const planIds = new Set(plans.map((p) => p.id));
+          persisted.miningPlans = [
+            ...plans.map((p) => ({ ...p, kind: p.kind ?? "crypto", users: p.users ?? seedMiningPlans.find((x) => x.id === p.id)?.users ?? 1200 })),
+            ...seedMiningPlans.filter((p) => !planIds.has(p.id)),
+          ];
+          persisted.bots = (Array.isArray(persisted.bots) ? persisted.bots : seedBots).map((b: Bot) => ({
+            ...b, users: b.users ?? seedBots.find((x) => x.id === b.id)?.users ?? 3200,
+          }));
+          persisted.reviews = merged;
+        }
+        return persisted;
+      },
+    }
   )
 );

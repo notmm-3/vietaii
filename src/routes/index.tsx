@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { TradingViewTicker, TradingViewMini } from "@/components/tradingview";
 import { Sparkline } from "@/components/mini-sparkline";
 import { useCryptoPrices, fmtUsd } from "@/lib/prices";
@@ -61,6 +62,7 @@ function Landing() {
             <Link to="/about" className="hover:text-foreground">About</Link>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {hydrated && user ? (
               <Button asChild className="gradient-primary text-primary-foreground"><Link to="/dashboard">Dashboard</Link></Button>
             ) : (

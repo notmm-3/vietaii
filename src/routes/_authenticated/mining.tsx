@@ -3,13 +3,12 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { useStore } from "@/lib/store";
+import { useStore, type MiningPlan } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Cpu, Zap, Server, Flame } from "lucide-react";
+import { PurchaseDialog } from "@/components/purchase-dialog";
+import { Cpu, Zap, Server, Flame, Users, Wrench, Gem } from "lucide-react";
 import miningFarm from "@/assets/mining-farm.jpg";
 
 export const Route = createFileRoute("/_authenticated/mining")({
@@ -28,19 +27,14 @@ function MiningPage() {
   const allContracts = useStore((s) => s.miningContracts);
   const startMining = useStore((s) => s.startMining);
   const stopMining = useStore((s) => s.stopMining);
-  const [units, setUnits] = useState<Record<string, string>>({});
 
   const contracts = allContracts.filter((c) => c.userId === user.id);
   const active = contracts.filter((c) => c.active);
   const totalMined = contracts.reduce((s, c) => s + c.mined, 0);
   const totalInvested = active.reduce((s, c) => s + c.invested, 0);
 
-  const buy = (planId: string, price: number) => {
-    const n = Number(units[planId] ?? "1");
-    const res = startMining(planId, n);
-    if (!res.ok) { toast.error(res.error!); return; }
-    toast.success(`Started mining with ${n} unit(s) · ${fmtUsd(price * n)}`);
-  };
+  const cryptoPlans = plans.filter((p) => p.active && p.kind !== "gold");
+  const goldPlans = plans.filter((p) => p.active && p.kind === "gold");
 
   return (
     <div className="space-y-6">
@@ -61,29 +55,20 @@ function MiningPage() {
       </div>
 
       <div>
-        <h2 className="mb-3 font-[Space_Grotesk] text-xl font-bold">Mining Plans</h2>
+        <h2 className="mb-1 font-[Space_Grotesk] text-xl font-bold tracking-tight">Crypto Mining Plans</h2>
+        <p className="mb-3 text-sm text-muted-foreground">Rent verified hashrate on our institutional rigs and earn compounding daily rewards.</p>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {plans.filter((p) => p.active).map((p) => (
-            <Card key={p.id} className="glass-card p-5 transition hover:border-primary/50">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-lg font-semibold">{p.name}</div>
-                  <div className="text-xs text-muted-foreground">{p.hashrate} · {p.coin}</div>
-                </div>
-                <Badge className="gradient-primary text-primary-foreground">{p.dailyRoi}% / day</Badge>
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <div><div className="text-xs text-muted-foreground">Price / unit</div><div className="font-semibold">{fmtUsd(p.pricePerUnit)}</div></div>
-                <div><div className="text-xs text-muted-foreground">Duration</div><div className="font-semibold">{p.durationDays} days</div></div>
-              </div>
-              <div className="mt-4 flex items-end gap-2">
-                <div className="flex-1"><Label className="text-xs">Units</Label>
-                  <Input type="number" min={1} value={units[p.id] ?? "1"} onChange={(e) => setUnits({ ...units, [p.id]: e.target.value })} />
-                </div>
-                <Button className="gradient-primary text-primary-foreground" onClick={() => buy(p.id, p.pricePerUnit)}>Start Mining</Button>
-              </div>
-            </Card>
-          ))}
+          {cryptoPlans.map((p) => <PlanCard key={p.id} plan={p} onBuy={startMining} />)}
+        </div>
+      </div>
+
+      <div>
+        <h2 className="mb-1 flex items-center gap-2 font-[Space_Grotesk] text-xl font-bold tracking-tight">
+          <Gem className="h-5 w-5 text-warning" /> Gold Mining
+        </h2>
+        <p className="mb-3 text-sm text-muted-foreground">Own a share of licensed gold extraction sites and earn a fixed daily yield on refined bullion output.</p>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {goldPlans.map((p) => <PlanCard key={p.id} plan={p} onBuy={startMining} gold />)}
         </div>
       </div>
 
@@ -134,6 +119,59 @@ function Stat({ label, value, icon: Icon, tone = "primary" }: { label: string; v
         <Icon className={`h-4 w-4 text-${tone}`} />
       </div>
       <div className="mt-1 font-[Space_Grotesk] text-xl font-bold">{value}</div>
+    </Card>
+  );
+}
+
+function PlanCard({ plan: p, onBuy, gold }: { plan: MiningPlan; onBuy: (planId: string, units: number) => { ok: boolean; error?: string }; gold?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [units, setUnits] = useState(1);
+  const total = p.pricePerUnit * Math.max(1, units || 1);
+  const daily = (total * p.dailyRoi) / 100;
+  return (
+    <Card className={`glass-card p-5 transition hover:border-primary/50 ${gold ? "border-warning/30" : ""}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="text-lg font-semibold tracking-tight">{p.name}</div>
+          <div className="text-xs text-muted-foreground">{p.hashrate} · {p.coin}</div>
+        </div>
+        <Badge className={gold ? "bg-warning/20 text-warning" : "gradient-primary text-primary-foreground"}>{p.dailyRoi}% / day</Badge>
+      </div>
+      <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5"><Wrench className="h-3.5 w-3.5 text-primary" />{p.equipment ?? "Standard rig"}</div>
+        <div className="flex items-center gap-1.5"><Users className="h-3.5 w-3.5 text-primary" /><span className="font-semibold text-foreground">{(p.users ?? 0).toLocaleString()}</span> miners on this plan</div>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
+        <div><div className="text-xs text-muted-foreground">Price / unit</div><div className="font-semibold">{fmtUsd(p.pricePerUnit, 0)}</div></div>
+        <div><div className="text-xs text-muted-foreground">Daily</div><div className="font-semibold text-success">{fmtUsd((p.pricePerUnit * p.dailyRoi) / 100)}</div></div>
+        <div><div className="text-xs text-muted-foreground">Duration</div><div className="font-semibold">{p.durationDays}d</div></div>
+      </div>
+      <Button className="mt-4 w-full gradient-primary text-primary-foreground" onClick={() => setOpen(true)}>Start Mining</Button>
+      <PurchaseDialog
+        open={open}
+        onOpenChange={setOpen}
+        icon={gold ? <Gem className="h-5 w-5" /> : <Cpu className="h-5 w-5" />}
+        title={gold ? "Start Gold Mining" : "Start Mining"}
+        subtitle={`${p.name} · ${p.equipment ?? p.hashrate}`}
+        amountLabel="Number of Units"
+        amountSuffix="units"
+        amount={units}
+        onAmountChange={setUnits}
+        note={`Each unit costs ${fmtUsd(p.pricePerUnit, 0)} and runs for ${p.durationDays} days.`}
+        rows={[
+          { label: "Total cost", value: fmtUsd(total) },
+          { label: "Daily earnings", value: `+${fmtUsd(daily)}`, tone: "success" },
+          { label: "Projected total", value: `+${fmtUsd(daily * p.durationDays)}`, tone: "success" },
+          { label: "Equipment", value: p.equipment ?? p.hashrate },
+        ]}
+        confirmLabel="Confirm & Start"
+        onConfirm={() => {
+          const res = onBuy(p.id, Math.max(1, Math.floor(units || 1)));
+          if (!res.ok) { toast.error(res.error!); return; }
+          toast.success(`${p.name} started · ${fmtUsd(total)}`);
+          setOpen(false);
+        }}
+      />
     </Card>
   );
 }

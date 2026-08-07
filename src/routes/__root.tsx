@@ -110,6 +110,11 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem('vietai-theme')==='light'){document.documentElement.classList.add('light')}}catch(e){}`,
+          }}
+        />
         {children}
         <Scripts />
       </body>
@@ -123,7 +128,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
-      <Toaster position="top-right" theme="dark" richColors />
+      <Toaster position="top-right" richColors />
     </QueryClientProvider>
   );
 }

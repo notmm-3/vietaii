@@ -168,12 +168,19 @@ function BotsTab() {
       <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertBot({ id: Math.random().toString(36).slice(2, 8), name: "New Bot", description: "Describe...", roi: 10, durationDays: 30, risk: "medium", minInvestment: 100, active: true })}><Plus className="mr-1 h-4 w-4" />Add Bot</Button>
       <div className="space-y-2">
         {bots.map((b) => (
-          <div key={b.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-6">
-            <Input value={b.name} onChange={(e) => upsertBot({ ...b, name: e.target.value })} />
-            <Input value={b.description} onChange={(e) => upsertBot({ ...b, description: e.target.value })} className="md:col-span-2" />
-            <Input type="number" value={b.roi} onChange={(e) => upsertBot({ ...b, roi: Number(e.target.value) })} placeholder="ROI %" />
-            <Input type="number" value={b.minInvestment} onChange={(e) => upsertBot({ ...b, minInvestment: Number(e.target.value) })} placeholder="Min $" />
-            <div className="flex gap-2"><Button size="sm" variant={b.active ? "default" : "outline"} onClick={() => upsertBot({ ...b, active: !b.active })}>{b.active ? "Live" : "Off"}</Button><Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteBot(b.id)}><Trash2 className="h-3.5 w-3.5" /></Button></div>
+          <div key={b.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
+            <div className="grid gap-2 md:grid-cols-6">
+              <div><Label className="text-xs">Name</Label><Input value={b.name} onChange={(e) => upsertBot({ ...b, name: e.target.value })} /></div>
+              <div className="md:col-span-2"><Label className="text-xs">Description</Label><Input value={b.description} onChange={(e) => upsertBot({ ...b, description: e.target.value })} /></div>
+              <div><Label className="text-xs">ROI %</Label><Input type="number" value={b.roi} onChange={(e) => upsertBot({ ...b, roi: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Min $</Label><Input type="number" value={b.minInvestment} onChange={(e) => upsertBot({ ...b, minInvestment: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Displayed users</Label><Input type="number" value={b.users ?? 0} onChange={(e) => upsertBot({ ...b, users: Number(e.target.value) })} /></div>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant={b.active ? "default" : "outline"} onClick={() => upsertBot({ ...b, active: !b.active })}>{b.active ? "Live" : "Off"}</Button>
+              <Button size="sm" variant="outline" onClick={() => upsertBot({ ...b, users: (b.users ?? 0) + 250 })}>+250 users</Button>
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteBot(b.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+            </div>
           </div>
         ))}
       </div>
@@ -250,15 +257,24 @@ function MiningTab() {
           <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertMiningPlan({ id: Math.random().toString(36).slice(2, 8), name: "New Rig", coin: "BTC", hashrate: "10 TH/s", pricePerUnit: 100, dailyRoi: 1.5, durationDays: 30, active: true })}><Plus className="mr-1 h-4 w-4" />Add Plan</Button>
         </div>
         {plans.map((p) => (
-          <div key={p.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-7">
-            <Input value={p.name} onChange={(e) => upsertMiningPlan({ ...p, name: e.target.value })} />
-            <Input value={p.hashrate} onChange={(e) => upsertMiningPlan({ ...p, hashrate: e.target.value })} />
-            <Input value={p.coin} onChange={(e) => upsertMiningPlan({ ...p, coin: e.target.value as typeof p.coin })} />
-            <Input type="number" value={p.pricePerUnit} onChange={(e) => upsertMiningPlan({ ...p, pricePerUnit: Number(e.target.value) })} />
-            <Input type="number" step="0.1" value={p.dailyRoi} onChange={(e) => upsertMiningPlan({ ...p, dailyRoi: Number(e.target.value) })} />
-            <Input type="number" value={p.durationDays} onChange={(e) => upsertMiningPlan({ ...p, durationDays: Number(e.target.value) })} />
+          <div key={p.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className={p.kind === "gold" ? "text-warning" : "text-primary"}>{p.kind === "gold" ? "GOLD" : "CRYPTO"}</Badge>
+              <Button size="sm" variant="outline" onClick={() => upsertMiningPlan({ ...p, kind: p.kind === "gold" ? "crypto" : "gold" })}>Switch type</Button>
+            </div>
+            <div className="grid gap-2 md:grid-cols-4">
+              <div><Label className="text-xs">Name</Label><Input value={p.name} onChange={(e) => upsertMiningPlan({ ...p, name: e.target.value })} /></div>
+              <div><Label className="text-xs">Equipment</Label><Input value={p.equipment ?? ""} placeholder="Mining equipment" onChange={(e) => upsertMiningPlan({ ...p, equipment: e.target.value })} /></div>
+              <div><Label className="text-xs">Output / hashrate</Label><Input value={p.hashrate} onChange={(e) => upsertMiningPlan({ ...p, hashrate: e.target.value })} /></div>
+              <div><Label className="text-xs">Asset</Label><Input value={p.coin} onChange={(e) => upsertMiningPlan({ ...p, coin: e.target.value as typeof p.coin })} /></div>
+              <div><Label className="text-xs">Price / unit</Label><Input type="number" value={p.pricePerUnit} onChange={(e) => upsertMiningPlan({ ...p, pricePerUnit: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Daily earning %</Label><Input type="number" step="0.1" value={p.dailyRoi} onChange={(e) => upsertMiningPlan({ ...p, dailyRoi: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Duration (days)</Label><Input type="number" value={p.durationDays} onChange={(e) => upsertMiningPlan({ ...p, durationDays: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Displayed miners</Label><Input type="number" value={p.users ?? 0} onChange={(e) => upsertMiningPlan({ ...p, users: Number(e.target.value) })} /></div>
+            </div>
             <div className="flex gap-2">
               <Button size="sm" variant={p.active ? "default" : "outline"} onClick={() => upsertMiningPlan({ ...p, active: !p.active })}>{p.active ? "Live" : "Off"}</Button>
+              <Button size="sm" variant="outline" onClick={() => upsertMiningPlan({ ...p, users: (p.users ?? 0) + 250 })}>+250 miners</Button>
               <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteMiningPlan(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
             </div>
           </div>
@@ -293,6 +309,9 @@ function ReviewsTab() {
   const togglePublished = useStore((s) => s.toggleReviewPublished);
   const [count, setCount] = useState(10);
   const [sentiment, setSentiment] = useState<"positive" | "negative">("positive");
+  const currentYear = new Date().getFullYear();
+  const [fromYear, setFromYear] = useState(2023);
+  const [toYear, setToYear] = useState(currentYear);
   const [filter, setFilter] = useState<"all" | "generated" | "user" | "positive" | "negative">("all");
 
   const list = reviews.filter((r) =>
@@ -313,7 +332,7 @@ function ReviewsTab() {
 
       <Card className="glass-card space-y-3 p-4">
         <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" />Generate Reviews</div>
-        <div className="grid gap-3 md:grid-cols-4 md:items-end">
+        <div className="grid gap-3 md:grid-cols-5 md:items-end">
           <div><Label>Number of reviews</Label><Input type="number" min={1} max={100} value={count} onChange={(e) => setCount(Number(e.target.value))} /></div>
           <div><Label>Type</Label>
             <Select value={sentiment} onValueChange={(v) => setSentiment(v as "positive" | "negative")}>
@@ -321,8 +340,11 @@ function ReviewsTab() {
               <SelectContent><SelectItem value="positive">Positive</SelectItem><SelectItem value="negative">Negative</SelectItem></SelectContent>
             </Select>
           </div>
-          <Button className="gradient-primary text-primary-foreground" onClick={() => { const n = generateReviews(count, sentiment); toast.success(`Generated ${n} ${sentiment} review${n > 1 ? "s" : ""}`); }}>Generate</Button>
+          <div><Label>From year</Label><Input type="number" min={2015} max={currentYear} value={fromYear} onChange={(e) => setFromYear(Number(e.target.value))} /></div>
+          <div><Label>To year</Label><Input type="number" min={2015} max={currentYear} value={toYear} onChange={(e) => setToYear(Number(e.target.value))} /></div>
+          <Button className="gradient-primary text-primary-foreground" onClick={() => { const n = generateReviews(count, sentiment, fromYear, toYear); toast.success(`Generated ${n} ${sentiment} review${n > 1 ? "s" : ""} (${Math.min(fromYear, toYear)}–${Math.max(fromYear, toYear)})`); }}>Generate</Button>
         </div>
+        <p className="text-xs text-muted-foreground">Reviews are given unique reviewer names and dates spread randomly across the selected year range.</p>
       </Card>
 
       <Card className="glass-card p-4">

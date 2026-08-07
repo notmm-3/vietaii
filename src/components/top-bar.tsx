@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useStore } from "@/lib/store";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useCryptoPrices, fmtUsd } from "@/lib/prices";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -36,6 +37,7 @@ export function TopBar() {
         </div>
       )}
       <div className="ml-auto flex items-center gap-2 md:ml-3">
+        <ThemeToggle />
         <Button size="sm" className="gradient-primary text-primary-foreground hover:opacity-90" onClick={() => navigate({ to: "/dashboard" })}>
           <Zap className="mr-1.5 h-4 w-4" />Quick Trade
         </Button>

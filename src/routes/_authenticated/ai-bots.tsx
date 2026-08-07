@@ -3,13 +3,11 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useStore, type Bot } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Bot as BotIcon, Zap, Clock, ShieldCheck, Power } from "lucide-react";
+import { PurchaseDialog } from "@/components/purchase-dialog";
+import { Bot as BotIcon, Zap, Clock, ShieldCheck, Power, Users } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/ai-bots")({
   head: () => ({ meta: [
@@ -82,28 +80,41 @@ function BotCard({ bot, onActivate }: { bot: Bot; onActivate: (id: string, amt: 
         </div>
         <Badge variant="outline" className={riskColor}>{bot.risk.toUpperCase()}</Badge>
       </div>
-      <div className="mt-3 font-[Space_Grotesk] text-lg font-bold">{bot.name}</div>
-      <div className="text-xs text-muted-foreground">{bot.description}</div>
+      <div className="mt-3 font-[Space_Grotesk] text-lg font-bold tracking-tight">{bot.name}</div>
+      <div className="text-sm leading-relaxed text-muted-foreground">{bot.description}</div>
+      <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Users className="h-3.5 w-3.5 text-primary" />
+        <span className="font-semibold text-foreground">{(bot.users ?? 0).toLocaleString()}</span> active investors
+      </div>
       <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
         <div className="rounded-lg bg-muted/30 p-2"><Zap className="mx-auto mb-1 h-3.5 w-3.5 text-primary" /><div className="text-muted-foreground">ROI</div><div className="font-bold text-success">{bot.roi}%</div></div>
         <div className="rounded-lg bg-muted/30 p-2"><Clock className="mx-auto mb-1 h-3.5 w-3.5 text-primary" /><div className="text-muted-foreground">Days</div><div className="font-bold">{bot.durationDays}</div></div>
         <div className="rounded-lg bg-muted/30 p-2"><ShieldCheck className="mx-auto mb-1 h-3.5 w-3.5 text-primary" /><div className="text-muted-foreground">Min</div><div className="font-bold">{fmtUsd(bot.minInvestment, 0)}</div></div>
       </div>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild><Button className="mt-4 w-full gradient-primary text-primary-foreground">Activate Bot</Button></DialogTrigger>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Activate {bot.name}</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <Label>Investment Amount (USD)</Label>
-            <Input type="number" min={bot.minInvestment} value={amt} onChange={(e) => setAmt(Number(e.target.value))} />
-            <div className="text-xs text-muted-foreground">Estimated earnings: <span className="text-success font-medium">{fmtUsd(amt * bot.roi / 100)}</span> over {bot.durationDays} days</div>
-            <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
-              const r = onActivate(bot.id, amt);
-              if (!r.ok) toast.error(r.error!); else { toast.success(`${bot.name} activated`); setOpen(false); }
-            }}>Confirm Activation</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <Button className="mt-4 w-full gradient-primary text-primary-foreground" onClick={() => setOpen(true)}>Activate Bot</Button>
+      <PurchaseDialog
+        open={open}
+        onOpenChange={setOpen}
+        icon={<BotIcon className="h-5 w-5" />}
+        title={`Invest in ${bot.name}`}
+        subtitle={`${bot.risk.toUpperCase()} risk · ${bot.roi}% ROI in ${bot.durationDays} days`}
+        amountLabel="Investment Amount"
+        amountSuffix="USD"
+        amount={amt}
+        onAmountChange={setAmt}
+        note={`Minimum investment ${fmtUsd(bot.minInvestment, 0)}`}
+        rows={[
+          { label: "Projected profit", value: `+${fmtUsd((amt * bot.roi) / 100)}`, tone: "success" },
+          { label: "Total at maturity", value: fmtUsd(amt + (amt * bot.roi) / 100) },
+          { label: "Contract duration", value: `${bot.durationDays} days` },
+          { label: "Risk level", value: bot.risk.toUpperCase(), tone: bot.risk === "low" ? "success" : "warning" },
+        ]}
+        confirmLabel="Complete Investment"
+        onConfirm={() => {
+          const r = onActivate(bot.id, amt);
+          if (!r.ok) toast.error(r.error!); else { toast.success(`${bot.name} activated`); setOpen(false); }
+        }}
+      />
     </Card>
   );
 }

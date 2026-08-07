@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 import { Star, Quote } from "lucide-react";
@@ -53,7 +54,10 @@ function ReviewsPage() {
       <header className="border-b border-border/40 bg-background/70 px-4 py-4 backdrop-blur md:px-8">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
           <Link to="/"><Logo /></Link>
-          <Button asChild className="gradient-primary text-primary-foreground"><Link to="/auth">Sign in</Link></Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button asChild className="gradient-primary text-primary-foreground"><Link to="/auth">Sign in</Link></Button>
+          </div>
         </div>
       </header>
 
