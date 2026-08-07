@@ -250,15 +250,24 @@ function MiningTab() {
           <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertMiningPlan({ id: Math.random().toString(36).slice(2, 8), name: "New Rig", coin: "BTC", hashrate: "10 TH/s", pricePerUnit: 100, dailyRoi: 1.5, durationDays: 30, active: true })}><Plus className="mr-1 h-4 w-4" />Add Plan</Button>
         </div>
         {plans.map((p) => (
-          <div key={p.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-7">
-            <Input value={p.name} onChange={(e) => upsertMiningPlan({ ...p, name: e.target.value })} />
-            <Input value={p.hashrate} onChange={(e) => upsertMiningPlan({ ...p, hashrate: e.target.value })} />
-            <Input value={p.coin} onChange={(e) => upsertMiningPlan({ ...p, coin: e.target.value as typeof p.coin })} />
-            <Input type="number" value={p.pricePerUnit} onChange={(e) => upsertMiningPlan({ ...p, pricePerUnit: Number(e.target.value) })} />
-            <Input type="number" step="0.1" value={p.dailyRoi} onChange={(e) => upsertMiningPlan({ ...p, dailyRoi: Number(e.target.value) })} />
-            <Input type="number" value={p.durationDays} onChange={(e) => upsertMiningPlan({ ...p, durationDays: Number(e.target.value) })} />
+          <div key={p.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className={p.kind === "gold" ? "text-warning" : "text-primary"}>{p.kind === "gold" ? "GOLD" : "CRYPTO"}</Badge>
+              <Button size="sm" variant="outline" onClick={() => upsertMiningPlan({ ...p, kind: p.kind === "gold" ? "crypto" : "gold" })}>Switch type</Button>
+            </div>
+            <div className="grid gap-2 md:grid-cols-4">
+              <div><Label className="text-xs">Name</Label><Input value={p.name} onChange={(e) => upsertMiningPlan({ ...p, name: e.target.value })} /></div>
+              <div><Label className="text-xs">Equipment</Label><Input value={p.equipment ?? ""} placeholder="Mining equipment" onChange={(e) => upsertMiningPlan({ ...p, equipment: e.target.value })} /></div>
+              <div><Label className="text-xs">Output / hashrate</Label><Input value={p.hashrate} onChange={(e) => upsertMiningPlan({ ...p, hashrate: e.target.value })} /></div>
+              <div><Label className="text-xs">Asset</Label><Input value={p.coin} onChange={(e) => upsertMiningPlan({ ...p, coin: e.target.value as typeof p.coin })} /></div>
+              <div><Label className="text-xs">Price / unit</Label><Input type="number" value={p.pricePerUnit} onChange={(e) => upsertMiningPlan({ ...p, pricePerUnit: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Daily earning %</Label><Input type="number" step="0.1" value={p.dailyRoi} onChange={(e) => upsertMiningPlan({ ...p, dailyRoi: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Duration (days)</Label><Input type="number" value={p.durationDays} onChange={(e) => upsertMiningPlan({ ...p, durationDays: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Displayed miners</Label><Input type="number" value={p.users ?? 0} onChange={(e) => upsertMiningPlan({ ...p, users: Number(e.target.value) })} /></div>
+            </div>
             <div className="flex gap-2">
               <Button size="sm" variant={p.active ? "default" : "outline"} onClick={() => upsertMiningPlan({ ...p, active: !p.active })}>{p.active ? "Live" : "Off"}</Button>
+              <Button size="sm" variant="outline" onClick={() => upsertMiningPlan({ ...p, users: (p.users ?? 0) + 250 })}>+250 miners</Button>
               <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteMiningPlan(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
             </div>
           </div>
