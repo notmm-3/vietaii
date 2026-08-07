@@ -57,6 +57,7 @@ export type Bot = {
   risk: "low" | "medium" | "high";
   minInvestment: number;
   active: boolean;
+  users?: number;
 };
 
 export type BotActivation = {
@@ -119,12 +120,15 @@ export type Notification = {
 export type MiningPlan = {
   id: string;
   name: string;
-  coin: "BTC" | "ETH" | "LTC" | "DOGE";
+  coin: "BTC" | "ETH" | "LTC" | "DOGE" | "XAU";
   hashrate: string;
   pricePerUnit: number;
   dailyRoi: number;
   durationDays: number;
   active: boolean;
+  kind?: "crypto" | "gold";
+  equipment?: string;
+  users?: number;
 };
 
 export type MiningContract = {
