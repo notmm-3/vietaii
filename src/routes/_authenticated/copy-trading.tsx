@@ -3,13 +3,11 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Copy, X } from "lucide-react";
+import { PurchaseDialog } from "@/components/purchase-dialog";
+import { Copy, X, Users } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/copy-trading")({
   head: () => ({ meta: [{ title: "Copy Trading — VIET AI" }, { name: "description", content: "Copy verified expert traders." }, { property: "og:title", content: "Copy Trading — VIET AI" }] }),
@@ -47,7 +45,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "su
 }
 
 function TraderCard({ trader, position }: { trader: any; position?: any }) {
-  const [amt, setAmt] = useState("500");
+  const [amt, setAmt] = useState(500);
   const [open, setOpen] = useState(false);
   return (
     <Card className="glass-card p-4">
@@ -61,21 +59,41 @@ function TraderCard({ trader, position }: { trader: any; position?: any }) {
       <div className="space-y-1 text-xs">
         <div className="flex justify-between"><span className="text-muted-foreground">Win rate</span><span>{trader.winRate}%</span></div>
         <div className="flex justify-between"><span className="text-muted-foreground">Track record</span><span>{trader.months} months</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">Followers</span><span className="flex items-center gap-1"><Users className="h-3 w-3 text-primary" />{(trader.followers ?? 2400 + trader.months * 137).toLocaleString()}</span></div>
         {position && <><div className="flex justify-between"><span className="text-muted-foreground">Invested</span><span>{fmtUsd(position.invested)}</span></div><div className="flex justify-between"><span className="text-muted-foreground">Value</span><span className="text-success">{fmtUsd(position.currentValue)}</span></div></>}
       </div>
       <div className="mt-3 flex gap-2">
         {position ? (
           <Button size="sm" variant="destructive" className="w-full" onClick={() => { useStore.getState().stopCopy(position.id); toast.success("Stopped copying"); }}><X className="mr-1 h-3 w-3" />Stop Copying</Button>
         ) : (
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button size="sm" className="w-full gradient-primary text-primary-foreground"><Copy className="mr-1 h-3 w-3" />Copy Trade</Button></DialogTrigger>
-            <DialogContent><DialogHeader><DialogTitle>Copy {trader.name}</DialogTitle></DialogHeader>
-              <div className="space-y-2"><Label>Investment (USD)</Label><Input type="number" value={amt} onChange={(e) => setAmt(e.target.value)} /></div>
-              <DialogFooter><Button className="gradient-primary text-primary-foreground" onClick={() => { const r = useStore.getState().startCopy(trader.id, Number(amt)); if (!r.ok) { toast.error(r.error!); return; } toast.success("Copying started"); setOpen(false); }}>Start</Button></DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <Button size="sm" className="w-full gradient-primary text-primary-foreground" onClick={() => setOpen(true)}><Copy className="mr-1 h-3 w-3" />Start Copying</Button>
         )}
       </div>
+      <PurchaseDialog
+        open={open}
+        onOpenChange={setOpen}
+        icon={<Copy className="h-5 w-5" />}
+        title={`Copy ${trader.name}`}
+        subtitle={`${trader.strategy} · ${trader.winRate}% win rate`}
+        amountLabel="Copy Amount"
+        amountSuffix="USD"
+        amount={amt}
+        onAmountChange={setAmt}
+        note="Funds mirror the trader's positions proportionally. Stop anytime."
+        rows={[
+          { label: "Trader ROI", value: `+${trader.roi.toFixed(1)}%`, tone: "success" },
+          { label: "Projected return", value: `+${fmtUsd((amt * trader.roi) / 100)}`, tone: "success" },
+          { label: "Track record", value: `${trader.months} months` },
+          { label: "Performance fee", value: "10% of profit", tone: "warning" },
+        ]}
+        confirmLabel="Start Copying"
+        onConfirm={() => {
+          const r = useStore.getState().startCopy(trader.id, Number(amt));
+          if (!r.ok) { toast.error(r.error!); return; }
+          toast.success("Copying started");
+          setOpen(false);
+        }}
+      />
     </Card>
   );
 }
