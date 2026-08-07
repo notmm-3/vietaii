@@ -168,12 +168,19 @@ function BotsTab() {
       <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertBot({ id: Math.random().toString(36).slice(2, 8), name: "New Bot", description: "Describe...", roi: 10, durationDays: 30, risk: "medium", minInvestment: 100, active: true })}><Plus className="mr-1 h-4 w-4" />Add Bot</Button>
       <div className="space-y-2">
         {bots.map((b) => (
-          <div key={b.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-6">
-            <Input value={b.name} onChange={(e) => upsertBot({ ...b, name: e.target.value })} />
-            <Input value={b.description} onChange={(e) => upsertBot({ ...b, description: e.target.value })} className="md:col-span-2" />
-            <Input type="number" value={b.roi} onChange={(e) => upsertBot({ ...b, roi: Number(e.target.value) })} placeholder="ROI %" />
-            <Input type="number" value={b.minInvestment} onChange={(e) => upsertBot({ ...b, minInvestment: Number(e.target.value) })} placeholder="Min $" />
-            <div className="flex gap-2"><Button size="sm" variant={b.active ? "default" : "outline"} onClick={() => upsertBot({ ...b, active: !b.active })}>{b.active ? "Live" : "Off"}</Button><Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteBot(b.id)}><Trash2 className="h-3.5 w-3.5" /></Button></div>
+          <div key={b.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
+            <div className="grid gap-2 md:grid-cols-6">
+              <div><Label className="text-xs">Name</Label><Input value={b.name} onChange={(e) => upsertBot({ ...b, name: e.target.value })} /></div>
+              <div className="md:col-span-2"><Label className="text-xs">Description</Label><Input value={b.description} onChange={(e) => upsertBot({ ...b, description: e.target.value })} /></div>
+              <div><Label className="text-xs">ROI %</Label><Input type="number" value={b.roi} onChange={(e) => upsertBot({ ...b, roi: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Min $</Label><Input type="number" value={b.minInvestment} onChange={(e) => upsertBot({ ...b, minInvestment: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Displayed users</Label><Input type="number" value={b.users ?? 0} onChange={(e) => upsertBot({ ...b, users: Number(e.target.value) })} /></div>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant={b.active ? "default" : "outline"} onClick={() => upsertBot({ ...b, active: !b.active })}>{b.active ? "Live" : "Off"}</Button>
+              <Button size="sm" variant="outline" onClick={() => upsertBot({ ...b, users: (b.users ?? 0) + 250 })}>+250 users</Button>
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteBot(b.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+            </div>
           </div>
         ))}
       </div>
