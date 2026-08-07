@@ -309,6 +309,9 @@ function ReviewsTab() {
   const togglePublished = useStore((s) => s.toggleReviewPublished);
   const [count, setCount] = useState(10);
   const [sentiment, setSentiment] = useState<"positive" | "negative">("positive");
+  const currentYear = new Date().getFullYear();
+  const [fromYear, setFromYear] = useState(2023);
+  const [toYear, setToYear] = useState(currentYear);
   const [filter, setFilter] = useState<"all" | "generated" | "user" | "positive" | "negative">("all");
 
   const list = reviews.filter((r) =>
@@ -329,7 +332,7 @@ function ReviewsTab() {
 
       <Card className="glass-card space-y-3 p-4">
         <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" />Generate Reviews</div>
-        <div className="grid gap-3 md:grid-cols-4 md:items-end">
+        <div className="grid gap-3 md:grid-cols-5 md:items-end">
           <div><Label>Number of reviews</Label><Input type="number" min={1} max={100} value={count} onChange={(e) => setCount(Number(e.target.value))} /></div>
           <div><Label>Type</Label>
             <Select value={sentiment} onValueChange={(v) => setSentiment(v as "positive" | "negative")}>
@@ -337,8 +340,11 @@ function ReviewsTab() {
               <SelectContent><SelectItem value="positive">Positive</SelectItem><SelectItem value="negative">Negative</SelectItem></SelectContent>
             </Select>
           </div>
-          <Button className="gradient-primary text-primary-foreground" onClick={() => { const n = generateReviews(count, sentiment); toast.success(`Generated ${n} ${sentiment} review${n > 1 ? "s" : ""}`); }}>Generate</Button>
+          <div><Label>From year</Label><Input type="number" min={2015} max={currentYear} value={fromYear} onChange={(e) => setFromYear(Number(e.target.value))} /></div>
+          <div><Label>To year</Label><Input type="number" min={2015} max={currentYear} value={toYear} onChange={(e) => setToYear(Number(e.target.value))} /></div>
+          <Button className="gradient-primary text-primary-foreground" onClick={() => { const n = generateReviews(count, sentiment, fromYear, toYear); toast.success(`Generated ${n} ${sentiment} review${n > 1 ? "s" : ""} (${Math.min(fromYear, toYear)}–${Math.max(fromYear, toYear)})`); }}>Generate</Button>
         </div>
+        <p className="text-xs text-muted-foreground">Reviews are given unique reviewer names and dates spread randomly across the selected year range.</p>
       </Card>
 
       <Card className="glass-card p-4">
