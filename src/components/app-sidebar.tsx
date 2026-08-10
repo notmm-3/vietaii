@@ -3,7 +3,7 @@ import {
   LayoutDashboard, FileText, PieChart, BarChart3, Activity,
   Radio, Copy, Bot, Zap, ArrowDownToLine, ArrowUpFromLine,
   ArrowLeftRight, CreditCard, History, User, ShieldCheck, Users, LifeBuoy, LogOut, Shield,
-  Cpu, Star,
+  Cpu, Star, Gem,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -23,6 +23,7 @@ type RoutePath =
   | "/copy-trading"
   | "/ai-bots"
   | "/mining"
+  | "/gold-mining"
   | "/reviews"
   | "/signals"
   | "/wallet"
@@ -50,7 +51,8 @@ const groups: { label: string; items: Item[] }[] = [
     { title: "Live Markets", url: "/live-markets", icon: Radio, badge: "Live" },
     { title: "Copy Trading", url: "/copy-trading", icon: Copy, badge: "Pro" },
     { title: "AI Trading Bots", url: "/ai-bots", icon: Bot, badge: "AI" },
-    { title: "Crypto Mining", url: "/mining", icon: Cpu, badge: "New" },
+    { title: "Mining", url: "/mining", icon: Cpu, badge: "New" },
+    { title: "Gold Mining", url: "/gold-mining", icon: Gem, badge: "Gold" },
   ]},
   { label: "Market Intelligence", items: [
     { title: "Premium Signals", url: "/signals", icon: Zap, badge: "Premium" },
