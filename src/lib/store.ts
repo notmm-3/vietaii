@@ -155,6 +155,29 @@ export type Review = {
   createdAt: string;
 };
 
+export type InvestmentPlan = {
+  id: string;
+  name: string;
+  minAmount: number;
+  maxAmount: number;
+  roi: number; // total % over the term
+  durationDays: number;
+  features: string[];
+  popular?: boolean;
+  active: boolean;
+  investors?: number;
+};
+
+export type Investment = {
+  id: string;
+  userId: string;
+  planId: string;
+  amount: number;
+  earnings: number;
+  active: boolean;
+  startedAt: string;
+};
+
 type AppState = {
   users: User[];
   currentUserId: string | null;
@@ -171,6 +194,8 @@ type AppState = {
   miningPlans: MiningPlan[];
   miningContracts: MiningContract[];
   reviews: Review[];
+  investmentPlans: InvestmentPlan[];
+  investments: Investment[];
 
   register: (data: { fullName: string; email: string; phone?: string; password: string; twoFA?: boolean; referral?: string }) => { ok: boolean; error?: string };
   login: (email: string, password: string) => { ok: boolean; error?: string };
@@ -211,6 +236,12 @@ type AppState = {
   stopMining: (contractId: string) => void;
   upsertMiningPlan: (p: MiningPlan) => void;
   deleteMiningPlan: (id: string) => void;
+
+  upsertInvestmentPlan: (p: InvestmentPlan) => void;
+  deleteInvestmentPlan: (id: string) => void;
+  invest: (planId: string, amount: number) => { ok: boolean; error?: string };
+  stopInvestment: (id: string) => void;
+  adjustInvestment: (id: string, delta: number) => void;
 
   addReview: (data: { name: string; rating: number; title: string; body: string }) => { ok: boolean; error?: string };
   deleteReview: (id: string) => void;
