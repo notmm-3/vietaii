@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -41,6 +41,8 @@ function Admin() {
         <TabsList className="flex flex-wrap h-auto">
           <TabsTrigger value="users"><Users className="mr-1.5 h-4 w-4" />Users</TabsTrigger>
           <TabsTrigger value="txs"><Receipt className="mr-1.5 h-4 w-4" />Transactions</TabsTrigger>
+          <TabsTrigger value="funds"><ArrowDownUp className="mr-1.5 h-4 w-4" />Deposits & Withdrawals</TabsTrigger>
+          <TabsTrigger value="plans"><PieChart className="mr-1.5 h-4 w-4" />Investment Plans</TabsTrigger>
           <TabsTrigger value="bots"><Bot className="mr-1.5 h-4 w-4" />Bots</TabsTrigger>
           <TabsTrigger value="signals"><Zap className="mr-1.5 h-4 w-4" />Signals</TabsTrigger>
           <TabsTrigger value="traders"><Copy className="mr-1.5 h-4 w-4" />Copy Traders</TabsTrigger>
@@ -50,6 +52,8 @@ function Admin() {
         </TabsList>
         <TabsContent value="users" className="mt-4"><UsersTab /></TabsContent>
         <TabsContent value="txs" className="mt-4"><TxsTab /></TabsContent>
+        <TabsContent value="funds" className="mt-4"><FundsTab /></TabsContent>
+        <TabsContent value="plans" className="mt-4"><PlansTab /></TabsContent>
         <TabsContent value="bots" className="mt-4"><BotsTab /></TabsContent>
         <TabsContent value="signals" className="mt-4"><SignalsTab /></TabsContent>
         <TabsContent value="traders" className="mt-4"><TradersTab /></TabsContent>
