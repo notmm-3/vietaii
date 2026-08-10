@@ -329,12 +329,17 @@ function SignalsTab() {
     <Card className="glass-card p-4 space-y-3">
       <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertSignal({ id: Math.random().toString(36).slice(2, 8), name: "New Signal", price: 500, successRate: 60, features: ["Real-time notifications"], active: true })}><Plus className="mr-1 h-4 w-4" />Add Signal</Button>
       {signals.map((s) => (
-        <div key={s.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-5">
-          <Input value={s.name} onChange={(e) => upsertSignal({ ...s, name: e.target.value })} />
-          <Input type="number" value={s.price} onChange={(e) => upsertSignal({ ...s, price: Number(e.target.value) })} placeholder="Price" />
-          <Input type="number" value={s.successRate} onChange={(e) => upsertSignal({ ...s, successRate: Number(e.target.value) })} placeholder="Success %" />
-          <Button size="sm" variant={s.active ? "default" : "outline"} onClick={() => upsertSignal({ ...s, active: !s.active })}>{s.active ? "Live" : "Off"}</Button>
-          <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteSignal(s.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+        <div key={s.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
+          <div className="grid gap-2 md:grid-cols-4">
+            <div><Label className="text-xs">Name</Label><Input value={s.name} onChange={(e) => upsertSignal({ ...s, name: e.target.value })} /></div>
+            <div><Label className="text-xs">Price / month $</Label><Input type="number" value={s.price} onChange={(e) => upsertSignal({ ...s, price: Number(e.target.value) })} /></div>
+            <div><Label className="text-xs">Success rate %</Label><Input type="number" step="0.1" value={s.successRate} onChange={(e) => upsertSignal({ ...s, successRate: Number(e.target.value) })} /></div>
+            <div><Label className="text-xs">Features (comma separated)</Label><Input value={s.features.join(", ")} onChange={(e) => upsertSignal({ ...s, features: e.target.value.split(",").map((f) => f.trim()).filter(Boolean) })} /></div>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant={s.active ? "default" : "outline"} onClick={() => upsertSignal({ ...s, active: !s.active })}>{s.active ? "Live" : "Off"}</Button>
+            <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteSignal(s.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+          </div>
         </div>
       ))}
     </Card>
