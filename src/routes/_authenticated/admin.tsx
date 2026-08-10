@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -41,6 +41,8 @@ function Admin() {
         <TabsList className="flex flex-wrap h-auto">
           <TabsTrigger value="users"><Users className="mr-1.5 h-4 w-4" />Users</TabsTrigger>
           <TabsTrigger value="txs"><Receipt className="mr-1.5 h-4 w-4" />Transactions</TabsTrigger>
+          <TabsTrigger value="funds"><ArrowDownUp className="mr-1.5 h-4 w-4" />Deposits & Withdrawals</TabsTrigger>
+          <TabsTrigger value="plans"><PieChart className="mr-1.5 h-4 w-4" />Investment Plans</TabsTrigger>
           <TabsTrigger value="bots"><Bot className="mr-1.5 h-4 w-4" />Bots</TabsTrigger>
           <TabsTrigger value="signals"><Zap className="mr-1.5 h-4 w-4" />Signals</TabsTrigger>
           <TabsTrigger value="traders"><Copy className="mr-1.5 h-4 w-4" />Copy Traders</TabsTrigger>
@@ -50,6 +52,8 @@ function Admin() {
         </TabsList>
         <TabsContent value="users" className="mt-4"><UsersTab /></TabsContent>
         <TabsContent value="txs" className="mt-4"><TxsTab /></TabsContent>
+        <TabsContent value="funds" className="mt-4"><FundsTab /></TabsContent>
+        <TabsContent value="plans" className="mt-4"><PlansTab /></TabsContent>
         <TabsContent value="bots" className="mt-4"><BotsTab /></TabsContent>
         <TabsContent value="signals" className="mt-4"><SignalsTab /></TabsContent>
         <TabsContent value="traders" className="mt-4"><TradersTab /></TabsContent>
@@ -160,6 +164,135 @@ function TxsTab() {
 }
 
 function BotsTab() {
+  return <BotsTabInner />;
+}
+
+function FundsTab() {
+  const txs = useStore((s) => s.transactions);
+  const users = useStore((s) => s.users);
+  const approveTx = useStore((s) => s.approveTx);
+  const rejectTx = useStore((s) => s.rejectTx);
+  const funds = txs.filter((t) => t.type === "deposit" || t.type === "withdrawal");
+  const pending = funds.filter((t) => t.status === "pending");
+  const settled = funds.filter((t) => t.status !== "pending");
+  const sum = (list: typeof funds, type: string) => list.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0);
+
+  const Row = ({ t }: { t: (typeof funds)[number] }) => {
+    const u = users.find((x) => x.id === t.userId);
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+        <div className="min-w-[200px]">
+          <div className="font-medium capitalize">{t.type} · {fmtUsd(t.amount)}</div>
+          <div className="text-xs text-muted-foreground">{u?.fullName} · {u?.email}</div>
+          <div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString()}</div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline" className={t.status === "approved" ? "text-success" : t.status === "rejected" ? "text-destructive" : "text-warning"}>{t.status}</Badge>
+          {t.status === "pending" && (<>
+            <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => { approveTx(t.id); toast.success(`${t.type} accepted`); }}>Accept</Button>
+            <Button size="sm" variant="outline" className="text-destructive" onClick={() => { rejectTx(t.id); toast.success(`${t.type} declined`); }}>Decline</Button>
+          </>)}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-4">
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Pending Requests</div><div className="mt-1 text-2xl font-bold text-warning">{pending.length}</div></Card>
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Pending Deposits</div><div className="mt-1 text-2xl font-bold">{fmtUsd(sum(pending, "deposit"))}</div></Card>
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Pending Withdrawals</div><div className="mt-1 text-2xl font-bold">{fmtUsd(sum(pending, "withdrawal"))}</div></Card>
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Processed</div><div className="mt-1 text-2xl font-bold">{settled.length}</div></Card>
+      </div>
+      <Card className="glass-card p-4">
+        <div className="mb-3 font-semibold">Awaiting Review</div>
+        {pending.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No deposit or withdrawal requests waiting.</div>}
+        <div className="space-y-2">{pending.map((t) => <Row key={t.id} t={t} />)}</div>
+      </Card>
+      <Card className="glass-card p-4">
+        <div className="mb-3 font-semibold">History</div>
+        {settled.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">Nothing processed yet.</div>}
+        <div className="space-y-2">{settled.map((t) => <Row key={t.id} t={t} />)}</div>
+      </Card>
+    </div>
+  );
+}
+
+function PlansTab() {
+  const plans = useStore((s) => s.investmentPlans);
+  const investments = useStore((s) => s.investments);
+  const users = useStore((s) => s.users);
+  const upsert = useStore((s) => s.upsertInvestmentPlan);
+  const remove = useStore((s) => s.deleteInvestmentPlan);
+  const adjustInvestment = useStore((s) => s.adjustInvestment);
+  const totalInvested = investments.filter((i) => i.active).reduce((s, i) => s + i.amount, 0);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Plans</div><div className="mt-1 text-2xl font-bold">{plans.length}</div></Card>
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Active Investments</div><div className="mt-1 text-2xl font-bold">{investments.filter((i) => i.active).length}</div></Card>
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Capital Under Management</div><div className="mt-1 text-2xl font-bold gradient-text">{fmtUsd(totalInvested)}</div></Card>
+      </div>
+
+      <Card className="glass-card space-y-3 p-4">
+        <div className="flex items-center justify-between">
+          <div className="font-semibold">Investment Plans</div>
+          <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsert({ id: Math.random().toString(36).slice(2, 8), name: "New Plan", minAmount: 100, maxAmount: 10000, roi: 12, durationDays: 30, features: ["Auto-diversification", "Daily profit accrual"], active: true, investors: 0 })}><Plus className="mr-1 h-4 w-4" />Add Plan</Button>
+        </div>
+        {plans.map((p) => (
+          <div key={p.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
+            <div className="grid gap-2 md:grid-cols-4">
+              <div><Label className="text-xs">Name</Label><Input value={p.name} onChange={(e) => upsert({ ...p, name: e.target.value })} /></div>
+              <div><Label className="text-xs">Minimum $</Label><Input type="number" value={p.minAmount} onChange={(e) => upsert({ ...p, minAmount: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Maximum $</Label><Input type="number" value={p.maxAmount} onChange={(e) => upsert({ ...p, maxAmount: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Total ROI %</Label><Input type="number" step="0.1" value={p.roi} onChange={(e) => upsert({ ...p, roi: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Duration (days)</Label><Input type="number" value={p.durationDays} onChange={(e) => upsert({ ...p, durationDays: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Displayed investors</Label><Input type="number" value={p.investors ?? 0} onChange={(e) => upsert({ ...p, investors: Number(e.target.value) })} /></div>
+              <div className="md:col-span-2"><Label className="text-xs">Features (comma separated)</Label><Input value={p.features.join(", ")} onChange={(e) => upsert({ ...p, features: e.target.value.split(",").map((f) => f.trim()).filter(Boolean) })} /></div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant={p.active ? "default" : "outline"} onClick={() => upsert({ ...p, active: !p.active })}>{p.active ? "Live" : "Off"}</Button>
+              <Button size="sm" variant={p.popular ? "default" : "outline"} onClick={() => upsert({ ...p, popular: !p.popular })}>{p.popular ? "Popular" : "Mark popular"}</Button>
+              <Button size="sm" variant="outline" onClick={() => upsert({ ...p, investors: (p.investors ?? 0) + 250 })}>+250 investors</Button>
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => remove(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+            </div>
+          </div>
+        ))}
+      </Card>
+
+      <Card className="glass-card p-4">
+        <div className="mb-3 font-semibold">User Investments</div>
+        {investments.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No user investments yet.</div>}
+        <div className="space-y-2">
+          {investments.map((iv) => {
+            const u = users.find((x) => x.id === iv.userId);
+            const plan = plans.find((x) => x.id === iv.planId);
+            return (
+              <div key={iv.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+                <div className="min-w-[200px]">
+                  <div className="font-medium">{u?.fullName ?? "User"} · {plan?.name ?? "Plan"}</div>
+                  <div className="text-xs text-muted-foreground">{u?.email} · started {new Date(iv.startedAt).toLocaleDateString()}</div>
+                </div>
+                <div>Invested <span className="font-semibold">{fmtUsd(iv.amount)}</span></div>
+                <div>Profit <span className="font-semibold text-success">{fmtUsd(iv.earnings)}</span></div>
+                <Badge variant="outline" className={iv.active ? "text-success" : ""}>{iv.active ? "active" : "closed"}</Badge>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => { adjustInvestment(iv.id, 500); toast.success("Investment increased by $500"); }}>+$500</Button>
+                  <Button size="sm" variant="outline" onClick={() => { adjustInvestment(iv.id, 5000); toast.success("Investment increased by $5,000"); }}>+$5,000</Button>
+                  <Button size="sm" variant="outline" onClick={() => { adjustInvestment(iv.id, -500); toast.success("Investment reduced by $500"); }}>-$500</Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function BotsTabInner() {
   const bots = useStore((s) => s.bots);
   const upsertBot = useStore((s) => s.upsertBot);
   const deleteBot = useStore((s) => s.deleteBot);
@@ -196,12 +329,17 @@ function SignalsTab() {
     <Card className="glass-card p-4 space-y-3">
       <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertSignal({ id: Math.random().toString(36).slice(2, 8), name: "New Signal", price: 500, successRate: 60, features: ["Real-time notifications"], active: true })}><Plus className="mr-1 h-4 w-4" />Add Signal</Button>
       {signals.map((s) => (
-        <div key={s.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-5">
-          <Input value={s.name} onChange={(e) => upsertSignal({ ...s, name: e.target.value })} />
-          <Input type="number" value={s.price} onChange={(e) => upsertSignal({ ...s, price: Number(e.target.value) })} placeholder="Price" />
-          <Input type="number" value={s.successRate} onChange={(e) => upsertSignal({ ...s, successRate: Number(e.target.value) })} placeholder="Success %" />
-          <Button size="sm" variant={s.active ? "default" : "outline"} onClick={() => upsertSignal({ ...s, active: !s.active })}>{s.active ? "Live" : "Off"}</Button>
-          <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteSignal(s.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+        <div key={s.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
+          <div className="grid gap-2 md:grid-cols-4">
+            <div><Label className="text-xs">Name</Label><Input value={s.name} onChange={(e) => upsertSignal({ ...s, name: e.target.value })} /></div>
+            <div><Label className="text-xs">Price / month $</Label><Input type="number" value={s.price} onChange={(e) => upsertSignal({ ...s, price: Number(e.target.value) })} /></div>
+            <div><Label className="text-xs">Success rate %</Label><Input type="number" step="0.1" value={s.successRate} onChange={(e) => upsertSignal({ ...s, successRate: Number(e.target.value) })} /></div>
+            <div><Label className="text-xs">Features (comma separated)</Label><Input value={s.features.join(", ")} onChange={(e) => upsertSignal({ ...s, features: e.target.value.split(",").map((f) => f.trim()).filter(Boolean) })} /></div>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant={s.active ? "default" : "outline"} onClick={() => upsertSignal({ ...s, active: !s.active })}>{s.active ? "Live" : "Off"}</Button>
+            <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteSignal(s.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+          </div>
         </div>
       ))}
     </Card>

@@ -155,6 +155,29 @@ export type Review = {
   createdAt: string;
 };
 
+export type InvestmentPlan = {
+  id: string;
+  name: string;
+  minAmount: number;
+  maxAmount: number;
+  roi: number; // total % over the term
+  durationDays: number;
+  features: string[];
+  popular?: boolean;
+  active: boolean;
+  investors?: number;
+};
+
+export type Investment = {
+  id: string;
+  userId: string;
+  planId: string;
+  amount: number;
+  earnings: number;
+  active: boolean;
+  startedAt: string;
+};
+
 type AppState = {
   users: User[];
   currentUserId: string | null;
@@ -171,6 +194,8 @@ type AppState = {
   miningPlans: MiningPlan[];
   miningContracts: MiningContract[];
   reviews: Review[];
+  investmentPlans: InvestmentPlan[];
+  investments: Investment[];
 
   register: (data: { fullName: string; email: string; phone?: string; password: string; twoFA?: boolean; referral?: string }) => { ok: boolean; error?: string };
   login: (email: string, password: string) => { ok: boolean; error?: string };
@@ -211,6 +236,12 @@ type AppState = {
   stopMining: (contractId: string) => void;
   upsertMiningPlan: (p: MiningPlan) => void;
   deleteMiningPlan: (id: string) => void;
+
+  upsertInvestmentPlan: (p: InvestmentPlan) => void;
+  deleteInvestmentPlan: (id: string) => void;
+  invest: (planId: string, amount: number) => { ok: boolean; error?: string };
+  stopInvestment: (id: string) => void;
+  adjustInvestment: (id: string, delta: number) => void;
 
   addReview: (data: { name: string; rating: number; title: string; body: string }) => { ok: boolean; error?: string };
   deleteReview: (id: string) => void;
@@ -257,6 +288,12 @@ const seedTraders: Trader[] = [
 ];
 
 const adminId = "admin-seed";
+
+const seedInvestmentPlans: InvestmentPlan[] = [
+  { id: "ip1", name: "Starter Portfolio", minAmount: 100, maxAmount: 999, roi: 8, durationDays: 30, features: ["Auto-diversified basket", "Daily profit accrual", "Basic market signals", "Email support"], active: true, investors: 8420 },
+  { id: "ip2", name: "Pro Portfolio", minAmount: 1000, maxAmount: 9999, roi: 18, durationDays: 45, features: ["Everything in Starter", "Premium signal access", "AI bot allocation", "Priority support"], popular: true, active: true, investors: 5133 },
+  { id: "ip3", name: "Elite Portfolio", minAmount: 10000, maxAmount: 250000, roi: 32, durationDays: 60, features: ["Everything in Pro", "Dedicated portfolio advisor", "Custom risk mandates", "Early access to new products"], active: true, investors: 1287 },
+];
 
 const seedMiningPlans: MiningPlan[] = [
   { id: "m1", name: "Starter Rig", coin: "DOGE", hashrate: "50 MH/s", pricePerUnit: 50, dailyRoi: 1.2, durationDays: 30, active: true, kind: "crypto", equipment: "Antminer L3+", users: 14280 },
@@ -381,6 +418,8 @@ export const useStore = create<AppState>()(
       copyPositions: [],
       miningPlans: seedMiningPlans,
       miningContracts: [],
+      investmentPlans: seedInvestmentPlans,
+      investments: [],
       reviews: [
         { id: uid(), userId: demoId, name: "Sheila Kelly", rating: 5, title: "Reliable and fast", body: "Withdrawals are instant and the AI bots have been consistently profitable for me.", sentiment: "positive", generated: false, published: true, createdAt: now() },
         ...seedReviewData.map(([name, rating, title, body, sentiment, createdAt]) => ({
@@ -612,6 +651,37 @@ export const useStore = create<AppState>()(
       },
       deleteMiningPlan: (id) => set({ miningPlans: get().miningPlans.filter((x) => x.id !== id) }),
 
+      upsertInvestmentPlan: (p) => {
+        const s = get();
+        set({ investmentPlans: s.investmentPlans.some((x) => x.id === p.id) ? s.investmentPlans.map((x) => x.id === p.id ? p : x) : [...s.investmentPlans, p] });
+      },
+      deleteInvestmentPlan: (id) => set({ investmentPlans: get().investmentPlans.filter((x) => x.id !== id) }),
+      invest: (planId, amount) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const plan = s.investmentPlans.find((p) => p.id === planId); if (!plan) return { ok: false, error: "Plan not found" };
+        if (amount < plan.minAmount) return { ok: false, error: `Minimum investment is $${plan.minAmount.toLocaleString()}` };
+        if (amount > plan.maxAmount) return { ok: false, error: `Maximum investment is $${plan.maxAmount.toLocaleString()}` };
+        const w = s.wallets[uid2]; if (!w || w.balance < amount) return { ok: false, error: "Insufficient balance" };
+        set({
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - amount } },
+          investments: [{ id: uid(), userId: uid2, planId, amount, earnings: 0, active: true, startedAt: now() }, ...s.investments],
+        });
+        return { ok: true };
+      },
+      stopInvestment: (id) => {
+        const s = get();
+        const inv = s.investments.find((x) => x.id === id); if (!inv || !inv.active) return;
+        const w = s.wallets[inv.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        set({
+          wallets: { ...s.wallets, [inv.userId]: { ...w, balance: w.balance + inv.amount + inv.earnings, totalProfit: w.totalProfit + inv.earnings } },
+          investments: s.investments.map((x) => x.id === id ? { ...x, active: false } : x),
+        });
+      },
+      adjustInvestment: (id, delta) => set({
+        investments: get().investments.map((x) => x.id === id ? { ...x, amount: Math.max(0, x.amount + delta) } : x),
+      }),
+
       addReview: ({ name, rating, title, body }) => {
         const s = get();
         if (!name.trim() || !body.trim()) return { ok: false, error: "Name and review are required" };
@@ -671,6 +741,12 @@ export const useStore = create<AppState>()(
           const plan = s.miningPlans.find((p) => p.id === c.planId); if (!plan) return c;
           return { ...c, mined: c.mined + (c.invested * (plan.dailyRoi / 100)) / 240 };
         });
+        const newInvestments = s.investments.map((iv) => {
+          if (!iv.active) return iv;
+          const plan = s.investmentPlans.find((p) => p.id === iv.planId); if (!plan) return iv;
+          const daily = (iv.amount * (plan.roi / 100)) / Math.max(1, plan.durationDays);
+          return { ...iv, earnings: iv.earnings + daily / 240 };
+        });
         // settle expired open trades
         const wallets = { ...s.wallets };
         const nowMs = Date.now();
@@ -683,12 +759,12 @@ export const useStore = create<AppState>()(
           wallets[t.userId] = { ...w, balance: w.balance + t.amount + pnl, totalProfit: w.totalProfit + Math.max(0, pnl) };
           return { ...t, pnl, status: (win ? "win" : "loss") as Trade["status"] };
         });
-        set({ botActivations: newActivations, copyPositions: newCopy, miningContracts: newMining, trades: newTrades, wallets });
+        set({ botActivations: newActivations, copyPositions: newCopy, miningContracts: newMining, investments: newInvestments, trades: newTrades, wallets });
       },
     }),
     {
       name: "vietai-store",
-      version: 2,
+      version: 3,
       migrate: (persisted: any, version: number) => {
         if (!persisted) return persisted;
         if (version < 2) {
@@ -713,6 +789,10 @@ export const useStore = create<AppState>()(
             ...b, users: b.users ?? seedBots.find((x) => x.id === b.id)?.users ?? 3200,
           }));
           persisted.reviews = merged;
+        }
+        if (version < 3) {
+          if (!Array.isArray(persisted.investmentPlans) || persisted.investmentPlans.length === 0) persisted.investmentPlans = seedInvestmentPlans;
+          if (!Array.isArray(persisted.investments)) persisted.investments = [];
         }
         return persisted;
       },

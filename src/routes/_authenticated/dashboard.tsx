@@ -115,7 +115,8 @@ function Dashboard() {
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button asChild className="gradient-primary text-primary-foreground"><Link to="/live-markets">Open Live Markets</Link></Button>
-            <Button asChild variant="outline"><Link to="/mining">Crypto Mining</Link></Button>
+            <Button asChild variant="outline"><Link to="/mining">Mining</Link></Button>
+            <Button asChild variant="outline"><Link to="/gold-mining">Gold Mining</Link></Button>
           </div>
           <div className="mt-6 grid grid-cols-4 gap-2">
             {["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT"].map((s) => (
