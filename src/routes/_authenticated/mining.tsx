@@ -13,9 +13,9 @@ import miningFarm from "@/assets/mining-farm.jpg";
 
 export const Route = createFileRoute("/_authenticated/mining")({
   head: () => ({ meta: [
-    { title: "Crypto Mining — VIET AI" },
+    { title: "Mining — VIET AI" },
     { name: "description", content: "Rent hashrate from the VIET AI mining farm and earn daily mining rewards on BTC, ETH, LTC and DOGE." },
-    { property: "og:title", content: "Crypto Mining — VIET AI" },
+    { property: "og:title", content: "Mining — VIET AI" },
     { property: "og:description", content: "Rent hashrate and earn daily mining rewards." },
   ]}),
   component: MiningPage,
@@ -34,7 +34,8 @@ function MiningPage() {
   const totalInvested = active.reduce((s, c) => s + c.invested, 0);
 
   const cryptoPlans = plans.filter((p) => p.active && p.kind !== "gold");
-  const goldPlans = plans.filter((p) => p.active && p.kind === "gold");
+  const cryptoPlanIds = new Set(plans.filter((p) => p.kind !== "gold").map((p) => p.id));
+  const myContracts = contracts.filter((c) => cryptoPlanIds.has(c.planId));
 
   return (
     <div className="space-y-6">
@@ -42,8 +43,8 @@ function MiningPage() {
         <img src={miningFarm} alt="VIET AI crypto mining farm with rows of GPU rigs" width={1600} height={912} loading="lazy" className="h-48 w-full object-cover opacity-50 md:h-64" />
         <div className="absolute inset-0 flex flex-col justify-center bg-gradient-to-r from-background via-background/80 to-transparent p-6 md:p-10">
           <Badge variant="outline" className="w-fit border-primary/40 bg-primary/10 text-primary">● Farm online</Badge>
-          <h1 className="mt-3 font-[Space_Grotesk] text-2xl font-bold md:text-4xl">Cloud Crypto Mining</h1>
-          <p className="mt-2 max-w-md text-sm text-muted-foreground md:text-base">Rent hashrate from our green-powered data centers and earn mining rewards credited every few seconds.</p>
+          <h1 className="mt-3 font-[Space_Grotesk] text-2xl font-bold tracking-tight md:text-4xl">Cloud Mining</h1>
+          <p className="mt-2 max-w-md text-sm text-muted-foreground md:text-base">Rent verified hashrate from our green-powered data centres. Rewards are calculated per block and credited to your balance continuously — no hardware, no maintenance, no downtime.</p>
         </div>
       </Card>
 
@@ -55,29 +56,19 @@ function MiningPage() {
       </div>
 
       <div>
-        <h2 className="mb-1 font-[Space_Grotesk] text-xl font-bold tracking-tight">Crypto Mining Plans</h2>
-        <p className="mb-3 text-sm text-muted-foreground">Rent verified hashrate on our institutional rigs and earn compounding daily rewards.</p>
+        <h2 className="mb-1 font-[Space_Grotesk] text-xl font-bold tracking-tight">Mining Plans</h2>
+        <p className="mb-3 text-sm text-muted-foreground">Institutional-grade rigs with audited uptime. Choose a plan, pick your unit count, and start earning the same day. Looking for bullion instead? Visit the Gold Mining page.</p>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {cryptoPlans.map((p) => <PlanCard key={p.id} plan={p} onBuy={startMining} />)}
         </div>
       </div>
 
       <div>
-        <h2 className="mb-1 flex items-center gap-2 font-[Space_Grotesk] text-xl font-bold tracking-tight">
-          <Gem className="h-5 w-5 text-warning" /> Gold Mining
-        </h2>
-        <p className="mb-3 text-sm text-muted-foreground">Own a share of licensed gold extraction sites and earn a fixed daily yield on refined bullion output.</p>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {goldPlans.map((p) => <PlanCard key={p.id} plan={p} onBuy={startMining} gold />)}
-        </div>
-      </div>
-
-      <div>
         <h2 className="mb-3 font-[Space_Grotesk] text-xl font-bold">My Mining Rigs</h2>
         <Card className="glass-card p-5">
-          {contracts.length === 0 && <div className="py-8 text-center text-sm text-muted-foreground">No mining contracts yet. Pick a plan above to start.</div>}
+          {myContracts.length === 0 && <div className="py-8 text-center text-sm text-muted-foreground">No mining contracts yet. Pick a plan above to start.</div>}
           <div className="space-y-3">
-            {contracts.map((c) => {
+            {myContracts.map((c) => {
               const plan = plans.find((p) => p.id === c.planId);
               const days = (Date.now() - new Date(c.startedAt).getTime()) / 86400000;
               const pct = Math.min(100, (days / (plan?.durationDays ?? 30)) * 100);
