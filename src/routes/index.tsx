@@ -227,10 +227,10 @@ function Landing() {
           <img src={miningImg} alt="Crypto mining farm with rows of GPU rigs lit in blue" width={1200} height={900} loading="lazy" className="h-full min-h-[280px] w-full object-cover" />
           <div className="p-8 md:p-10">
             <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">New</Badge>
-            <h2 className="mt-3 font-[Space_Grotesk] text-3xl font-bold">Cloud Crypto Mining</h2>
-            <p className="mt-3 text-muted-foreground">Rent hashrate from our green data centres and mine BTC, ETH and LTC without buying hardware. Daily rewards paid straight into your wallet.</p>
+            <h2 className="mt-3 font-[Space_Grotesk] text-3xl font-bold tracking-tight">Cloud Mining & Gold</h2>
+            <p className="mt-3 text-muted-foreground">Rent hashrate from our green data centres to mine BTC, ETH and LTC, or take a stake in licensed gold extraction sites. Either way the rewards land in your wallet every single day — no hardware, no maintenance.</p>
             <ul className="mt-5 space-y-2 text-sm">
-              {["No hardware, no maintenance", "Daily payouts credited automatically", "Contracts from $100 with live hashrate stats"].map((x) => (
+              {["Crypto hashrate and physical gold in one place", "Daily payouts credited automatically", "Contracts from $50 with live output stats"].map((x) => (
                 <li key={x} className="flex items-center gap-2"><Check className="h-4 w-4 text-success" />{x}</li>
               ))}
             </ul>
@@ -349,7 +349,8 @@ function Landing() {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><Link to="/live-markets" className="hover:text-foreground">Live Markets</Link></li>
               <li><Link to="/ai-bots" className="hover:text-foreground">AI Bots</Link></li>
-              <li><Link to="/mining" className="hover:text-foreground">Crypto Mining</Link></li>
+            <li><Link to="/mining" className="hover:text-foreground">Mining</Link></li>
+            <li><Link to="/gold-mining" className="hover:text-foreground">Gold Mining</Link></li>
               <li><Link to="/copy-trading" className="hover:text-foreground">Copy Trading</Link></li>
               <li><Link to="/signals" className="hover:text-foreground">Premium Signals</Link></li>
             </ul>
