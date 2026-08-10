@@ -112,7 +112,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <body>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem('vietai-theme')==='light'){document.documentElement.classList.add('light')}}catch(e){}`,
+            __html: `try{if(localStorage.getItem('vietai-theme')!=='dark'){document.documentElement.classList.add('light')}}catch(e){}`,
           }}
         />
         {children}

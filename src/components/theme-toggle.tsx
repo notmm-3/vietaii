@@ -7,7 +7,7 @@ const KEY = "vietai-theme";
 export function applyStoredTheme() {
   try {
     const t = localStorage.getItem(KEY);
-    document.documentElement.classList.toggle("light", t === "light");
+    document.documentElement.classList.toggle("light", t !== "dark");
   } catch { /* ignore */ }
 }
 
@@ -19,7 +19,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     setMounted(true);
     let stored: string | null = null;
     try { stored = localStorage.getItem(KEY); } catch { /* ignore */ }
-    const isLight = stored === "light";
+    const isLight = stored !== "dark";
     setLight(isLight);
     document.documentElement.classList.toggle("light", isLight);
   }, []);
