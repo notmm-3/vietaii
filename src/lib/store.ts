@@ -910,7 +910,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: "vietai-store",
-      version: 3,
+      version: 4,
       migrate: (persisted: any, version: number) => {
         if (!persisted) return persisted;
         if (version < 2) {
