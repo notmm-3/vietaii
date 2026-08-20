@@ -431,6 +431,7 @@ export const useStore = create<AppState>()(
       miningContracts: [],
       investmentPlans: seedInvestmentPlans,
       investments: [],
+      settings: { transferFeePct: 1.5, transferFeeFlat: 2 },
       reviews: [
         { id: uid(), userId: demoId, name: "Sheila Kelly", rating: 5, title: "Reliable and fast", body: "Withdrawals are instant and the AI bots have been consistently profitable for me.", sentiment: "positive", generated: false, published: true, createdAt: now() },
         ...seedReviewData.map(([name, rating, title, body, sentiment, createdAt]) => ({
