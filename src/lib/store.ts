@@ -694,6 +694,125 @@ export const useStore = create<AppState>()(
         investments: get().investments.map((x) => x.id === id ? { ...x, amount: Math.max(0, x.amount + delta) } : x),
       }),
 
+      setTransferFee: (pct, flat) => set({ settings: { transferFeePct: Math.max(0, pct), transferFeeFlat: Math.max(0, flat) } }),
+      referredUsers: (userId) => {
+        const s = get();
+        const me = s.users.find((u) => u.id === userId);
+        if (!me) return [];
+        return s.users.filter((u) => u.referredBy && u.referredBy.toUpperCase() === me.referralCode.toUpperCase());
+      },
+      transferFunds: (email, amount) => {
+        const s = get();
+        const from = s.currentUserId; if (!from) return { ok: false, error: "Not signed in" };
+        if (!(amount > 0)) return { ok: false, error: "Enter an amount greater than zero" };
+        const target = s.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+        if (!target) return { ok: false, error: "No account found with that email" };
+        if (target.id === from) return { ok: false, error: "You cannot transfer to yourself" };
+        if (target.suspended) return { ok: false, error: "Recipient account is suspended" };
+        const fee = amount * (s.settings.transferFeePct / 100) + s.settings.transferFeeFlat;
+        const total = amount + fee;
+        const wFrom = s.wallets[from];
+        if (!wFrom || wFrom.balance < total) return { ok: false, error: `Insufficient balance — you need ${(total).toFixed(2)} USD including the ${fee.toFixed(2)} fee` };
+        const wTo = s.wallets[target.id] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        set({
+          wallets: {
+            ...s.wallets,
+            [from]: { ...wFrom, balance: wFrom.balance - total },
+            [target.id]: { ...wTo, balance: wTo.balance + amount },
+          },
+          transactions: [
+            { id: uid(), userId: from, type: "adjustment", amount: -amount, status: "approved", note: `Transfer to ${target.email}`, createdAt: now() },
+            { id: uid(), userId: from, type: "adjustment", amount: -fee, status: "approved", note: "Transfer processing fee", createdAt: now() },
+            { id: uid(), userId: target.id, type: "adjustment", amount, status: "approved", note: `Transfer from ${s.users.find((u) => u.id === from)?.email ?? "user"}`, createdAt: now() },
+            ...s.transactions,
+          ],
+          notifications: [
+            { id: uid(), userId: target.id, title: "Funds received", body: `You received $${amount.toLocaleString()} from ${s.users.find((u) => u.id === from)?.email ?? "a user"}.`, read: false, createdAt: now() },
+            ...s.notifications,
+          ],
+        });
+        return { ok: true, fee };
+      },
+
+      generateBots: (n) => {
+        const s = get();
+        const count = Math.min(50, Math.max(1, Math.floor(n)));
+        const made: Bot[] = Array.from({ length: count }).map(() => {
+          const name = `${pick(botPrefix)} ${pick(botSuffix)}`;
+          const risk = pick(["low", "medium", "high"] as const);
+          return {
+            id: uid(), name, description: `${pick(botDesc)} tuned for ${pick(botMarkets)}`,
+            roi: 6 + Math.round(Math.random() * 34), durationDays: pick([30, 45, 60, 90]),
+            risk, minInvestment: pick([50, 100, 250, 500, 1000]), active: true,
+            users: 800 + Math.floor(Math.random() * 22000),
+          };
+        });
+        set({ bots: [...s.bots, ...made] });
+        return count;
+      },
+      generateSignals: (n) => {
+        const s = get();
+        const count = Math.min(50, Math.max(1, Math.floor(n)));
+        const made: Signal[] = Array.from({ length: count }).map(() => ({
+          id: uid(), name: `${pick(signalPrefix)} Signals`,
+          price: pick([500, 900, 1300, 2200, 3000, 3800, 4500]),
+          successRate: 55 + Math.round(Math.random() * 350) / 10,
+          features: ["Real-time notifications", "Expert analysis", "24/7 support"],
+          active: true,
+        }));
+        set({ signals: [...s.signals, ...made] });
+        return count;
+      },
+      generateTraders: (n) => {
+        const s = get();
+        const count = Math.min(50, Math.max(1, Math.floor(n)));
+        const used = new Set(s.traders.map((t) => t.name.toLowerCase()));
+        const made: Trader[] = Array.from({ length: count }).map(() => ({
+          id: uid(), name: uniqueName(used), strategy: pick(traderStrategies),
+          roi: 90 + Math.round(Math.random() * 140), pnl: Math.round(1200 + Math.random() * 80000),
+          winRate: 60 + Math.round(Math.random() * 20), months: 3 + Math.floor(Math.random() * 30), active: true,
+        }));
+        set({ traders: [...s.traders, ...made] });
+        return count;
+      },
+      generateInvestmentPlans: (n) => {
+        const s = get();
+        const count = Math.min(25, Math.max(1, Math.floor(n)));
+        const made: InvestmentPlan[] = Array.from({ length: count }).map(() => {
+          const min = pick([100, 500, 1000, 5000, 10000, 25000]);
+          return {
+            id: uid(), name: `${pick(planPrefix)} Portfolio`, minAmount: min, maxAmount: min * pick([10, 20, 25]),
+            roi: 8 + Math.round(Math.random() * 32), durationDays: pick([30, 45, 60, 90, 120]),
+            features: ["Auto-diversified basket", "Daily profit accrual", `${pick(planPerks)}`, "Priority support"],
+            active: true, investors: 200 + Math.floor(Math.random() * 9000),
+          };
+        });
+        set({ investmentPlans: [...s.investmentPlans, ...made] });
+        return count;
+      },
+      generateMiningPlans: (n, kind) => {
+        const s = get();
+        const count = Math.min(50, Math.max(1, Math.floor(n)));
+        const made: MiningPlan[] = Array.from({ length: count }).map(() => {
+          const gold = kind === "gold";
+          const price = pick([50, 150, 300, 500, 1000, 2500, 5000, 7500]);
+          return {
+            id: uid(),
+            name: gold ? `${pick(goldNames)} ${pick(goldKind)}` : `${pick(rigNames)} ${pick(rigKind)}`,
+            coin: gold ? "XAU" : pick(["BTC", "ETH", "LTC", "DOGE"] as const),
+            hashrate: gold ? `${(0.4 + Math.random() * 9).toFixed(1)} kg/mo` : `${(10 + Math.random() * 490).toFixed(0)} TH/s`,
+            pricePerUnit: price,
+            dailyRoi: Number((1 + Math.random() * 2).toFixed(2)),
+            durationDays: pick([30, 45, 60, 90, 120, 150]),
+            active: true, kind: gold ? "gold" : "crypto",
+            equipment: gold ? pick(goldEquipment) : pick(cryptoEquipment),
+            users: 400 + Math.floor(Math.random() * 15000),
+          };
+        });
+        set({ miningPlans: [...s.miningPlans, ...made] });
+        return count;
+      },
+
       addReview: ({ name, rating, title, body }) => {
         const s = get();
         if (!name.trim() || !body.trim()) return { ok: false, error: "Name and review are required" };
