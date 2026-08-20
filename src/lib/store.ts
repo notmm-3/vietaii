@@ -940,6 +940,9 @@ export const useStore = create<AppState>()(
           if (!Array.isArray(persisted.investmentPlans) || persisted.investmentPlans.length === 0) persisted.investmentPlans = seedInvestmentPlans;
           if (!Array.isArray(persisted.investments)) persisted.investments = [];
         }
+        if (version < 4) {
+          if (!persisted.settings) persisted.settings = { transferFeePct: 1.5, transferFeeFlat: 2 };
+        }
         return persisted;
       },
     }
