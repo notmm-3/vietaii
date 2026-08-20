@@ -196,6 +196,7 @@ type AppState = {
   reviews: Review[];
   investmentPlans: InvestmentPlan[];
   investments: Investment[];
+  settings: { transferFeePct: number; transferFeeFlat: number };
 
   register: (data: { fullName: string; email: string; phone?: string; password: string; twoFA?: boolean; referral?: string }) => { ok: boolean; error?: string };
   login: (email: string, password: string) => { ok: boolean; error?: string };
