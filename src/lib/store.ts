@@ -243,6 +243,16 @@ type AppState = {
   stopInvestment: (id: string) => void;
   adjustInvestment: (id: string, delta: number) => void;
 
+  setTransferFee: (pct: number, flat: number) => void;
+  transferFunds: (email: string, amount: number) => { ok: boolean; error?: string; fee?: number };
+  referredUsers: (userId: string) => User[];
+
+  generateBots: (n: number) => number;
+  generateSignals: (n: number) => number;
+  generateTraders: (n: number) => number;
+  generateInvestmentPlans: (n: number) => number;
+  generateMiningPlans: (n: number, kind: "crypto" | "gold") => number;
+
   addReview: (data: { name: string; rating: number; title: string; body: string }) => { ok: boolean; error?: string };
   deleteReview: (id: string) => void;
   toggleReviewPublished: (id: string) => void;
