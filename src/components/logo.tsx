@@ -1,16 +1,17 @@
-import { TrendingUp } from "lucide-react";
+import logoAsset from "@/assets/vietoption-logo.png.asset.json";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl gradient-primary shadow-[var(--shadow-glow)]">
-        <TrendingUp className="h-5 w-5 text-primary-foreground" />
-      </div>
+      <img
+        src={logoAsset.url}
+        alt="VietOption logo"
+        className={compact ? "h-9 w-9 object-contain" : "h-9 w-auto object-contain"}
+        width={140}
+        height={36}
+      />
       {!compact && (
-        <div className="leading-tight">
-          <div className="text-base font-bold tracking-tight">VIET AI</div>
-          <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Professional Trading</div>
-        </div>
+        <span className="sr-only">VietOption — Professional Trading</span>
       )}
     </div>
   );

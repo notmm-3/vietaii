@@ -196,6 +196,7 @@ type AppState = {
   reviews: Review[];
   investmentPlans: InvestmentPlan[];
   investments: Investment[];
+  settings: { transferFeePct: number; transferFeeFlat: number };
 
   register: (data: { fullName: string; email: string; phone?: string; password: string; twoFA?: boolean; referral?: string }) => { ok: boolean; error?: string };
   login: (email: string, password: string) => { ok: boolean; error?: string };
@@ -243,6 +244,16 @@ type AppState = {
   stopInvestment: (id: string) => void;
   adjustInvestment: (id: string, delta: number) => void;
 
+  setTransferFee: (pct: number, flat: number) => void;
+  transferFunds: (email: string, amount: number) => { ok: boolean; error?: string; fee?: number };
+  referredUsers: (userId: string) => User[];
+
+  generateBots: (n: number) => number;
+  generateSignals: (n: number) => number;
+  generateTraders: (n: number) => number;
+  generateInvestmentPlans: (n: number) => number;
+  generateMiningPlans: (n: number, kind: "crypto" | "gold") => number;
+
   addReview: (data: { name: string; rating: number; title: string; body: string }) => { ok: boolean; error?: string };
   deleteReview: (id: string) => void;
   toggleReviewPublished: (id: string) => void;
@@ -252,6 +263,21 @@ type AppState = {
 };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
+const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
+const botPrefix = ["Quantum", "Neural", "Hyper", "Atlas", "Vertex", "Orion", "Nova", "Cipher", "Titan", "Delta", "Helix", "Zenith"] as const;
+const botSuffix = ["Alpha", "Scalper", "Grid", "Momentum", "Arbitrage", "Trend", "Sniper", "Yield", "Edge", "Pulse"] as const;
+const botDesc = ["Adaptive machine-learning engine", "Latency-optimised execution model", "Volatility-aware allocation strategy", "Statistical arbitrage engine", "Trend-following neural model"] as const;
+const botMarkets = ["BTC and ETH majors", "large-cap altcoins", "index and commodity CFDs", "FX and crypto pairs", "24/7 spot markets"] as const;
+const signalPrefix = ["Momentum", "Breakout", "Reversal", "Swing", "Scalp", "Trend", "Volume Surge", "RSI Divergence", "Golden Cross", "Liquidity Sweep", "Fibonacci", "Order Block"] as const;
+const traderStrategies = ["PRO", "Day Trader", "Swing Expert", "Crypto Specialist", "Forex Expert", "Commodities", "HFT Expert", "Index Macro", "Energy Sector"] as const;
+const planPrefix = ["Starter", "Growth", "Pro", "Premier", "Elite", "Sovereign", "Momentum", "Balanced", "Dynamic", "Institutional"] as const;
+const planPerks = ["Premium signal access", "AI bot allocation", "Quarterly rebalancing", "Dedicated advisor", "Custom risk mandate"] as const;
+const rigNames = ["Starter", "Silver", "Bitcoin", "Ether", "Nitro", "Polar", "Titan", "Hydra", "Institutional"] as const;
+const rigKind = ["Rig", "Cluster", "Hash Farm", "ASIC Pod", "Node"] as const;
+const goldNames = ["Alluvial", "Reef", "Bullion", "Summit", "Sovereign", "Highland", "Delta"] as const;
+const goldKind = ["Vault", "Extractor", "Syndicate", "Refinery", "Claim"] as const;
+const cryptoEquipment = ["Antminer S19 XP", "Whatsminer M60S", "Goldshell LT6", "Antminer L3+", "RTX 4090 Cluster", "Avalon A1466"] as const;
+const goldEquipment = ["Alluvial Sluice Line", "Hard-Rock Ball Mill", "Rotary Kiln Refinery", "Gravity Concentrator", "Excavator Fleet"] as const;
 const now = () => new Date().toISOString();
 const refCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -420,6 +446,7 @@ export const useStore = create<AppState>()(
       miningContracts: [],
       investmentPlans: seedInvestmentPlans,
       investments: [],
+      settings: { transferFeePct: 1.5, transferFeeFlat: 2 },
       reviews: [
         { id: uid(), userId: demoId, name: "Sheila Kelly", rating: 5, title: "Reliable and fast", body: "Withdrawals are instant and the AI bots have been consistently profitable for me.", sentiment: "positive", generated: false, published: true, createdAt: now() },
         ...seedReviewData.map(([name, rating, title, body, sentiment, createdAt]) => ({
@@ -682,6 +709,125 @@ export const useStore = create<AppState>()(
         investments: get().investments.map((x) => x.id === id ? { ...x, amount: Math.max(0, x.amount + delta) } : x),
       }),
 
+      setTransferFee: (pct, flat) => set({ settings: { transferFeePct: Math.max(0, pct), transferFeeFlat: Math.max(0, flat) } }),
+      referredUsers: (userId) => {
+        const s = get();
+        const me = s.users.find((u) => u.id === userId);
+        if (!me) return [];
+        return s.users.filter((u) => u.referredBy && u.referredBy.toUpperCase() === me.referralCode.toUpperCase());
+      },
+      transferFunds: (email, amount) => {
+        const s = get();
+        const from = s.currentUserId; if (!from) return { ok: false, error: "Not signed in" };
+        if (!(amount > 0)) return { ok: false, error: "Enter an amount greater than zero" };
+        const target = s.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+        if (!target) return { ok: false, error: "No account found with that email" };
+        if (target.id === from) return { ok: false, error: "You cannot transfer to yourself" };
+        if (target.suspended) return { ok: false, error: "Recipient account is suspended" };
+        const fee = amount * (s.settings.transferFeePct / 100) + s.settings.transferFeeFlat;
+        const total = amount + fee;
+        const wFrom = s.wallets[from];
+        if (!wFrom || wFrom.balance < total) return { ok: false, error: `Insufficient balance — you need ${(total).toFixed(2)} USD including the ${fee.toFixed(2)} fee` };
+        const wTo = s.wallets[target.id] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        set({
+          wallets: {
+            ...s.wallets,
+            [from]: { ...wFrom, balance: wFrom.balance - total },
+            [target.id]: { ...wTo, balance: wTo.balance + amount },
+          },
+          transactions: [
+            { id: uid(), userId: from, type: "adjustment", amount: -amount, status: "approved", note: `Transfer to ${target.email}`, createdAt: now() },
+            { id: uid(), userId: from, type: "adjustment", amount: -fee, status: "approved", note: "Transfer processing fee", createdAt: now() },
+            { id: uid(), userId: target.id, type: "adjustment", amount, status: "approved", note: `Transfer from ${s.users.find((u) => u.id === from)?.email ?? "user"}`, createdAt: now() },
+            ...s.transactions,
+          ],
+          notifications: [
+            { id: uid(), userId: target.id, title: "Funds received", body: `You received $${amount.toLocaleString()} from ${s.users.find((u) => u.id === from)?.email ?? "a user"}.`, read: false, createdAt: now() },
+            ...s.notifications,
+          ],
+        });
+        return { ok: true, fee };
+      },
+
+      generateBots: (n) => {
+        const s = get();
+        const count = Math.min(50, Math.max(1, Math.floor(n)));
+        const made: Bot[] = Array.from({ length: count }).map(() => {
+          const name = `${pick(botPrefix)} ${pick(botSuffix)}`;
+          const risk = pick(["low", "medium", "high"] as const);
+          return {
+            id: uid(), name, description: `${pick(botDesc)} tuned for ${pick(botMarkets)}`,
+            roi: 6 + Math.round(Math.random() * 34), durationDays: pick([30, 45, 60, 90]),
+            risk, minInvestment: pick([50, 100, 250, 500, 1000]), active: true,
+            users: 800 + Math.floor(Math.random() * 22000),
+          };
+        });
+        set({ bots: [...s.bots, ...made] });
+        return count;
+      },
+      generateSignals: (n) => {
+        const s = get();
+        const count = Math.min(50, Math.max(1, Math.floor(n)));
+        const made: Signal[] = Array.from({ length: count }).map(() => ({
+          id: uid(), name: `${pick(signalPrefix)} Signals`,
+          price: pick([500, 900, 1300, 2200, 3000, 3800, 4500]),
+          successRate: 55 + Math.round(Math.random() * 350) / 10,
+          features: ["Real-time notifications", "Expert analysis", "24/7 support"],
+          active: true,
+        }));
+        set({ signals: [...s.signals, ...made] });
+        return count;
+      },
+      generateTraders: (n) => {
+        const s = get();
+        const count = Math.min(50, Math.max(1, Math.floor(n)));
+        const used = new Set(s.traders.map((t) => t.name.toLowerCase()));
+        const made: Trader[] = Array.from({ length: count }).map(() => ({
+          id: uid(), name: uniqueName(used), strategy: pick(traderStrategies),
+          roi: 90 + Math.round(Math.random() * 140), pnl: Math.round(1200 + Math.random() * 80000),
+          winRate: 60 + Math.round(Math.random() * 20), months: 3 + Math.floor(Math.random() * 30), active: true,
+        }));
+        set({ traders: [...s.traders, ...made] });
+        return count;
+      },
+      generateInvestmentPlans: (n) => {
+        const s = get();
+        const count = Math.min(25, Math.max(1, Math.floor(n)));
+        const made: InvestmentPlan[] = Array.from({ length: count }).map(() => {
+          const min = pick([100, 500, 1000, 5000, 10000, 25000]);
+          return {
+            id: uid(), name: `${pick(planPrefix)} Portfolio`, minAmount: min, maxAmount: min * pick([10, 20, 25]),
+            roi: 8 + Math.round(Math.random() * 32), durationDays: pick([30, 45, 60, 90, 120]),
+            features: ["Auto-diversified basket", "Daily profit accrual", `${pick(planPerks)}`, "Priority support"],
+            active: true, investors: 200 + Math.floor(Math.random() * 9000),
+          };
+        });
+        set({ investmentPlans: [...s.investmentPlans, ...made] });
+        return count;
+      },
+      generateMiningPlans: (n, kind) => {
+        const s = get();
+        const count = Math.min(50, Math.max(1, Math.floor(n)));
+        const made: MiningPlan[] = Array.from({ length: count }).map(() => {
+          const gold = kind === "gold";
+          const price = pick([50, 150, 300, 500, 1000, 2500, 5000, 7500]);
+          return {
+            id: uid(),
+            name: gold ? `${pick(goldNames)} ${pick(goldKind)}` : `${pick(rigNames)} ${pick(rigKind)}`,
+            coin: gold ? "XAU" : pick(["BTC", "ETH", "LTC", "DOGE"] as const),
+            hashrate: gold ? `${(0.4 + Math.random() * 9).toFixed(1)} kg/mo` : `${(10 + Math.random() * 490).toFixed(0)} TH/s`,
+            pricePerUnit: price,
+            dailyRoi: Number((1 + Math.random() * 2).toFixed(2)),
+            durationDays: pick([30, 45, 60, 90, 120, 150]),
+            active: true, kind: gold ? "gold" : "crypto",
+            equipment: gold ? pick(goldEquipment) : pick(cryptoEquipment),
+            users: 400 + Math.floor(Math.random() * 15000),
+          };
+        });
+        set({ miningPlans: [...s.miningPlans, ...made] });
+        return count;
+      },
+
       addReview: ({ name, rating, title, body }) => {
         const s = get();
         if (!name.trim() || !body.trim()) return { ok: false, error: "Name and review are required" };
@@ -764,7 +910,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: "vietai-store",
-      version: 3,
+      version: 4,
       migrate: (persisted: any, version: number) => {
         if (!persisted) return persisted;
         if (version < 2) {
@@ -793,6 +939,9 @@ export const useStore = create<AppState>()(
         if (version < 3) {
           if (!Array.isArray(persisted.investmentPlans) || persisted.investmentPlans.length === 0) persisted.investmentPlans = seedInvestmentPlans;
           if (!Array.isArray(persisted.investments)) persisted.investments = [];
+        }
+        if (version < 4) {
+          if (!persisted.settings) persisted.settings = { transferFeePct: 1.5, transferFeeFlat: 2 };
         }
         return persisted;
       },
