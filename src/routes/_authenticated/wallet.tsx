@@ -61,7 +61,9 @@ function Page() {
             <Input type="number" value={wd} onChange={(e) => setWd(Number(e.target.value))} />
             <Button className="w-full gradient-primary text-primary-foreground" onClick={() => { const r = requestWithdrawal(wd); if (!r.ok) toast.error(r.error!); else toast.success("Withdrawal request submitted"); }}>Request Withdrawal</Button>
           </TabsContent>
-          <TabsContent value="transfer" className="mt-6 max-w-md text-sm text-muted-foreground">Internal transfer coming soon. Contact support to move funds between accounts.</TabsContent>
+          <TabsContent value="transfer" className="mt-6 max-w-md space-y-4">
+            <TransferPanel />
+          </TabsContent>
         </Tabs>
       </Card>
 
