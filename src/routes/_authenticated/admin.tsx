@@ -61,7 +61,9 @@ function Admin() {
         <TabsContent value="traders" className="mt-4"><TradersTab /></TabsContent>
         <TabsContent value="mining" className="mt-4"><MiningTab /></TabsContent>
         <TabsContent value="reviews" className="mt-4"><ReviewsTab /></TabsContent>
+        <TabsContent value="generators" className="mt-4"><GeneratorsTab /></TabsContent>
         <TabsContent value="notifs" className="mt-4"><NotifsTab /></TabsContent>
+        <TabsContent value="settings" className="mt-4"><SettingsTab /></TabsContent>
       </Tabs>
     </div>
   );
