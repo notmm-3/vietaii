@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin")({
