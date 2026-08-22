@@ -75,7 +75,6 @@ const groups: { label: string; items: Item[] }[] = [
   ]},
   { label: "Support & Help", items: [
     { title: "Support Center", url: "/support", icon: LifeBuoy },
-    { title: "Reviews", url: "/reviews", icon: Star },
   ]},
 ];
 
