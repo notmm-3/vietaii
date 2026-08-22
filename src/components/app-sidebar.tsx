@@ -3,7 +3,7 @@ import {
   LayoutDashboard, FileText, PieChart, BarChart3, Activity,
   Radio, Copy, Bot, Zap, ArrowDownToLine, ArrowUpFromLine,
   ArrowLeftRight, CreditCard, History, User, ShieldCheck, Users, LifeBuoy, LogOut, Shield,
-  Cpu, Star, Gem,
+  Cpu, Gem,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -75,7 +75,6 @@ const groups: { label: string; items: Item[] }[] = [
   ]},
   { label: "Support & Help", items: [
     { title: "Support Center", url: "/support", icon: LifeBuoy },
-    { title: "Reviews", url: "/reviews", icon: Star },
   ]},
 ];
 

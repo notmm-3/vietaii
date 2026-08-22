@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { TopBar } from "@/components/top-bar";
@@ -11,11 +11,13 @@ function Layout() {
   const user = useStore((s) => s.currentUser());
   const tick = useStore((s) => s.tick);
   const navigate = useNavigate();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
-  useEffect(() => { if (!user) navigate({ to: "/auth" }); }, [user, navigate]);
-  useEffect(() => { const t = setInterval(tick, 3000); return () => clearInterval(t); }, [tick]);
+  useEffect(() => { if (mounted && !user) navigate({ to: "/auth" }); }, [mounted, user, navigate]);
+  useEffect(() => { if (!mounted) return; const t = setInterval(tick, 3000); return () => clearInterval(t); }, [mounted, tick]);
 
-  if (!user) return null;
+  if (!mounted || !user) return null;
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
