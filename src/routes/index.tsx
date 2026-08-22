@@ -310,14 +310,25 @@ function Landing() {
 
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
         <div className="mb-10 text-center">
-          <h2 className="font-[Space_Grotesk] text-3xl font-bold">Loved by traders worldwide</h2>
-          <p className="mt-3 text-muted-foreground">Real feedback from the VIET AI community</p>
+          <h2 className="font-[Space_Grotesk] text-3xl font-bold md:text-4xl">Loved by traders worldwide</h2>
+          <p className="mt-3 text-muted-foreground">Real feedback from the VIET AI community, gathered since 2023</p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <div className="flex items-center gap-2 rounded-full border border-border/60 bg-card/40 px-4 py-2">
+              <div className="flex text-warning">{[1,2,3,4,5].map((i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div>
+              <span className="text-sm font-semibold">{allReviews.length ? (allReviews.reduce((s, r) => s + r.rating, 0) / allReviews.length).toFixed(1) : "5.0"} / 5.0</span>
+              <span className="text-xs text-muted-foreground">· {allReviews.length} verified reviews</span>
+            </div>
+          </div>
         </div>
         <div className="grid gap-5 md:grid-cols-3">
           {reviews.map((t) => (
-            <Card key={t.id} className="glass-card p-6">
-              <div className="mb-2 flex text-warning">{Array.from({ length: t.rating }).map((_, i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div>
-              <p className="text-sm">{t.body}</p>
+            <Card key={t.id} className="glass-card flex flex-col p-6">
+              <div className="mb-2 flex items-center justify-between">
+                <div className="flex text-warning">{[1,2,3,4,5].map((i) => <Star key={i} className={`h-4 w-4 ${i <= t.rating ? "fill-current" : "opacity-25"}`} />)}</div>
+                <span className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "short" })}</span>
+              </div>
+              {t.title && <div className="mt-1 font-semibold">{t.title}</div>}
+              <p className="mt-2 flex-1 text-sm text-muted-foreground">{t.body}</p>
               <div className="mt-4 text-sm font-medium">{t.name} <span className="font-normal text-muted-foreground">• Verified trader</span></div>
             </Card>
           ))}
