@@ -513,3 +513,54 @@ function ReviewsTab() {
     </div>
   );
 }
+function SettingsTab() {
+  const settings = useStore((s) => s.settings);
+  const setTransferFee = useStore((s) => s.setTransferFee);
+  const [pct, setPct] = useState(settings.transferFeePct);
+  const [flat, setFlat] = useState(settings.transferFeeFlat);
+  return (
+    <Card className="glass-card max-w-xl space-y-4 p-6">
+      <div className="font-semibold">Internal Transfer Fee</div>
+      <p className="text-xs text-muted-foreground">Applied to every wallet-to-wallet transfer. The sender pays the fee on top of the transfer amount.</p>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div><Label>Percentage fee (%)</Label><Input type="number" step="0.1" min={0} value={pct} onChange={(e) => setPct(Number(e.target.value))} /></div>
+        <div><Label>Flat fee (USD)</Label><Input type="number" step="0.5" min={0} value={flat} onChange={(e) => setFlat(Number(e.target.value))} /></div>
+      </div>
+      <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm">
+        Example: a {fmtUsd(1000)} transfer charges the sender a fee of {fmtUsd(1000 * (pct / 100) + flat)} — the recipient still gets the full {fmtUsd(1000)}.
+      </div>
+      <Button className="gradient-primary text-primary-foreground" onClick={() => { setTransferFee(pct, flat); toast.success("Transfer fee updated"); }}>Save Settings</Button>
+    </Card>
+  );
+}
+
+function GenButton({ label, unit, onGenerate }: { label: string; unit: string; onGenerate: (n: number) => number }) {
+  const [n, setN] = useState(5);
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-border/40 p-3">
+      <div className="min-w-0 flex-1 text-sm font-medium">{label}</div>
+      <Input type="number" min={1} max={50} value={n} onChange={(e) => setN(Number(e.target.value))} className="w-20" />
+      <Button size="sm" variant="outline" onClick={() => toast.success(`Generated ${onGenerate(n)} ${unit}`)}><Plus className="mr-1 h-3.5 w-3.5" />Add</Button>
+    </div>
+  );
+}
+
+function GeneratorsTab() {
+  const generateMiningPlans = useStore((s) => s.generateMiningPlans);
+  const generateInvestmentPlans = useStore((s) => s.generateInvestmentPlans);
+  const generateSignals = useStore((s) => s.generateSignals);
+  const generateBots = useStore((s) => s.generateBots);
+  const generateTraders = useStore((s) => s.generateTraders);
+  return (
+    <Card className="glass-card max-w-2xl space-y-3 p-6">
+      <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" />Bulk Generators</div>
+      <p className="text-xs text-muted-foreground">Instantly create ready-made, editable entries. Everything you generate appears live on the platform and can be tuned in the matching tab.</p>
+      <GenButton label="Gold mining machines" unit="gold machines" onGenerate={(n) => generateMiningPlans(n, "gold")} />
+      <GenButton label="Cloud mining machines" unit="cloud rigs" onGenerate={(n) => generateMiningPlans(n, "crypto")} />
+      <GenButton label="Investment plans" unit="plans" onGenerate={generateInvestmentPlans} />
+      <GenButton label="Premium signals" unit="signals" onGenerate={generateSignals} />
+      <GenButton label="Copy traders" unit="traders" onGenerate={generateTraders} />
+      <GenButton label="AI trading bots" unit="bots" onGenerate={generateBots} />
+    </Card>
+  );
+}
