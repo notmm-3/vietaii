@@ -38,7 +38,7 @@ function Landing() {
   const [hydrated, setHydrated] = useState(false);
   const prices = useCryptoPrices();
   const allReviews = useStore((s) => s.reviews);
-  const reviews = allReviews.filter((r) => r.published && r.sentiment === "positive").slice(0, 3);
+  const reviews = [...allReviews.filter((r) => r.published)].sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1)).slice(0, 6);
   const cryptos = [
     { key: "bitcoin", label: "Bitcoin" },
     { key: "ethereum", label: "Ethereum" },
