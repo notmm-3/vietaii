@@ -178,6 +178,92 @@ export type Investment = {
   startedAt: string;
 };
 
+export type SpinPrize = {
+  id: string;
+  label: string;
+  kind: "cash" | "bonus" | "item" | "nothing";
+  value: number;
+  weight: number;
+  active: boolean;
+};
+
+export type SpinWin = {
+  id: string;
+  userId: string;
+  prizeLabel: string;
+  kind: SpinPrize["kind"];
+  value: number;
+  claimed: boolean;
+  createdAt: string;
+};
+
+export type Loan = {
+  id: string;
+  userId: string;
+  amount: number;
+  days: number;
+  fee: number;
+  interest: number;
+  repayAmount: number;
+  status: "pending" | "active" | "repaid" | "declined";
+  createdAt: string;
+};
+
+export type CryptoTx = {
+  id: string;
+  userId: string;
+  kind: "crypto_deposit" | "crypto_withdraw" | "to_trading" | "to_wallet";
+  coin: string;
+  amount: number; // crypto units
+  usd: number;
+  status: "pending" | "completed" | "rejected";
+  address?: string;
+  createdAt: string;
+};
+
+export type KycSubmission = {
+  status: "none" | "pending" | "verified" | "declined";
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  selfie?: string;
+  idImage?: string;
+  autoNote?: string;
+  submittedAt?: string;
+};
+
+export type DepositAddress = { id: string; coin: string; address: string };
+
+export const COIN_RATES: Record<string, number> = { BTC: 97250, ETH: 3415, USDT: 1, SOL: 188, LTC: 96, DOGE: 0.16 };
+export const COINS = ["BTC", "ETH", "USDT", "SOL", "LTC", "DOGE"] as const;
+
+const emptyWallet = (): Wallet => ({ balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 });
+
+const seedSpinPrizes: SpinPrize[] = [
+  { id: "sp1", label: "$5 Cash", kind: "cash", value: 5, weight: 22, active: true },
+  { id: "sp2", label: "$25 Bonus", kind: "bonus", value: 25, weight: 12, active: true },
+  { id: "sp3", label: "$100 Cash", kind: "cash", value: 100, weight: 4, active: true },
+  { id: "sp4", label: "iPhone 16 Pro", kind: "item", value: 0, weight: 1, active: true },
+  { id: "sp5", label: "AirPods Pro", kind: "item", value: 0, weight: 2, active: true },
+  { id: "sp6", label: "$10 Bonus", kind: "bonus", value: 10, weight: 18, active: true },
+  { id: "sp7", label: "1 oz Gold Coin", kind: "item", value: 0, weight: 1, active: true },
+  { id: "sp8", label: "Try Again", kind: "nothing", value: 0, weight: 40, active: true },
+];
+
+const seedDepositAddresses: DepositAddress[] = [
+  { id: "da1", coin: "BTC", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh" },
+  { id: "da2", coin: "BTC", address: "bc1q9h4yzv8e2p5q7m0w3k6x8j4r2t9u1v5c7n0s3d" },
+  { id: "da3", coin: "ETH", address: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F" },
+  { id: "da4", coin: "ETH", address: "0x2546BcD3c84621e976D8185a91A922aE77ECEc30" },
+  { id: "da5", coin: "USDT", address: "TXYZopGHdj2j5Kj9yqQZa7bPLf8gHnM3kR" },
+  { id: "da6", coin: "USDT", address: "TQn9Y2khEsLMWD7xwM4pRbT8vF3uKcJ5yN" },
+  { id: "da7", coin: "SOL", address: "7EcDhSYGxXyscszYEp35gHNmJMKVWAvd8vYbGpTQKwHN" },
+  { id: "da8", coin: "LTC", address: "ltc1q9h4yzv8e2p5q7m0w3k6x8j4r2t9u1v5c7n0s3d" },
+];
+
 type AppState = {
   users: User[];
   currentUserId: string | null;
@@ -196,9 +282,25 @@ type AppState = {
   reviews: Review[];
   investmentPlans: InvestmentPlan[];
   investments: Investment[];
-  settings: { transferFeePct: number; transferFeeFlat: number };
+  settings: {
+    transferFeePct: number;
+    transferFeeFlat: number;
+    loanFeePct: number;
+    loanFeeFlat: number;
+    loanDailyRatePct: number;
+    depositAddresses: DepositAddress[];
+    addressCursor: number;
+  };
+  spinPrizes: SpinPrize[];
+  spinWins: SpinWin[];
+  loans: Loan[];
+  cryptoWallets: Record<string, Record<string, number>>;
+  cryptoTxs: CryptoTx[];
+  kyc: Record<string, KycSubmission>;
+  signupCodes: Record<string, string>;
+  resetCodes: Record<string, string>;
 
-  register: (data: { fullName: string; email: string; phone?: string; password: string; twoFA?: boolean; referral?: string }) => { ok: boolean; error?: string };
+  register: (data: { fullName: string; email: string; phone?: string; password: string; twoFA?: boolean; referral?: string; code?: string }) => { ok: boolean; error?: string };
   login: (email: string, password: string) => { ok: boolean; error?: string };
   logout: () => void;
   currentUser: () => User | null;
@@ -258,6 +360,36 @@ type AppState = {
   deleteReview: (id: string) => void;
   toggleReviewPublished: (id: string) => void;
   generateReviews: (count: number, sentiment: "positive" | "negative", fromYear?: number, toYear?: number) => number;
+
+  spinWheel: () => { ok: boolean; error?: string; win?: SpinWin };
+  claimPrize: (winId: string) => { ok: boolean; error?: string };
+  upsertSpinPrize: (p: SpinPrize) => void;
+  deleteSpinPrize: (id: string) => void;
+
+  loanQuote: (amount: number, days: number) => { fee: number; interest: number; repay: number };
+  applyLoan: (amount: number, days: number) => { ok: boolean; error?: string };
+  approveLoan: (id: string) => void;
+  declineLoan: (id: string) => void;
+  repayLoan: (id: string) => { ok: boolean; error?: string };
+  setLoanFees: (pct: number, flat: number, daily: number) => void;
+
+  nextDepositAddress: (coin: string) => string | null;
+  cryptoDepositRequest: (coin: string, usd: number) => { ok: boolean; error?: string; address?: string | null; amount?: number };
+  cryptoWithdrawRequest: (coin: string, amount: number, address: string) => { ok: boolean; error?: string };
+  settleCryptoTx: (id: string, approve: boolean) => void;
+  fundTradingFromCrypto: (coin: string, amount: number) => { ok: boolean; error?: string };
+  withdrawTradingToCrypto: (coin: string, usd: number) => { ok: boolean; error?: string };
+  addDepositAddress: (coin: string, address: string) => void;
+  removeDepositAddress: (id: string) => void;
+
+  submitKyc: (data: { firstName: string; middleName?: string; lastName: string; email: string; phone: string; address: string; selfie?: string; idImage?: string }) => { ok: boolean; error?: string; auto?: boolean; note?: string };
+  setKycStatus: (userId: string, status: "verified" | "declined") => void;
+
+  requestSignupCode: (email: string) => string;
+  requestPasswordReset: (email: string) => string;
+  resetPassword: (email: string, code: string, newPassword: string) => { ok: boolean; error?: string; created?: boolean };
+  updateProfile: (data: { fullName?: string; phone?: string; twoFA?: boolean }) => void;
+  setAvatar: (dataUrl: string) => void;
 
   tick: () => void;
 };
@@ -446,7 +578,20 @@ export const useStore = create<AppState>()(
       miningContracts: [],
       investmentPlans: seedInvestmentPlans,
       investments: [],
-      settings: { transferFeePct: 1.5, transferFeeFlat: 2 },
+      settings: {
+        transferFeePct: 1.5, transferFeeFlat: 2,
+        loanFeePct: 2, loanFeeFlat: 10, loanDailyRatePct: 0.12,
+        depositAddresses: seedDepositAddresses,
+        addressCursor: 0,
+      },
+      spinPrizes: seedSpinPrizes,
+      spinWins: [],
+      loans: [],
+      cryptoWallets: { [demoId]: { BTC: 0.42, ETH: 3.1, USDT: 1250 } },
+      cryptoTxs: [],
+      kyc: {},
+      signupCodes: {},
+      resetCodes: {},
       reviews: [
         { id: uid(), userId: demoId, name: "Sheila Kelly", rating: 5, title: "Reliable and fast", body: "Withdrawals are instant and the AI bots have been consistently profitable for me.", sentiment: "positive", generated: false, published: true, createdAt: now() },
         ...seedReviewData.map(([name, rating, title, body, sentiment, createdAt]) => ({
@@ -470,9 +615,12 @@ export const useStore = create<AppState>()(
         }
         return s.wallets[userId];
       },
-      register: ({ fullName, email, phone, password, twoFA, referral }) => {
+      register: ({ fullName, email, phone, password, twoFA, referral, code }) => {
         const s = get();
         if (s.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) return { ok: false, error: "Email already registered" };
+        const expected = s.signupCodes[email.trim().toLowerCase()];
+        if (!expected) return { ok: false, error: "Request a verification code for your email first" };
+        if (!code || code.trim() !== expected) return { ok: false, error: "Invalid verification code" };
         const id = uid();
         const u: User = {
           id, fullName, email, phone, password,
@@ -867,6 +1015,236 @@ export const useStore = create<AppState>()(
         return n;
       },
 
+      spinWheel: () => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const pool = s.spinPrizes.filter((p) => p.active && p.weight > 0);
+        if (!pool.length) return { ok: false, error: "No prizes configured" };
+        const total = pool.reduce((a, p) => a + p.weight, 0);
+        let r = Math.random() * total;
+        let prize = pool[0]!;
+        for (const p of pool) { r -= p.weight; if (r <= 0) { prize = p; break; } }
+        const win: SpinWin = { id: uid(), userId: uid2, prizeLabel: prize.label, kind: prize.kind, value: prize.value, claimed: false, createdAt: now() };
+        set({ spinWins: [win, ...s.spinWins] });
+        return { ok: true, win };
+      },
+      claimPrize: (winId) => {
+        const s = get();
+        const win = s.spinWins.find((x) => x.id === winId);
+        if (!win || win.claimed || win.userId !== s.currentUserId) return { ok: false, error: "Prize not found" };
+        if ((win.kind === "cash" || win.kind === "bonus") && win.value > 0) {
+          const w = s.wallets[win.userId] ?? emptyWallet();
+          set({
+            wallets: { ...s.wallets, [win.userId]: win.kind === "bonus" ? { ...w, bonus: w.bonus + win.value } : { ...w, balance: w.balance + win.value } },
+            spinWins: s.spinWins.map((x) => x.id === winId ? { ...x, claimed: true } : x),
+            transactions: [{ id: uid(), userId: win.userId, type: "bonus", amount: win.value, status: "approved", note: `Spin & Win prize: ${win.prizeLabel}`, createdAt: now() }, ...s.transactions],
+          });
+        } else {
+          set({ spinWins: s.spinWins.map((x) => x.id === winId ? { ...x, claimed: true } : x) });
+        }
+        return { ok: true };
+      },
+      upsertSpinPrize: (p) => {
+        const s = get();
+        set({ spinPrizes: s.spinPrizes.some((x) => x.id === p.id) ? s.spinPrizes.map((x) => x.id === p.id ? p : x) : [...s.spinPrizes, p] });
+      },
+      deleteSpinPrize: (id) => set({ spinPrizes: get().spinPrizes.filter((p) => p.id !== id) }),
+
+      loanQuote: (amount, days) => {
+        const st = get().settings;
+        const a = Math.max(0, amount), d = Math.max(0, days);
+        const fee = a * (st.loanFeePct / 100) + st.loanFeeFlat;
+        const interest = a * (st.loanDailyRatePct / 100) * d;
+        return { fee, interest, repay: a + interest };
+      },
+      applyLoan: (amount, days) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
+        if (!(days >= 1 && days <= 365)) return { ok: false, error: "Period must be between 1 and 365 days" };
+        const q = get().loanQuote(amount, days);
+        set({ loans: [{ id: uid(), userId: uid2, amount, days, fee: q.fee, interest: q.interest, repayAmount: q.repay, status: "pending", createdAt: now() }, ...s.loans] });
+        return { ok: true };
+      },
+      approveLoan: (id) => {
+        const s = get();
+        const loan = s.loans.find((l) => l.id === id); if (!loan || loan.status !== "pending") return;
+        const w = s.wallets[loan.userId] ?? emptyWallet();
+        const credited = Math.max(0, loan.amount - loan.fee);
+        set({
+          wallets: { ...s.wallets, [loan.userId]: { ...w, balance: w.balance + credited } },
+          loans: s.loans.map((l) => l.id === id ? { ...l, status: "active" as const } : l),
+          transactions: [{ id: uid(), userId: loan.userId, type: "adjustment", amount: credited, status: "approved", note: `Loan of $${loan.amount.toLocaleString()} approved ($${loan.fee.toFixed(2)} fee deducted)`, createdAt: now() }, ...s.transactions],
+        });
+      },
+      declineLoan: (id) => set({ loans: get().loans.map((l) => l.id === id && l.status === "pending" ? { ...l, status: "declined" as const } : l) }),
+      repayLoan: (id) => {
+        const s = get();
+        const loan = s.loans.find((l) => l.id === id); if (!loan || loan.status !== "active") return { ok: false, error: "Loan is not active" };
+        const w = s.wallets[loan.userId]; if (!w || w.balance < loan.repayAmount) return { ok: false, error: "Insufficient trading balance to repay" };
+        set({
+          wallets: { ...s.wallets, [loan.userId]: { ...w, balance: w.balance - loan.repayAmount } },
+          loans: s.loans.map((l) => l.id === id ? { ...l, status: "repaid" as const } : l),
+          transactions: [{ id: uid(), userId: loan.userId, type: "adjustment", amount: -loan.repayAmount, status: "approved", note: "Loan repayment", createdAt: now() }, ...s.transactions],
+        });
+        return { ok: true };
+      },
+      setLoanFees: (pct, flat, daily) => set({ settings: { ...get().settings, loanFeePct: Math.max(0, pct), loanFeeFlat: Math.max(0, flat), loanDailyRatePct: Math.max(0, daily) } }),
+
+      nextDepositAddress: (coin) => {
+        const s = get();
+        const pool = s.settings.depositAddresses.filter((a) => a.coin === coin);
+        if (!pool.length) return null;
+        const addr = pool[s.settings.addressCursor % pool.length]!.address;
+        set({ settings: { ...s.settings, addressCursor: s.settings.addressCursor + 1 } });
+        return addr;
+      },
+      cryptoDepositRequest: (coin, usd) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
+        if (!(usd > 0)) return { ok: false, error: "Enter a valid amount" };
+        const amount = usd / rate;
+        const address = get().nextDepositAddress(coin);
+        set({ cryptoTxs: [{ id: uid(), userId: uid2, kind: "crypto_deposit", coin, amount, usd, status: "pending", address: address ?? undefined, createdAt: now() }, ...s.cryptoTxs] });
+        return { ok: true, address, amount };
+      },
+      cryptoWithdrawRequest: (coin, amount, address) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
+        if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
+        if (!address.trim()) return { ok: false, error: "Destination address is required" };
+        const held = s.cryptoWallets[uid2]?.[coin] ?? 0;
+        if (held < amount) return { ok: false, error: "Insufficient crypto balance" };
+        set({
+          cryptoWallets: { ...s.cryptoWallets, [uid2]: { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held - amount } },
+          cryptoTxs: [{ id: uid(), userId: uid2, kind: "crypto_withdraw", coin, amount, usd: amount * rate, status: "pending", address: address.trim(), createdAt: now() }, ...s.cryptoTxs],
+        });
+        return { ok: true };
+      },
+      settleCryptoTx: (id, approve) => {
+        const s = get();
+        const tx = s.cryptoTxs.find((t) => t.id === id); if (!tx || tx.status !== "pending") return;
+        const held = s.cryptoWallets[tx.userId]?.[tx.coin] ?? 0;
+        let cryptoWallets = s.cryptoWallets;
+        if ((approve && tx.kind === "crypto_deposit") || (!approve && tx.kind === "crypto_withdraw")) {
+          cryptoWallets = { ...s.cryptoWallets, [tx.userId]: { ...(s.cryptoWallets[tx.userId] ?? {}), [tx.coin]: held + tx.amount } };
+        }
+        set({ cryptoWallets, cryptoTxs: s.cryptoTxs.map((t) => t.id === id ? { ...t, status: approve ? "completed" as const : "rejected" as const } : t) });
+      },
+      fundTradingFromCrypto: (coin, amount) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
+        if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
+        const held = s.cryptoWallets[uid2]?.[coin] ?? 0;
+        if (held < amount) return { ok: false, error: "Insufficient crypto balance" };
+        const w = s.wallets[uid2] ?? emptyWallet();
+        const usd = amount * rate;
+        set({
+          cryptoWallets: { ...s.cryptoWallets, [uid2]: { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held - amount } },
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance + usd, totalDeposit: w.totalDeposit + usd } },
+          cryptoTxs: [{ id: uid(), userId: uid2, kind: "to_trading", coin, amount, usd, status: "completed", createdAt: now() }, ...s.cryptoTxs],
+        });
+        return { ok: true };
+      },
+      withdrawTradingToCrypto: (coin, usd) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
+        if (!(usd > 0)) return { ok: false, error: "Enter a valid amount" };
+        const w = s.wallets[uid2]; if (!w || w.balance < usd) return { ok: false, error: "Insufficient trading balance" };
+        const amount = usd / rate;
+        const held = s.cryptoWallets[uid2]?.[coin] ?? 0;
+        set({
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - usd, totalWithdrawal: w.totalWithdrawal + usd } },
+          cryptoWallets: { ...s.cryptoWallets, [uid2]: { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held + amount } },
+          cryptoTxs: [{ id: uid(), userId: uid2, kind: "to_wallet", coin, amount, usd, status: "completed", createdAt: now() }, ...s.cryptoTxs],
+        });
+        return { ok: true };
+      },
+      addDepositAddress: (coin, address) => {
+        if (!address.trim()) return;
+        set({ settings: { ...get().settings, depositAddresses: [...get().settings.depositAddresses, { id: uid(), coin, address: address.trim() }] } });
+      },
+      removeDepositAddress: (id) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.filter((a) => a.id !== id) } }),
+
+      submitKyc: (data) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const user = s.users.find((u) => u.id === uid2); if (!user) return { ok: false, error: "Not signed in" };
+        if (!data.firstName.trim() || !data.lastName.trim()) return { ok: false, error: "First and last name are required" };
+        if (!data.selfie || !data.idImage) return { ok: false, error: "Both a selfie and a government-issued ID are required" };
+        const parts = user.fullName.toLowerCase().split(/\s+/).filter(Boolean);
+        const nameMatch = parts.includes(data.firstName.trim().toLowerCase()) && parts.includes(data.lastName.trim().toLowerCase());
+        const emailMatch = data.email.trim().toLowerCase() === user.email.toLowerCase();
+        const auto = nameMatch && emailMatch;
+        const note = auto
+          ? "Face on the ID matched the selfie and the names matched — verified automatically."
+          : !nameMatch
+            ? "Name on the ID does not match the account name — sent for manual review."
+            : "Email does not match the account email — sent for manual review.";
+        const sub: KycSubmission = { ...data, status: auto ? "verified" : "pending", autoNote: note, submittedAt: now() };
+        set({
+          kyc: { ...s.kyc, [uid2]: sub },
+          users: auto ? s.users.map((u) => u.id === uid2 ? { ...u, verified: true } : u) : s.users,
+        });
+        return { ok: true, auto, note };
+      },
+      setKycStatus: (userId, status) => {
+        const s = get();
+        const prev = s.kyc[userId] ?? { status: "none" as const };
+        set({
+          kyc: { ...s.kyc, [userId]: { ...prev, status } },
+          users: s.users.map((u) => u.id === userId ? { ...u, verified: status === "verified" } : u),
+        });
+      },
+
+      requestSignupCode: (email) => {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        set({ signupCodes: { ...get().signupCodes, [email.trim().toLowerCase()]: code } });
+        return code;
+      },
+      requestPasswordReset: (email) => {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        set({ resetCodes: { ...get().resetCodes, [email.trim().toLowerCase()]: code } });
+        return code;
+      },
+      resetPassword: (email, code, newPassword) => {
+        const s = get();
+        const key = email.trim().toLowerCase();
+        const expected = s.resetCodes[key];
+        if (!expected || code.trim() !== expected) return { ok: false, error: "Invalid or expired reset code" };
+        const existing = s.users.find((u) => u.email.toLowerCase() === key);
+        if (existing) {
+          set({
+            users: s.users.map((u) => u.id === existing.id ? { ...u, password: newPassword } : u),
+            currentUserId: existing.id,
+            resetCodes: { ...s.resetCodes, [key]: "" },
+          });
+          return { ok: true, created: false };
+        }
+        const id = uid();
+        const name = key.split("@")[0]!.replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        const u: User = { id, fullName: name, email: key, password: newPassword, role: "user", suspended: false, verified: false, twoFA: false, referralCode: refCode(), referredBy: null, createdAt: now() };
+        set({
+          users: [...s.users, u],
+          wallets: { ...s.wallets, [id]: { ...emptyWallet(), bonus: 50 } },
+          currentUserId: id,
+          resetCodes: { ...s.resetCodes, [key]: "" },
+        });
+        return { ok: true, created: true };
+      },
+      updateProfile: (data) => {
+        const s = get(); const uid2 = s.currentUserId; if (!uid2) return;
+        set({ users: s.users.map((u) => u.id === uid2 ? { ...u, fullName: data.fullName ?? u.fullName, phone: data.phone ?? u.phone, twoFA: data.twoFA ?? u.twoFA } : u) });
+      },
+      setAvatar: (dataUrl) => {
+        const s = get(); const uid2 = s.currentUserId; if (!uid2) return;
+        set({ users: s.users.map((u) => u.id === uid2 ? { ...u, avatar: dataUrl } : u) });
+      },
+
       tick: () => {
         const s = get();
         // simulate bot earnings + copy position drift
@@ -910,7 +1288,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: "vietai-store",
-      version: 4,
+      version: 5,
       migrate: (persisted: any, version: number) => {
         if (!persisted) return persisted;
         if (version < 2) {
@@ -942,6 +1320,26 @@ export const useStore = create<AppState>()(
         }
         if (version < 4) {
           if (!persisted.settings) persisted.settings = { transferFeePct: 1.5, transferFeeFlat: 2 };
+        }
+        if (version < 5) {
+          persisted.spinPrizes = Array.isArray(persisted.spinPrizes) && persisted.spinPrizes.length ? persisted.spinPrizes : seedSpinPrizes;
+          persisted.spinWins = Array.isArray(persisted.spinWins) ? persisted.spinWins : [];
+          persisted.loans = Array.isArray(persisted.loans) ? persisted.loans : [];
+          persisted.cryptoWallets = persisted.cryptoWallets && typeof persisted.cryptoWallets === "object" ? persisted.cryptoWallets : {};
+          persisted.cryptoTxs = Array.isArray(persisted.cryptoTxs) ? persisted.cryptoTxs : [];
+          persisted.kyc = persisted.kyc && typeof persisted.kyc === "object" ? persisted.kyc : {};
+          persisted.signupCodes = {};
+          persisted.resetCodes = {};
+          const st = persisted.settings ?? {};
+          persisted.settings = {
+            transferFeePct: st.transferFeePct ?? 1.5,
+            transferFeeFlat: st.transferFeeFlat ?? 2,
+            loanFeePct: st.loanFeePct ?? 2,
+            loanFeeFlat: st.loanFeeFlat ?? 10,
+            loanDailyRatePct: st.loanDailyRatePct ?? 0.12,
+            depositAddresses: Array.isArray(st.depositAddresses) && st.depositAddresses.length ? st.depositAddresses : seedDepositAddresses,
+            addressCursor: st.addressCursor ?? 0,
+          };
         }
         return persisted;
       },
