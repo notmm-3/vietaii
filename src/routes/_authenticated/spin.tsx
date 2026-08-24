@@ -27,7 +27,7 @@ function Page() {
   const claimPrize = useStore((s) => s.claimPrize);
   const [spinning, setSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
-  const [lastWin, setLastWin] = useState<ReturnType<typeof spinWheel> extends { ok: true; win: infer W } ? W : never | null>(null);
+  const [lastWin, setLastWin] = useState<{ id: string; prizeLabel: string; kind: string; value: number } | null>(null);
 
   const handleSpin = async () => {
     if (spinning) return;
@@ -35,7 +35,7 @@ function Page() {
     setRotation((r) => r + 720 + Math.floor(Math.random() * 360));
     await new Promise((r) => setTimeout(r, 2000));
     const res = spinWheel();
-    if (!res.ok) { toast.error(res.error); setSpinning(false); return; }
+    if (!res.ok || !res.win) { toast.error(res.error ?? "Spin failed"); setSpinning(false); return; }
     setLastWin(res.win);
     toast.success(`You won ${res.win.prizeLabel}!`);
     setSpinning(false);
