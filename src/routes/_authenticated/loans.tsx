@@ -1,0 +1,93 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { useStore } from "@/lib/store";
+import { toast } from "sonner";
+import { Banknote, Calendar, Receipt, CheckCircle2, AlertCircle } from "lucide-react";
+import { useState } from "react";
+
+export const Route = createFileRoute("/_authenticated/loans")({
+  head: () => ({ meta: [
+    { title: "Loans — VIET AI" },
+    { name: "description", content: "Apply for a trading loan with transparent fees and repayment schedule on VIET AI." },
+    { property: "og:title", content: "Loans — VIET AI" },
+    { property: "og:description", content: "Apply for a trading loan with transparent fees and repayment schedule." },
+  ]}),
+  component: Page,
+});
+
+function Page() {
+  const user = useStore((s) => s.currentUser())!;
+  const loans = useStore((s) => s.loans.filter((l) => l.userId === user.id));
+  const quote = useStore((s) => s.loanQuote);
+  const apply = useStore((s) => s.applyLoan);
+  const repay = useStore((s) => s.repayLoan);
+  const [amount, setAmount] = useState(1000);
+  const [days, setDays] = useState(30);
+  const q = quote(amount, days);
+
+  const handleApply = () => {
+    const res = apply(amount, days);
+    if (res.ok) toast.success("Loan application submitted for review.");
+    else toast.error(res.error);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Trading Loans</h1>
+        <p className="text-sm text-muted-foreground">Borrow trading capital with clear fees and flexible repayment terms.</p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="glass-card p-6 space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl gradient-primary"><Banknote className="h-5 w-5 text-primary-foreground" /></div>
+            <div><div className="font-semibold">Apply for a Loan</div><div className="text-xs text-muted-foreground">Approved loans are credited within minutes</div></div>
+          </div>
+
+          <div><Label>Amount (USD)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} min={100} /></div>
+          <div><Label className="flex items-center gap-2"><Calendar className="h-4 w-4" /> Duration (days)</Label><Input type="number" value={days} onChange={(e) => setDays(Number(e.target.value))} min={1} max={365} /></div>
+
+          <div className="rounded-lg bg-muted/30 p-4 space-y-2 text-sm">
+            <div className="flex justify-between"><span className="text-muted-foreground">Processing fee</span><span className="font-semibold">${q.fee.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Interest ({(useStore.getState().settings.loanDailyRatePct).toFixed(2)}% / day)</span><span className="font-semibold">${q.interest.toFixed(2)}</span></div>
+            <div className="flex justify-between border-t border-border/40 pt-2"><span className="font-medium">Total payback</span><span className="font-bold text-primary">${q.repay.toFixed(2)}</span></div>
+          </div>
+
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={handleApply}>
+            <Receipt className="mr-1.5 h-4 w-4" /> Submit Application
+          </Button>
+        </Card>
+
+        <Card className="glass-card p-6">
+          <div className="mb-3 font-semibold">My Loans</div>
+          {loans.length === 0 ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">No active or past loans.</div>
+          ) : (
+            <div className="space-y-3 max-h-96 overflow-y-auto">
+              {loans.map((l) => (
+                <div key={l.id} className="rounded-lg border border-border/40 p-3 text-sm space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">${l.amount.toLocaleString()}</span>
+                    <Badge className={l.status === "active" ? "bg-warning/20 text-warning" : l.status === "repaid" ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{l.status}</Badge>
+                  </div>
+                  <div className="text-muted-foreground">{l.days} days • Fee ${l.fee.toFixed(2)} • Payback ${l.repayAmount.toFixed(2)}</div>
+                  {l.status === "active" && (
+                    <Button size="sm" variant="outline" className="w-full" onClick={() => { const r = repay(l.id); if (r.ok) toast.success("Loan repaid"); else toast.error(r.error); }}>
+                      <CheckCircle2 className="mr-1.5 h-4 w-4" /> Repay ${l.repayAmount.toFixed(2)}
+                    </Button>
+                  )}
+                  {l.status === "pending" && <div className="flex items-center gap-2 text-warning text-xs"><AlertCircle className="h-3 w-3" /> Awaiting approval</div>}
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
