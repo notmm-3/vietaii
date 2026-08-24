@@ -857,7 +857,7 @@ export const useStore = create<AppState>()(
         investments: get().investments.map((x) => x.id === id ? { ...x, amount: Math.max(0, x.amount + delta) } : x),
       }),
 
-      setTransferFee: (pct, flat) => set({ settings: { transferFeePct: Math.max(0, pct), transferFeeFlat: Math.max(0, flat) } }),
+      setTransferFee: (pct, flat) => set({ settings: { ...get().settings, transferFeePct: Math.max(0, pct), transferFeeFlat: Math.max(0, flat) } }),
       referredUsers: (userId) => {
         const s = get();
         const me = s.users.find((u) => u.id === userId);
