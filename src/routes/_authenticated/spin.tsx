@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 import { TicketPercent, Gift, Coins, Smartphone, Trophy } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/spin")({
   head: () => ({ meta: [
@@ -21,8 +21,10 @@ const COLORS = ["bg-primary/30", "bg-accent/30", "bg-success/30", "bg-warning/30
 
 function Page() {
   const user = useStore((s) => s.currentUser())!;
-  const prizes = useStore((s) => s.spinPrizes.filter((p) => p.active));
-  const wins = useStore((s) => s.spinWins.filter((w) => w.userId === user.id));
+  const allPrizes = useStore((s) => s.spinPrizes);
+  const allWins = useStore((s) => s.spinWins);
+  const prizes = useMemo(() => allPrizes.filter((p) => p.active), [allPrizes]);
+  const wins = useMemo(() => allWins.filter((w) => w.userId === user.id), [allWins, user.id]);
   const spinWheel = useStore((s) => s.spinWheel);
   const claimPrize = useStore((s) => s.claimPrize);
   const [spinning, setSpinning] = useState(false);

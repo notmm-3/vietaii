@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 import { Banknote, Calendar, Receipt, CheckCircle2, AlertCircle } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/loans")({
   head: () => ({ meta: [
@@ -21,7 +21,8 @@ export const Route = createFileRoute("/_authenticated/loans")({
 
 function Page() {
   const user = useStore((s) => s.currentUser())!;
-  const loans = useStore((s) => s.loans.filter((l) => l.userId === user.id));
+  const allLoans = useStore((s) => s.loans);
+  const loans = useMemo(() => allLoans.filter((l) => l.userId === user.id), [allLoans, user.id]);
   const quote = useStore((s) => s.loanQuote);
   const apply = useStore((s) => s.applyLoan);
   const repay = useStore((s) => s.repayLoan);
