@@ -574,3 +574,186 @@ function GeneratorsTab() {
     </Card>
   );
 }
+
+function KycTab() {
+  const users = useStore((s) => s.users);
+  const kyc = useStore((s) => s.kyc);
+  const setKycStatus = useStore((s) => s.setKycStatus);
+  const [filter, setFilter] = useState<"all" | "pending" | "verified" | "declined" | "none">("all");
+
+  const entries = users
+    .filter((u) => u.role === "user")
+    .map((u) => ({ user: u, submission: kyc[u.id] }))
+    .filter((e) => filter === "all" || (e.submission?.status ?? "none") === filter);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {(["all", "pending", "verified", "declined", "none"] as const).map((f) => (
+          <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} className="capitalize" onClick={() => setFilter(f)}>{f}</Button>
+        ))}
+      </div>
+      <Card className="glass-card p-6">
+        <div className="mb-3 font-semibold">KYC Verification Queue</div>
+        <div className="space-y-2">
+          {entries.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No submissions in this queue.</div>}
+          {entries.map((e) => (
+            <div key={e.user.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+              <div className="min-w-[240px] flex-1">
+                <div className="font-medium">{e.user.fullName}</div>
+                <div className="font-mono text-xs text-muted-foreground">{e.user.email} · {e.user.phone ?? "no phone"}</div>
+                {e.submission?.submittedAt && <div className="text-xs text-muted-foreground">Submitted {new Date(e.submission.submittedAt).toLocaleDateString()}</div>}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className={e.submission?.status === "verified" ? "bg-success/20 text-success" : e.submission?.status === "pending" ? "bg-warning/20 text-warning" : e.submission?.status === "declined" ? "bg-destructive/20 text-destructive" : "bg-muted text-muted-foreground"}>{e.submission?.status ?? "none"}</Badge>
+                {e.submission?.status === "pending" && (
+                  <>
+                    <Button size="sm" className="bg-success/20 text-success hover:bg-success/30" onClick={() => { setKycStatus(e.user.id, "verified"); toast.success("KYC approved"); }}>Verify</Button>
+                    <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setKycStatus(e.user.id, "declined"); toast.success("KYC declined"); }}>Decline</Button>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function SpinTab() {
+  const wins = useStore((s) => s.spinWins);
+  const users = useStore((s) => s.users);
+  const prizes = useStore((s) => s.spinPrizes);
+  const upsertPrize = useStore((s) => s.upsertSpinPrize);
+  const deletePrize = useStore((s) => s.deleteSpinPrize);
+  const [newPrize, setNewPrize] = useState({ label: "", kind: "cash" as const, value: 0, weight: 10, active: true });
+  const userMap = Object.fromEntries(users.map((u) => [u.id, u]));
+
+  return (
+    <div className="space-y-4">
+      <Card className="glass-card p-6">
+        <div className="mb-3 font-semibold flex items-center gap-2"><TicketPercent className="h-4 w-4 text-primary" /> Spin Prize Pool</div>
+        <div className="space-y-2">
+          {prizes.map((p) => (
+            <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+              <div className="flex items-center gap-2">
+                <Badge variant="outline">{p.kind}</Badge>
+                <span>{p.label}</span>
+                <span className="text-muted-foreground">{p.kind === "cash" || p.kind === "bonus" ? `$${p.value}` : "item"} · weight {p.weight}</span>
+              </div>
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => deletePrize(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-5 items-end">
+          <div className="md:col-span-2"><Label className="text-xs">Label</Label><Input value={newPrize.label} onChange={(e) => setNewPrize({ ...newPrize, label: e.target.value })} placeholder="e.g. $50 Cash" /></div>
+          <div><Label className="text-xs">Kind</Label>
+            <Select value={newPrize.kind} onValueChange={(v) => setNewPrize({ ...newPrize, kind: v as any })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="cash">cash</SelectItem>
+                <SelectItem value="bonus">bonus</SelectItem>
+                <SelectItem value="item">item</SelectItem>
+                <SelectItem value="nothing">nothing</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div><Label className="text-xs">Value / Weight</Label>
+            <div className="flex gap-2">
+              <Input type="number" value={newPrize.value} onChange={(e) => setNewPrize({ ...newPrize, value: Number(e.target.value) })} className="w-20" />
+              <Input type="number" value={newPrize.weight} onChange={(e) => setNewPrize({ ...newPrize, weight: Number(e.target.value) })} className="w-20" />
+            </div>
+          </div>
+          <Button onClick={() => { if (!newPrize.label.trim()) return; upsertPrize({ id: crypto.randomUUID(), ...newPrize }); setNewPrize({ label: "", kind: "cash", value: 0, weight: 10, active: true }); toast.success("Prize added"); }}><Plus className="h-4 w-4" /></Button>
+        </div>
+      </Card>
+
+      <Card className="glass-card p-6">
+        <div className="mb-3 font-semibold">Spin Wins Log</div>
+        <div className="space-y-2 max-h-96 overflow-y-auto">
+          {wins.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No spins yet.</div>}
+          {wins.map((w) => {
+            const u = userMap[w.userId];
+            return (
+              <div key={w.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+                <div className="min-w-[240px] flex-1">
+                  <div className="font-medium">{u?.fullName ?? "Unknown"}</div>
+                  <div className="font-mono text-xs text-muted-foreground">{u?.email ?? ""} · {u?.phone ?? "no phone"}</div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Badge>{w.kind}</Badge>
+                  <span className="font-semibold">{w.prizeLabel}</span>
+                  <Badge variant={w.claimed ? "default" : "outline"} className={w.claimed ? "bg-success/20 text-success" : ""}>{w.claimed ? "claimed" : "unclaimed"}</Badge>
+                  <span className="text-xs text-muted-foreground">{new Date(w.createdAt).toLocaleString()}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function LoansTab() {
+  const loans = useStore((s) => s.loans);
+  const users = useStore((s) => s.users);
+  const approveLoan = useStore((s) => s.approveLoan);
+  const declineLoan = useStore((s) => s.declineLoan);
+  const setLoanFees = useStore((s) => s.setLoanFees);
+  const settings = useStore((s) => s.settings);
+  const [filter, setFilter] = useState<"all" | "pending" | "active" | "repaid" | "declined">("all");
+  const [feePct, setFeePct] = useState(settings.loanFeePct);
+  const [feeFlat, setFeeFlat] = useState(settings.loanFeeFlat);
+  const [daily, setDaily] = useState(settings.loanDailyRatePct);
+  const userMap = Object.fromEntries(users.map((u) => [u.id, u]));
+  const list = loans.filter((l) => filter === "all" || l.status === filter);
+
+  return (
+    <div className="space-y-4">
+      <Card className="glass-card p-6 max-w-xl space-y-4">
+        <div className="font-semibold">Loan Fees</div>
+        <div className="grid gap-3 md:grid-cols-3">
+          <div><Label className="text-xs">Processing fee (%)</Label><Input type="number" step="0.1" value={feePct} onChange={(e) => setFeePct(Number(e.target.value))} /></div>
+          <div><Label className="text-xs">Flat fee (USD)</Label><Input type="number" step="0.5" value={feeFlat} onChange={(e) => setFeeFlat(Number(e.target.value))} /></div>
+          <div><Label className="text-xs">Daily interest (%)</Label><Input type="number" step="0.01" value={daily} onChange={(e) => setDaily(Number(e.target.value))} /></div>
+        </div>
+        <Button className="gradient-primary text-primary-foreground" onClick={() => { setLoanFees(feePct, feeFlat, daily); toast.success("Loan fee settings saved"); }}>Save Fees</Button>
+      </Card>
+
+      <div className="flex flex-wrap gap-2">
+        {(["all", "pending", "active", "repaid", "declined"] as const).map((f) => (
+          <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} className="capitalize" onClick={() => setFilter(f)}>{f}</Button>
+        ))}
+      </div>
+      <Card className="glass-card p-6">
+        <div className="mb-3 font-semibold">Loan Applications</div>
+        <div className="space-y-2">
+          {list.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No loans in this status.</div>}
+          {list.map((l) => {
+            const u = userMap[l.userId];
+            return (
+              <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+                <div className="min-w-[240px] flex-1">
+                  <div className="font-medium">{u?.fullName ?? "Unknown"}</div>
+                  <div className="font-mono text-xs text-muted-foreground">{u?.email ?? ""} · {u?.phone ?? "no phone"}</div>
+                  <div className="text-xs text-muted-foreground">${l.amount.toLocaleString()} · {l.days} days · repay ${l.repayAmount.toFixed(2)}</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge className={l.status === "active" ? "bg-warning/20 text-warning" : l.status === "repaid" ? "bg-success/20 text-success" : l.status === "pending" ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"}>{l.status}</Badge>
+                  {l.status === "pending" && (
+                    <>
+                      <Button size="sm" className="bg-success/20 text-success hover:bg-success/30" onClick={() => { approveLoan(l.id); toast.success("Loan approved"); }}>Approve</Button>
+                      <Button size="sm" variant="outline" className="text-destructive" onClick={() => { declineLoan(l.id); toast.success("Loan declined"); }}>Decline</Button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
