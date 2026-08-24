@@ -52,6 +52,7 @@ function Page() {
     submitKyc({
       firstName: form.firstName,
       lastName: form.lastName,
+      email: user.email,
       phone: form.phone,
       address: form.address,
       idImage: form.idFront,

@@ -27,6 +27,7 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
 import { Route as AuthenticatedPerformanceRouteImport } from './routes/_authenticated/performance'
 import { Route as AuthenticatedMiningRouteImport } from './routes/_authenticated/mining'
+import { Route as AuthenticatedLoansRouteImport } from './routes/_authenticated/loans'
 import { Route as AuthenticatedLiveMarketsRouteImport } from './routes/_authenticated/live-markets'
 import { Route as AuthenticatedKycRouteImport } from './routes/_authenticated/kyc'
 import { Route as AuthenticatedInvestmentPlansRouteImport } from './routes/_authenticated/investment-plans'
@@ -128,6 +129,11 @@ const AuthenticatedMiningRoute = AuthenticatedMiningRouteImport.update({
   path: '/mining',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedLoansRoute = AuthenticatedLoansRouteImport.update({
+  id: '/loans',
+  path: '/loans',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedLiveMarketsRoute =
   AuthenticatedLiveMarketsRouteImport.update({
     id: '/live-markets',
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/kyc': typeof AuthenticatedKycRoute
   '/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/loans': typeof AuthenticatedLoansRoute
   '/mining': typeof AuthenticatedMiningRoute
   '/performance': typeof AuthenticatedPerformanceRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
@@ -231,6 +238,7 @@ export interface FileRoutesByTo {
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/kyc': typeof AuthenticatedKycRoute
   '/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/loans': typeof AuthenticatedLoansRoute
   '/mining': typeof AuthenticatedMiningRoute
   '/performance': typeof AuthenticatedPerformanceRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
@@ -262,6 +270,7 @@ export interface FileRoutesById {
   '/_authenticated/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/_authenticated/kyc': typeof AuthenticatedKycRoute
   '/_authenticated/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/_authenticated/loans': typeof AuthenticatedLoansRoute
   '/_authenticated/mining': typeof AuthenticatedMiningRoute
   '/_authenticated/performance': typeof AuthenticatedPerformanceRoute
   '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
@@ -293,6 +302,7 @@ export interface FileRouteTypes {
     | '/investment-plans'
     | '/kyc'
     | '/live-markets'
+    | '/loans'
     | '/mining'
     | '/performance'
     | '/portfolio'
@@ -322,6 +332,7 @@ export interface FileRouteTypes {
     | '/investment-plans'
     | '/kyc'
     | '/live-markets'
+    | '/loans'
     | '/mining'
     | '/performance'
     | '/portfolio'
@@ -352,6 +363,7 @@ export interface FileRouteTypes {
     | '/_authenticated/investment-plans'
     | '/_authenticated/kyc'
     | '/_authenticated/live-markets'
+    | '/_authenticated/loans'
     | '/_authenticated/mining'
     | '/_authenticated/performance'
     | '/_authenticated/portfolio'
@@ -503,6 +515,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMiningRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/loans': {
+      id: '/_authenticated/loans'
+      path: '/loans'
+      fullPath: '/loans'
+      preLoaderRoute: typeof AuthenticatedLoansRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/live-markets': {
       id: '/_authenticated/live-markets'
       path: '/live-markets'
@@ -587,6 +606,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedInvestmentPlansRoute: typeof AuthenticatedInvestmentPlansRoute
   AuthenticatedKycRoute: typeof AuthenticatedKycRoute
   AuthenticatedLiveMarketsRoute: typeof AuthenticatedLiveMarketsRoute
+  AuthenticatedLoansRoute: typeof AuthenticatedLoansRoute
   AuthenticatedMiningRoute: typeof AuthenticatedMiningRoute
   AuthenticatedPerformanceRoute: typeof AuthenticatedPerformanceRoute
   AuthenticatedPortfolioRoute: typeof AuthenticatedPortfolioRoute
@@ -609,6 +629,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedInvestmentPlansRoute: AuthenticatedInvestmentPlansRoute,
   AuthenticatedKycRoute: AuthenticatedKycRoute,
   AuthenticatedLiveMarketsRoute: AuthenticatedLiveMarketsRoute,
+  AuthenticatedLoansRoute: AuthenticatedLoansRoute,
   AuthenticatedMiningRoute: AuthenticatedMiningRoute,
   AuthenticatedPerformanceRoute: AuthenticatedPerformanceRoute,
   AuthenticatedPortfolioRoute: AuthenticatedPortfolioRoute,
