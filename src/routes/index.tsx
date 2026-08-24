@@ -61,7 +61,6 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-import { Menu, X } from "lucide-react";
 
 function MobileNav() {
   const [open, setOpen] = useState(false);
