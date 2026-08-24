@@ -1,0 +1,1077 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.15"
+  }
+  public: {
+    Tables: {
+      bot_activations: {
+        Row: {
+          activated_at: string | null
+          active: boolean | null
+          bot_id: string
+          current_earnings: number | null
+          id: string
+          invested: number
+          user_id: string
+        }
+        Insert: {
+          activated_at?: string | null
+          active?: boolean | null
+          bot_id: string
+          current_earnings?: number | null
+          id?: string
+          invested?: number
+          user_id: string
+        }
+        Update: {
+          activated_at?: string | null
+          active?: boolean | null
+          bot_id?: string
+          current_earnings?: number | null
+          id?: string
+          invested?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bot_activations_bot_id_fkey"
+            columns: ["bot_id"]
+            isOneToOne: false
+            referencedRelation: "bots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bots: {
+        Row: {
+          active: boolean | null
+          created_at: string | null
+          description: string | null
+          duration_days: number | null
+          id: string
+          min_investment: number | null
+          name: string
+          risk: string
+          roi_percent: number | null
+          user_count: number | null
+        }
+        Insert: {
+          active?: boolean | null
+          created_at?: string | null
+          description?: string | null
+          duration_days?: number | null
+          id?: string
+          min_investment?: number | null
+          name: string
+          risk: string
+          roi_percent?: number | null
+          user_count?: number | null
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string | null
+          description?: string | null
+          duration_days?: number | null
+          id?: string
+          min_investment?: number | null
+          name?: string
+          risk?: string
+          roi_percent?: number | null
+          user_count?: number | null
+        }
+        Relationships: []
+      }
+      copy_positions: {
+        Row: {
+          active: boolean | null
+          current_value: number | null
+          id: string
+          invested: number
+          pnl: number | null
+          started_at: string | null
+          trader_id: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean | null
+          current_value?: number | null
+          id?: string
+          invested?: number
+          pnl?: number | null
+          started_at?: string | null
+          trader_id: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean | null
+          current_value?: number | null
+          id?: string
+          invested?: number
+          pnl?: number | null
+          started_at?: string | null
+          trader_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "copy_positions_trader_id_fkey"
+            columns: ["trader_id"]
+            isOneToOne: false
+            referencedRelation: "traders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crypto_wallets: {
+        Row: {
+          address: string
+          coin: string
+          created_at: string | null
+          id: string
+          label: string | null
+          user_id: string
+        }
+        Insert: {
+          address: string
+          coin: string
+          created_at?: string | null
+          id?: string
+          label?: string | null
+          user_id: string
+        }
+        Update: {
+          address?: string
+          coin?: string
+          created_at?: string | null
+          id?: string
+          label?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      deposit_addresses: {
+        Row: {
+          active: boolean | null
+          address: string
+          coin: string
+          created_at: string | null
+          id: string
+          label: string | null
+          network: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          address: string
+          coin: string
+          created_at?: string | null
+          id?: string
+          label?: string | null
+          network?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          address?: string
+          coin?: string
+          created_at?: string | null
+          id?: string
+          label?: string | null
+          network?: string | null
+        }
+        Relationships: []
+      }
+      gold_machines: {
+        Row: {
+          active: boolean | null
+          created_at: string | null
+          daily_earnings_usd: number | null
+          description: string | null
+          id: string
+          name: string
+          price: number | null
+          user_count: number | null
+        }
+        Insert: {
+          active?: boolean | null
+          created_at?: string | null
+          daily_earnings_usd?: number | null
+          description?: string | null
+          id?: string
+          name: string
+          price?: number | null
+          user_count?: number | null
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string | null
+          daily_earnings_usd?: number | null
+          description?: string | null
+          id?: string
+          name?: string
+          price?: number | null
+          user_count?: number | null
+        }
+        Relationships: []
+      }
+      gold_purchases: {
+        Row: {
+          active: boolean | null
+          amount: number
+          daily_earnings_usd: number | null
+          id: string
+          machine_id: string
+          purchased_at: string | null
+          user_id: string
+        }
+        Insert: {
+          active?: boolean | null
+          amount: number
+          daily_earnings_usd?: number | null
+          id?: string
+          machine_id: string
+          purchased_at?: string | null
+          user_id: string
+        }
+        Update: {
+          active?: boolean | null
+          amount?: number
+          daily_earnings_usd?: number | null
+          id?: string
+          machine_id?: string
+          purchased_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gold_purchases_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "gold_machines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      investment_plans: {
+        Row: {
+          active: boolean | null
+          created_at: string | null
+          duration_days: number | null
+          id: string
+          max_amount: number | null
+          min_amount: number | null
+          name: string
+          roi_percent: number | null
+        }
+        Insert: {
+          active?: boolean | null
+          created_at?: string | null
+          duration_days?: number | null
+          id?: string
+          max_amount?: number | null
+          min_amount?: number | null
+          name: string
+          roi_percent?: number | null
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string | null
+          duration_days?: number | null
+          id?: string
+          max_amount?: number | null
+          min_amount?: number | null
+          name?: string
+          roi_percent?: number | null
+        }
+        Relationships: []
+      }
+      investments: {
+        Row: {
+          amount: number
+          created_at: string | null
+          id: string
+          plan_id: string
+          roi_percent: number | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          id?: string
+          plan_id: string
+          roi_percent?: number | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          id?: string
+          plan_id?: string
+          roi_percent?: number | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "investments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "investment_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kyc_submissions: {
+        Row: {
+          address: string | null
+          email: string | null
+          first_name: string | null
+          id: string
+          id_back_url: string | null
+          id_front_url: string | null
+          last_name: string | null
+          middle_name: string | null
+          phone: string | null
+          selfie_url: string | null
+          status: string
+          submitted_at: string | null
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          email?: string | null
+          first_name?: string | null
+          id?: string
+          id_back_url?: string | null
+          id_front_url?: string | null
+          last_name?: string | null
+          middle_name?: string | null
+          phone?: string | null
+          selfie_url?: string | null
+          status?: string
+          submitted_at?: string | null
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          email?: string | null
+          first_name?: string | null
+          id?: string
+          id_back_url?: string | null
+          id_front_url?: string | null
+          last_name?: string | null
+          middle_name?: string | null
+          phone?: string | null
+          selfie_url?: string | null
+          status?: string
+          submitted_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      loans: {
+        Row: {
+          amount: number
+          created_at: string | null
+          days: number
+          fee_amount: number | null
+          id: string
+          interest_amount: number | null
+          repay_amount: number | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          days: number
+          fee_amount?: number | null
+          id?: string
+          interest_amount?: number | null
+          repay_amount?: number | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          days?: number
+          fee_amount?: number | null
+          id?: string
+          interest_amount?: number | null
+          repay_amount?: number | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mining_plans: {
+        Row: {
+          active: boolean | null
+          created_at: string | null
+          daily_reward_usd: number | null
+          duration_days: number | null
+          hashrate_ths: number | null
+          id: string
+          name: string
+          price: number | null
+          user_count: number | null
+        }
+        Insert: {
+          active?: boolean | null
+          created_at?: string | null
+          daily_reward_usd?: number | null
+          duration_days?: number | null
+          hashrate_ths?: number | null
+          id?: string
+          name: string
+          price?: number | null
+          user_count?: number | null
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string | null
+          daily_reward_usd?: number | null
+          duration_days?: number | null
+          hashrate_ths?: number | null
+          id?: string
+          name?: string
+          price?: number | null
+          user_count?: number | null
+        }
+        Relationships: []
+      }
+      mining_purchases: {
+        Row: {
+          active: boolean | null
+          amount: number
+          daily_reward_usd: number | null
+          id: string
+          plan_id: string
+          purchased_at: string | null
+          user_id: string
+        }
+        Insert: {
+          active?: boolean | null
+          amount: number
+          daily_reward_usd?: number | null
+          id?: string
+          plan_id: string
+          purchased_at?: string | null
+          user_id: string
+        }
+        Update: {
+          active?: boolean | null
+          amount?: number
+          daily_reward_usd?: number | null
+          id?: string
+          plan_id?: string
+          purchased_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mining_purchases_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "mining_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string | null
+          id: string
+          read: boolean | null
+          title: string
+          user_id: string | null
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string | null
+          id?: string
+          read?: boolean | null
+          title: string
+          user_id?: string | null
+        }
+        Update: {
+          body?: string | null
+          created_at?: string | null
+          id?: string
+          read?: boolean | null
+          title?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          email: string
+          full_name: string | null
+          id: string
+          is_suspended: boolean | null
+          is_verified: boolean | null
+          phone: string | null
+          referral_code: string
+          referred_by: string | null
+          two_fa_enabled: boolean | null
+          wallet_address: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email: string
+          full_name?: string | null
+          id: string
+          is_suspended?: boolean | null
+          is_verified?: boolean | null
+          phone?: string | null
+          referral_code?: string
+          referred_by?: string | null
+          two_fa_enabled?: boolean | null
+          wallet_address?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string
+          full_name?: string | null
+          id?: string
+          is_suspended?: boolean | null
+          is_verified?: boolean | null
+          phone?: string | null
+          referral_code?: string
+          referred_by?: string | null
+          two_fa_enabled?: boolean | null
+          wallet_address?: string | null
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          commission_earned: number | null
+          created_at: string | null
+          id: string
+          referred_id: string
+          referrer_id: string
+        }
+        Insert: {
+          commission_earned?: number | null
+          created_at?: string | null
+          id?: string
+          referred_id: string
+          referrer_id: string
+        }
+        Update: {
+          commission_earned?: number | null
+          created_at?: string | null
+          id?: string
+          referred_id?: string
+          referrer_id?: string
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          comment: string
+          created_at: string | null
+          generated: boolean | null
+          id: string
+          published: boolean | null
+          rating: number
+          user_id: string | null
+          user_name: string
+        }
+        Insert: {
+          comment: string
+          created_at?: string | null
+          generated?: boolean | null
+          id?: string
+          published?: boolean | null
+          rating: number
+          user_id?: string | null
+          user_name: string
+        }
+        Update: {
+          comment?: string
+          created_at?: string | null
+          generated?: boolean | null
+          id?: string
+          published?: boolean | null
+          rating?: number
+          user_id?: string | null
+          user_name?: string
+        }
+        Relationships: []
+      }
+      signal_subscriptions: {
+        Row: {
+          active: boolean | null
+          ends_at: string | null
+          id: string
+          signal_id: string
+          started_at: string | null
+          user_id: string
+        }
+        Insert: {
+          active?: boolean | null
+          ends_at?: string | null
+          id?: string
+          signal_id: string
+          started_at?: string | null
+          user_id: string
+        }
+        Update: {
+          active?: boolean | null
+          ends_at?: string | null
+          id?: string
+          signal_id?: string
+          started_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signal_subscriptions_signal_id_fkey"
+            columns: ["signal_id"]
+            isOneToOne: false
+            referencedRelation: "signals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signals: {
+        Row: {
+          active: boolean | null
+          created_at: string | null
+          features: string[] | null
+          id: string
+          monthly_price: number | null
+          name: string
+          success_rate: number | null
+        }
+        Insert: {
+          active?: boolean | null
+          created_at?: string | null
+          features?: string[] | null
+          id?: string
+          monthly_price?: number | null
+          name: string
+          success_rate?: number | null
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string | null
+          features?: string[] | null
+          id?: string
+          monthly_price?: number | null
+          name?: string
+          success_rate?: number | null
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          key: string
+          updated_at: string | null
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string | null
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string | null
+          value?: Json
+        }
+        Relationships: []
+      }
+      spin_prizes: {
+        Row: {
+          active: boolean | null
+          created_at: string | null
+          id: string
+          kind: string
+          label: string
+          value: number | null
+          weight: number | null
+        }
+        Insert: {
+          active?: boolean | null
+          created_at?: string | null
+          id?: string
+          kind: string
+          label: string
+          value?: number | null
+          weight?: number | null
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string | null
+          id?: string
+          kind?: string
+          label?: string
+          value?: number | null
+          weight?: number | null
+        }
+        Relationships: []
+      }
+      spin_wins: {
+        Row: {
+          claimed: boolean | null
+          created_at: string | null
+          id: string
+          kind: string
+          prize_label: string
+          user_id: string
+          value: number | null
+        }
+        Insert: {
+          claimed?: boolean | null
+          created_at?: string | null
+          id?: string
+          kind: string
+          prize_label: string
+          user_id: string
+          value?: number | null
+        }
+        Update: {
+          claimed?: boolean | null
+          created_at?: string | null
+          id?: string
+          kind?: string
+          prize_label?: string
+          user_id?: string
+          value?: number | null
+        }
+        Relationships: []
+      }
+      traders: {
+        Row: {
+          active: boolean | null
+          avatar_url: string | null
+          created_at: string | null
+          followers: number | null
+          id: string
+          months_active: number | null
+          name: string
+          pnl: number | null
+          roi_percent: number | null
+          strategy: string | null
+          win_rate: number | null
+        }
+        Insert: {
+          active?: boolean | null
+          avatar_url?: string | null
+          created_at?: string | null
+          followers?: number | null
+          id?: string
+          months_active?: number | null
+          name: string
+          pnl?: number | null
+          roi_percent?: number | null
+          strategy?: string | null
+          win_rate?: number | null
+        }
+        Update: {
+          active?: boolean | null
+          avatar_url?: string | null
+          created_at?: string | null
+          followers?: number | null
+          id?: string
+          months_active?: number | null
+          name?: string
+          pnl?: number | null
+          roi_percent?: number | null
+          strategy?: string | null
+          win_rate?: number | null
+        }
+        Relationships: []
+      }
+      trades: {
+        Row: {
+          amount: number
+          asset: string
+          created_at: string | null
+          entry_price: number | null
+          exit_price: number | null
+          expiration: number | null
+          id: string
+          leverage: number | null
+          pnl: number | null
+          side: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          asset: string
+          created_at?: string | null
+          entry_price?: number | null
+          exit_price?: number | null
+          expiration?: number | null
+          id?: string
+          leverage?: number | null
+          pnl?: number | null
+          side: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          asset?: string
+          created_at?: string | null
+          entry_price?: number | null
+          exit_price?: number | null
+          expiration?: number | null
+          id?: string
+          leverage?: number | null
+          pnl?: number | null
+          side?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      transactions: {
+        Row: {
+          amount: number
+          created_at: string | null
+          id: string
+          metadata: Json | null
+          note: string | null
+          status: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          note?: string | null
+          status?: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          note?: string | null
+          status?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wallets: {
+        Row: {
+          balance: number | null
+          bonus: number | null
+          total_deposit: number | null
+          total_profit: number | null
+          total_withdrawal: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          balance?: number | null
+          bonus?: number | null
+          total_deposit?: number | null
+          total_profit?: number | null
+          total_withdrawal?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          balance?: number | null
+          bonus?: number | null
+          total_deposit?: number | null
+          total_profit?: number | null
+          total_withdrawal?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      app_role: "admin" | "user"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "user"],
+    },
+  },
+} as const

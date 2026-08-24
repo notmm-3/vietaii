@@ -12,7 +12,7 @@ import { useStore } from "@/lib/store";
 import {
   ShieldCheck, Zap, Bot, Copy, BarChart3, PieChart, Globe,
   ArrowRight, Check, Star, Users, Award, LineChart, Lock, Rocket, TrendingUp,
-  Cpu,
+  Cpu, Menu, X,
 } from "lucide-react";
 import heroImg from "@/assets/hero-trading.jpg";
 import miningImg from "@/assets/mining-farm.jpg";
@@ -22,16 +22,95 @@ import securityImg from "@/assets/security.jpg";
 import signalsImg from "@/assets/signals-app.jpg";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [
-    { title: "VIET AI — Crypto Trading Platform" },
-    { name: "description", content: "Trade crypto with live markets, AI bots, copy trading and premium signals on VIET AI." },
-    { property: "og:title", content: "VIET AI — Crypto Trading Platform" },
-    { property: "og:description", content: "Trade crypto with live markets, AI bots, copy trading and premium signals." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary_large_image" },
-  ]}),
+  head: () => {
+    const url = "https://id-preview--62e52d56-3c9d-4266-a23e-f8b5a188c359.lovable.app";
+    return {
+      meta: [
+        { title: "VIET AI — Crypto Trading & Investment Platform" },
+        { name: "description", content: "Trade crypto, forex, and stocks with live markets, AI bots, copy trading, premium signals, and crypto mining on VIET AI." },
+        { name: "keywords", content: "crypto trading, AI trading bots, copy trading, premium signals, crypto mining, bitcoin, ethereum, VIET AI" },
+        { name: "author", content: "VIET AI" },
+        { name: "robots", content: "index, follow" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: "VIET AI — Crypto Trading & Investment Platform" },
+        { name: "twitter:description", content: "Trade global markets with AI bots, copy trading, and premium signals." },
+        { property: "og:title", content: "VIET AI — Crypto Trading & Investment Platform" },
+        { property: "og:description", content: "Trade global markets with AI bots, copy trading, and premium signals." },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: url },
+        { property: "og:site_name", content: "VIET AI" },
+      ],
+      links: [
+        { rel: "canonical", href: url },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          innerHTML: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "VIET AI",
+            url,
+            description: "Modern crypto trading and investment platform with AI bots, copy trading, and premium signals.",
+            sameAs: ["https://twitter.com/vietai"],
+          }),
+        },
+      ],
+    };
+  },
   component: Landing,
 });
+
+
+function MobileNav() {
+  const [open, setOpen] = useState(false);
+  const links = [
+    { label: "Markets", href: "#markets" },
+    { label: "Features", href: "#features" },
+    { label: "Mining", href: "#mining" },
+    { label: "Plans", href: "#plans" },
+    { label: "Reviews", to: "/reviews" },
+    { label: "About", to: "/about" },
+    { label: "Sign in", to: "/auth" },
+    { label: "Get Started", to: "/auth", search: { mode: "register" } },
+  ];
+
+  return (
+    <div className="md:hidden">
+      <Button variant="ghost" size="icon" onClick={() => setOpen(!open)} aria-label="Toggle menu">
+        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+      </Button>
+      {open && (
+        <div className="fixed inset-x-0 top-14 z-50 border-b border-border/40 bg-background/95 backdrop-blur-xl px-4 py-4 shadow-lg">
+          <div className="flex flex-col gap-3 text-sm">
+            {links.map((l) =>
+              l.to ? (
+                <Link
+                  key={l.label}
+                  to={l.to}
+                  search={l.search as any}
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg px-3 py-2 text-muted-foreground hover:bg-muted"
+                >
+                  {l.label}
+                </Link>
+              ) : (
+                <a
+                  key={l.label}
+                  href={l.href}
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg px-3 py-2 text-muted-foreground hover:bg-muted"
+                >
+                  {l.label}
+                </a>
+              )
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Landing() {
   const user = useStore((s) => s.currentUser());
@@ -63,12 +142,13 @@ function Landing() {
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <MobileNav />
             {hydrated && user ? (
-              <Button asChild className="gradient-primary text-primary-foreground"><Link to="/dashboard">Dashboard</Link></Button>
+              <Button asChild className="gradient-primary text-primary-foreground hidden md:inline-flex"><Link to="/dashboard">Dashboard</Link></Button>
             ) : (
               <>
-                <Button asChild variant="ghost"><Link to="/auth">Sign in</Link></Button>
-                <Button asChild className="gradient-primary text-primary-foreground"><Link to="/auth" search={{ mode: "register" }}>Get Started</Link></Button>
+                <Button asChild variant="ghost" className="hidden md:inline-flex"><Link to="/auth">Sign in</Link></Button>
+                <Button asChild className="gradient-primary text-primary-foreground hidden md:inline-flex"><Link to="/auth" search={{ mode: "register" }}>Get Started</Link></Button>
               </>
             )}
           </div>

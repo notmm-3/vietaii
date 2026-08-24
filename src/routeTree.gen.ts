@@ -20,13 +20,16 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
+import { Route as AuthenticatedSpinRouteImport } from './routes/_authenticated/spin'
 import { Route as AuthenticatedSignalsRouteImport } from './routes/_authenticated/signals'
 import { Route as AuthenticatedReferralsRouteImport } from './routes/_authenticated/referrals'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
 import { Route as AuthenticatedPerformanceRouteImport } from './routes/_authenticated/performance'
 import { Route as AuthenticatedMiningRouteImport } from './routes/_authenticated/mining'
+import { Route as AuthenticatedLoansRouteImport } from './routes/_authenticated/loans'
 import { Route as AuthenticatedLiveMarketsRouteImport } from './routes/_authenticated/live-markets'
+import { Route as AuthenticatedKycRouteImport } from './routes/_authenticated/kyc'
 import { Route as AuthenticatedInvestmentPlansRouteImport } from './routes/_authenticated/investment-plans'
 import { Route as AuthenticatedGoldMiningRouteImport } from './routes/_authenticated/gold-mining'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -90,6 +93,11 @@ const AuthenticatedSupportRoute = AuthenticatedSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedSpinRoute = AuthenticatedSpinRouteImport.update({
+  id: '/spin',
+  path: '/spin',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedSignalsRoute = AuthenticatedSignalsRouteImport.update({
   id: '/signals',
   path: '/signals',
@@ -121,12 +129,22 @@ const AuthenticatedMiningRoute = AuthenticatedMiningRouteImport.update({
   path: '/mining',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedLoansRoute = AuthenticatedLoansRouteImport.update({
+  id: '/loans',
+  path: '/loans',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedLiveMarketsRoute =
   AuthenticatedLiveMarketsRouteImport.update({
     id: '/live-markets',
     path: '/live-markets',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedKycRoute = AuthenticatedKycRouteImport.update({
+  id: '/kyc',
+  path: '/kyc',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedInvestmentPlansRoute =
   AuthenticatedInvestmentPlansRouteImport.update({
     id: '/investment-plans',
@@ -188,13 +206,16 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/gold-mining': typeof AuthenticatedGoldMiningRoute
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
+  '/kyc': typeof AuthenticatedKycRoute
   '/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/loans': typeof AuthenticatedLoansRoute
   '/mining': typeof AuthenticatedMiningRoute
   '/performance': typeof AuthenticatedPerformanceRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/referrals': typeof AuthenticatedReferralsRoute
   '/signals': typeof AuthenticatedSignalsRoute
+  '/spin': typeof AuthenticatedSpinRoute
   '/support': typeof AuthenticatedSupportRoute
   '/wallet': typeof AuthenticatedWalletRoute
 }
@@ -215,13 +236,16 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/gold-mining': typeof AuthenticatedGoldMiningRoute
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
+  '/kyc': typeof AuthenticatedKycRoute
   '/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/loans': typeof AuthenticatedLoansRoute
   '/mining': typeof AuthenticatedMiningRoute
   '/performance': typeof AuthenticatedPerformanceRoute
   '/portfolio': typeof AuthenticatedPortfolioRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/referrals': typeof AuthenticatedReferralsRoute
   '/signals': typeof AuthenticatedSignalsRoute
+  '/spin': typeof AuthenticatedSpinRoute
   '/support': typeof AuthenticatedSupportRoute
   '/wallet': typeof AuthenticatedWalletRoute
 }
@@ -244,13 +268,16 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/gold-mining': typeof AuthenticatedGoldMiningRoute
   '/_authenticated/investment-plans': typeof AuthenticatedInvestmentPlansRoute
+  '/_authenticated/kyc': typeof AuthenticatedKycRoute
   '/_authenticated/live-markets': typeof AuthenticatedLiveMarketsRoute
+  '/_authenticated/loans': typeof AuthenticatedLoansRoute
   '/_authenticated/mining': typeof AuthenticatedMiningRoute
   '/_authenticated/performance': typeof AuthenticatedPerformanceRoute
   '/_authenticated/portfolio': typeof AuthenticatedPortfolioRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/referrals': typeof AuthenticatedReferralsRoute
   '/_authenticated/signals': typeof AuthenticatedSignalsRoute
+  '/_authenticated/spin': typeof AuthenticatedSpinRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
 }
@@ -273,13 +300,16 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/gold-mining'
     | '/investment-plans'
+    | '/kyc'
     | '/live-markets'
+    | '/loans'
     | '/mining'
     | '/performance'
     | '/portfolio'
     | '/profile'
     | '/referrals'
     | '/signals'
+    | '/spin'
     | '/support'
     | '/wallet'
   fileRoutesByTo: FileRoutesByTo
@@ -300,13 +330,16 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/gold-mining'
     | '/investment-plans'
+    | '/kyc'
     | '/live-markets'
+    | '/loans'
     | '/mining'
     | '/performance'
     | '/portfolio'
     | '/profile'
     | '/referrals'
     | '/signals'
+    | '/spin'
     | '/support'
     | '/wallet'
   id:
@@ -328,13 +361,16 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/gold-mining'
     | '/_authenticated/investment-plans'
+    | '/_authenticated/kyc'
     | '/_authenticated/live-markets'
+    | '/_authenticated/loans'
     | '/_authenticated/mining'
     | '/_authenticated/performance'
     | '/_authenticated/portfolio'
     | '/_authenticated/profile'
     | '/_authenticated/referrals'
     | '/_authenticated/signals'
+    | '/_authenticated/spin'
     | '/_authenticated/support'
     | '/_authenticated/wallet'
   fileRoutesById: FileRoutesById
@@ -430,6 +466,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSupportRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/spin': {
+      id: '/_authenticated/spin'
+      path: '/spin'
+      fullPath: '/spin'
+      preLoaderRoute: typeof AuthenticatedSpinRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/signals': {
       id: '/_authenticated/signals'
       path: '/signals'
@@ -472,11 +515,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMiningRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/loans': {
+      id: '/_authenticated/loans'
+      path: '/loans'
+      fullPath: '/loans'
+      preLoaderRoute: typeof AuthenticatedLoansRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/live-markets': {
       id: '/_authenticated/live-markets'
       path: '/live-markets'
       fullPath: '/live-markets'
       preLoaderRoute: typeof AuthenticatedLiveMarketsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/kyc': {
+      id: '/_authenticated/kyc'
+      path: '/kyc'
+      fullPath: '/kyc'
+      preLoaderRoute: typeof AuthenticatedKycRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/investment-plans': {
@@ -547,13 +604,16 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedGoldMiningRoute: typeof AuthenticatedGoldMiningRoute
   AuthenticatedInvestmentPlansRoute: typeof AuthenticatedInvestmentPlansRoute
+  AuthenticatedKycRoute: typeof AuthenticatedKycRoute
   AuthenticatedLiveMarketsRoute: typeof AuthenticatedLiveMarketsRoute
+  AuthenticatedLoansRoute: typeof AuthenticatedLoansRoute
   AuthenticatedMiningRoute: typeof AuthenticatedMiningRoute
   AuthenticatedPerformanceRoute: typeof AuthenticatedPerformanceRoute
   AuthenticatedPortfolioRoute: typeof AuthenticatedPortfolioRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedReferralsRoute: typeof AuthenticatedReferralsRoute
   AuthenticatedSignalsRoute: typeof AuthenticatedSignalsRoute
+  AuthenticatedSpinRoute: typeof AuthenticatedSpinRoute
   AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
   AuthenticatedWalletRoute: typeof AuthenticatedWalletRoute
 }
@@ -567,13 +627,16 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedGoldMiningRoute: AuthenticatedGoldMiningRoute,
   AuthenticatedInvestmentPlansRoute: AuthenticatedInvestmentPlansRoute,
+  AuthenticatedKycRoute: AuthenticatedKycRoute,
   AuthenticatedLiveMarketsRoute: AuthenticatedLiveMarketsRoute,
+  AuthenticatedLoansRoute: AuthenticatedLoansRoute,
   AuthenticatedMiningRoute: AuthenticatedMiningRoute,
   AuthenticatedPerformanceRoute: AuthenticatedPerformanceRoute,
   AuthenticatedPortfolioRoute: AuthenticatedPortfolioRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedReferralsRoute: AuthenticatedReferralsRoute,
   AuthenticatedSignalsRoute: AuthenticatedSignalsRoute,
+  AuthenticatedSpinRoute: AuthenticatedSpinRoute,
   AuthenticatedSupportRoute: AuthenticatedSupportRoute,
   AuthenticatedWalletRoute: AuthenticatedWalletRoute,
 }

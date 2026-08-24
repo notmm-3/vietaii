@@ -3,7 +3,7 @@ import {
   LayoutDashboard, FileText, PieChart, BarChart3, Activity,
   Radio, Copy, Bot, Zap, ArrowDownToLine, ArrowUpFromLine,
   ArrowLeftRight, CreditCard, History, User, ShieldCheck, Users, LifeBuoy, LogOut, Shield,
-  Cpu, Gem,
+  Cpu, Gem, Fingerprint, TicketPercent, CircleDollarSign, Menu, X,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Logo } from "./logo";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
+import { useState } from "react";
 
 type RoutePath =
   | "/dashboard"
@@ -32,6 +33,9 @@ type RoutePath =
   | "/account-verified"
   | "/referrals"
   | "/support"
+  | "/kyc"
+  | "/spin"
+  | "/loans"
   | "/admin"
   | "/auth";
 
@@ -64,14 +68,17 @@ const groups: { label: string; items: Item[] }[] = [
   ]},
   { label: "Credit & Financing", items: [
     { title: "Apply for Credit", url: "/credit", icon: CreditCard, badge: "Fast" },
+    { title: "Trading Loans", url: "/loans", icon: CircleDollarSign, badge: "Loan" },
     { title: "Credit History", url: "/credit", icon: History },
   ]},
   { label: "Account Management", items: [
     { title: "Profile Settings", url: "/profile", icon: User },
     { title: "Account Verified", url: "/account-verified", icon: ShieldCheck },
+    { title: "KYC Verification", url: "/kyc", icon: Fingerprint, badge: "ID" },
   ]},
   { label: "Growth & Rewards", items: [
     { title: "Referral Program", url: "/referrals", icon: Users, badge: "5%" },
+    { title: "Spin & Win", url: "/spin", icon: TicketPercent, badge: "Win" },
   ]},
   { label: "Support & Help", items: [
     { title: "Support Center", url: "/support", icon: LifeBuoy },
