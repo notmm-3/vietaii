@@ -22,14 +22,42 @@ import securityImg from "@/assets/security.jpg";
 import signalsImg from "@/assets/signals-app.jpg";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [
-    { title: "VIET AI — Crypto Trading Platform" },
-    { name: "description", content: "Trade crypto with live markets, AI bots, copy trading and premium signals on VIET AI." },
-    { property: "og:title", content: "VIET AI — Crypto Trading Platform" },
-    { property: "og:description", content: "Trade crypto with live markets, AI bots, copy trading and premium signals." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary_large_image" },
-  ]}),
+  head: () => {
+    const url = "https://id-preview--62e52d56-3c9d-4266-a23e-f8b5a188c359.lovable.app";
+    return {
+      meta: [
+        { title: "VIET AI — Crypto Trading & Investment Platform" },
+        { name: "description", content: "Trade crypto, forex, and stocks with live markets, AI bots, copy trading, premium signals, and crypto mining on VIET AI." },
+        { name: "keywords", content: "crypto trading, AI trading bots, copy trading, premium signals, crypto mining, bitcoin, ethereum, VIET AI" },
+        { name: "author", content: "VIET AI" },
+        { name: "robots", content: "index, follow" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: "VIET AI — Crypto Trading & Investment Platform" },
+        { name: "twitter:description", content: "Trade global markets with AI bots, copy trading, and premium signals." },
+        { property: "og:title", content: "VIET AI — Crypto Trading & Investment Platform" },
+        { property: "og:description", content: "Trade global markets with AI bots, copy trading, and premium signals." },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: url },
+        { property: "og:site_name", content: "VIET AI" },
+      ],
+      links: [
+        { rel: "canonical", href: url },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          innerHTML: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "VIET AI",
+            url,
+            description: "Modern crypto trading and investment platform with AI bots, copy trading, and premium signals.",
+            sameAs: ["https://twitter.com/vietai"],
+          }),
+        },
+      ],
+    };
+  },
   component: Landing,
 });
 
