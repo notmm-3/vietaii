@@ -68,14 +68,17 @@ const groups: { label: string; items: Item[] }[] = [
   ]},
   { label: "Credit & Financing", items: [
     { title: "Apply for Credit", url: "/credit", icon: CreditCard, badge: "Fast" },
+    { title: "Trading Loans", url: "/loans", icon: CircleDollarSign, badge: "Loan" },
     { title: "Credit History", url: "/credit", icon: History },
   ]},
   { label: "Account Management", items: [
     { title: "Profile Settings", url: "/profile", icon: User },
     { title: "Account Verified", url: "/account-verified", icon: ShieldCheck },
+    { title: "KYC Verification", url: "/kyc", icon: Fingerprint, badge: "ID" },
   ]},
   { label: "Growth & Rewards", items: [
     { title: "Referral Program", url: "/referrals", icon: Users, badge: "5%" },
+    { title: "Spin & Win", url: "/spin", icon: TicketPercent, badge: "Win" },
   ]},
   { label: "Support & Help", items: [
     { title: "Support Center", url: "/support", icon: LifeBuoy },
