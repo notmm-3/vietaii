@@ -12,7 +12,7 @@ import { useStore } from "@/lib/store";
 import {
   ShieldCheck, Zap, Bot, Copy, BarChart3, PieChart, Globe,
   ArrowRight, Check, Star, Users, Award, LineChart, Lock, Rocket, TrendingUp,
-  Cpu,
+  Cpu, Menu, X,
 } from "lucide-react";
 import heroImg from "@/assets/hero-trading.jpg";
 import miningImg from "@/assets/mining-farm.jpg";
