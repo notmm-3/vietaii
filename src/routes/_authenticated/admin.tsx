@@ -47,6 +47,9 @@ function Admin() {
           <TabsTrigger value="signals"><Zap className="mr-1.5 h-4 w-4" />Signals</TabsTrigger>
           <TabsTrigger value="traders"><Copy className="mr-1.5 h-4 w-4" />Copy Traders</TabsTrigger>
           <TabsTrigger value="mining"><Cpu className="mr-1.5 h-4 w-4" />Mining</TabsTrigger>
+          <TabsTrigger value="kyc"><Fingerprint className="mr-1.5 h-4 w-4" />KYC</TabsTrigger>
+          <TabsTrigger value="spin"><TicketPercent className="mr-1.5 h-4 w-4" />Spin Wins</TabsTrigger>
+          <TabsTrigger value="loans"><Banknote className="mr-1.5 h-4 w-4" />Loans</TabsTrigger>
           <TabsTrigger value="reviews"><Star className="mr-1.5 h-4 w-4" />Reviews</TabsTrigger>
           <TabsTrigger value="generators"><Sparkles className="mr-1.5 h-4 w-4" />Generators</TabsTrigger>
           <TabsTrigger value="notifs"><Bell className="mr-1.5 h-4 w-4" />Notifications</TabsTrigger>
@@ -60,6 +63,9 @@ function Admin() {
         <TabsContent value="signals" className="mt-4"><SignalsTab /></TabsContent>
         <TabsContent value="traders" className="mt-4"><TradersTab /></TabsContent>
         <TabsContent value="mining" className="mt-4"><MiningTab /></TabsContent>
+        <TabsContent value="kyc" className="mt-4"><KycTab /></TabsContent>
+        <TabsContent value="spin" className="mt-4"><SpinTab /></TabsContent>
+        <TabsContent value="loans" className="mt-4"><LoansTab /></TabsContent>
         <TabsContent value="reviews" className="mt-4"><ReviewsTab /></TabsContent>
         <TabsContent value="generators" className="mt-4"><GeneratorsTab /></TabsContent>
         <TabsContent value="notifs" className="mt-4"><NotifsTab /></TabsContent>
