@@ -91,12 +91,13 @@ function Landing() {
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <MobileNav />
             {hydrated && user ? (
-              <Button asChild className="gradient-primary text-primary-foreground"><Link to="/dashboard">Dashboard</Link></Button>
+              <Button asChild className="gradient-primary text-primary-foreground hidden md:inline-flex"><Link to="/dashboard">Dashboard</Link></Button>
             ) : (
               <>
-                <Button asChild variant="ghost"><Link to="/auth">Sign in</Link></Button>
-                <Button asChild className="gradient-primary text-primary-foreground"><Link to="/auth" search={{ mode: "register" }}>Get Started</Link></Button>
+                <Button asChild variant="ghost" className="hidden md:inline-flex"><Link to="/auth">Sign in</Link></Button>
+                <Button asChild className="gradient-primary text-primary-foreground hidden md:inline-flex"><Link to="/auth" search={{ mode: "register" }}>Get Started</Link></Button>
               </>
             )}
           </div>
