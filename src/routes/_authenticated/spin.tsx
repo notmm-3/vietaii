@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 import { TicketPercent, Gift, Coins, Smartphone, Trophy } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/spin")({
   head: () => ({ meta: [
