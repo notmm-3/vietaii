@@ -704,7 +704,25 @@ function SettingsTab() {
         Example: a {fmtUsd(1000)} transfer charges the sender a fee of {fmtUsd(1000 * (pct / 100) + flat)} — the recipient still gets the full {fmtUsd(1000)}.
       </div>
       <Button className="gradient-primary text-primary-foreground" onClick={() => { setTransferFee(pct, flat); toast.success("Transfer fee updated"); }}>Save Settings</Button>
+
+      <div className="border-t border-border/50 pt-4">
+        <div className="font-semibold">Platform features</div>
+        <p className="mb-3 text-xs text-muted-foreground">Turning a feature off hides it from every user's menu instantly. Per-user overrides live in the Users section.</p>
+        <FeatureToggle feature="cryptoWallet" label="Crypto Wallet" />
+        <FeatureToggle feature="spin" label="Spin & Win" />
+      </div>
     </Card>
+  );
+}
+
+function FeatureToggle({ feature, label }: { feature: FeatureKey; label: string }) {
+  const enabled = useStore((s) => s.settings.features?.[feature] ?? true);
+  const setGlobalFeature = useStore((s) => s.setGlobalFeature);
+  return (
+    <label className="mb-2 flex items-center justify-between rounded-lg border border-border/60 p-3 text-sm">
+      <span className="font-medium">{label}</span>
+      <Switch checked={enabled} onCheckedChange={(v) => { setGlobalFeature(feature, v); toast.success(`${label} ${v ? "enabled" : "disabled"} platform-wide`); }} />
+    </label>
   );
 }
 
