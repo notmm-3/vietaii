@@ -65,7 +65,7 @@ const groups: { label: string; items: Item[] }[] = [
     { title: "Deposit Funds", url: "/wallet", icon: ArrowDownToLine },
     { title: "Withdraw Funds", url: "/wallet", icon: ArrowUpFromLine },
     { title: "Internal Transfer", url: "/wallet", icon: ArrowLeftRight },
-    { title: "Crypto Wallet", url: "/crypto-wallet", icon: Bitcoin, badge: "Web3" },
+    { title: "Crypto Wallet", url: "/crypto-wallet", icon: Bitcoin, badge: "Web3", feature: "cryptoWallet" },
   ]},
   { label: "Credit & Financing", items: [
     { title: "Trading Loans", url: "/loans", icon: CircleDollarSign, badge: "Loan" },
@@ -76,7 +76,7 @@ const groups: { label: string; items: Item[] }[] = [
   ]},
   { label: "Growth & Rewards", items: [
     { title: "Referral Program", url: "/referrals", icon: Users, badge: "5%" },
-    { title: "Spin & Win", url: "/spin", icon: TicketPercent, badge: "Win" },
+    { title: "Spin & Win", url: "/spin", icon: TicketPercent, badge: "Win", feature: "spin" },
   ]},
   { label: "Support & Help", items: [
     { title: "Support Center", url: "/support", icon: LifeBuoy },
@@ -89,6 +89,7 @@ export function AppSidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const { currentUser, logout } = useStore();
+  const featureEnabled = useStore((s) => s.featureEnabled);
   const user = currentUser();
   const isAdmin = user?.role === "admin";
 
@@ -101,12 +102,15 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarContent>
-        {groups.map((g) => (
+        {groups.map((g) => {
+          const items = g.items.filter((i) => !i.feature || featureEnabled(i.feature, user?.id));
+          if (items.length === 0) return null;
+          return (
           <SidebarGroup key={g.label}>
             {!collapsed && <SidebarGroupLabel className="text-[10px] uppercase tracking-widest">{g.label}</SidebarGroupLabel>}
             <SidebarGroupContent>
               <SidebarMenu>
-                {g.items.map((item) => {
+                {items.map((item) => {
                   const active = pathname === item.url;
                   return (
                     <SidebarMenuItem key={item.title}>
@@ -127,7 +131,8 @@ export function AppSidebar() {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-        ))}
+          );
+        })}
         {isAdmin && (
           <SidebarGroup>
             {!collapsed && <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-primary">Admin</SidebarGroupLabel>}
