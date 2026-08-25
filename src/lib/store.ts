@@ -500,6 +500,56 @@ const seedMiningPlans: MiningPlan[] = [
   { id: "g3", name: "Gold Bullion Syndicate", coin: "XAU", hashrate: "9 kg/mo", pricePerUnit: 7500, dailyRoi: 2.8, durationDays: 150, active: true, kind: "gold", equipment: "Rotary Kiln Refinery", users: 1276 },
 ];
 
+const extraBots: Bot[] = [
+  { id: "b6", name: "Vertex Momentum", description: "Adaptive machine-learning engine tuned for BTC and ETH majors", roi: 21, durationDays: 30, risk: "medium", minInvestment: 200, active: true, users: 16204 },
+  { id: "b7", name: "Orion Trend", description: "Trend-following neural model for large-cap altcoins", roi: 16, durationDays: 45, risk: "low", minInvestment: 150, active: true, users: 21837 },
+  { id: "b8", name: "Cipher Sniper", description: "Latency-optimised execution model for 24/7 spot markets", roi: 29, durationDays: 60, risk: "high", minInvestment: 750, active: true, users: 7418 },
+  { id: "b9", name: "Helix Yield", description: "Volatility-aware allocation strategy across stable pools", roi: 11, durationDays: 90, risk: "low", minInvestment: 100, active: true, users: 28311 },
+  { id: "b10", name: "Titan Arbitrage", description: "Statistical arbitrage engine across eight venues", roi: 34, durationDays: 60, risk: "high", minInvestment: 1500, active: true, users: 4126 },
+  { id: "b11", name: "Nova Grid", description: "Grid strategy with adaptive spacing for FX and crypto pairs", roi: 19, durationDays: 45, risk: "medium", minInvestment: 300, active: true, users: 13590 },
+  { id: "b12", name: "Zenith Edge", description: "Index and commodity CFD rotation model", roi: 23, durationDays: 90, risk: "medium", minInvestment: 600, active: true, users: 9074 },
+  { id: "b13", name: "Atlas Pulse", description: "Order-flow driven intraday execution bot", roi: 27, durationDays: 30, risk: "high", minInvestment: 900, active: true, users: 6255 },
+  { id: "b14", name: "Delta Scalper", description: "Micro-scalping engine on deep liquidity books", roi: 25, durationDays: 30, risk: "high", minInvestment: 500, active: true, users: 11482 },
+  { id: "b15", name: "Quantum Balance", description: "Balanced multi-strategy allocator with drawdown guard", roi: 14, durationDays: 60, risk: "low", minInvestment: 250, active: true, users: 19763 },
+];
+
+const extraSignals: Signal[] = [
+  { id: "s7", name: "Liquidity Sweep Signals", price: 2600, successRate: 71.2, features: ["Real-time notifications", "Expert analysis", "24/7 support"], active: true },
+  { id: "s8", name: "Order Block Signals", price: 3400, successRate: 74.5, features: ["Real-time notifications", "Institutional levels", "24/7 support"], active: true },
+  { id: "s9", name: "Golden Cross Signals", price: 1800, successRate: 66.3, features: ["Real-time notifications", "Swing setups", "Expert analysis"], active: true },
+  { id: "s10", name: "RSI Divergence Signals", price: 1200, successRate: 62.8, features: ["Real-time notifications", "Expert analysis"], active: true },
+  { id: "s11", name: "Volume Surge Signals", price: 2900, successRate: 70.1, features: ["Real-time notifications", "Volume heatmaps", "24/7 support"], active: true },
+  { id: "s12", name: "Fibonacci Reversal Signals", price: 4200, successRate: 79.6, features: ["Real-time notifications", "Expert analysis", "Dedicated analyst", "24/7 support"], active: true },
+];
+
+const extraTraders: Trader[] = [
+  { id: "t13", name: "Amara Okonkwo", strategy: "Crypto Specialist", roi: 176, pnl: 24810, winRate: 71, months: 14, active: true },
+  { id: "t14", name: "Henrik Larsen", strategy: "Swing Expert", roi: 162, pnl: 9820, winRate: 67, months: 22, active: true },
+  { id: "t15", name: "Mei Zhang", strategy: "HFT Expert", roi: 209, pnl: 61340, winRate: 78, months: 18, active: true },
+  { id: "t16", name: "Diego Marquez", strategy: "Index Macro", roi: 154, pnl: 7412, winRate: 64, months: 9, active: true },
+  { id: "t17", name: "Ingrid Solheim", strategy: "Commodities", roi: 191, pnl: 33027, winRate: 73, months: 27, active: true },
+  { id: "t18", name: "Rashid Karim", strategy: "Forex Expert", roi: 168, pnl: 15290, winRate: 69, months: 16, active: true },
+  { id: "t19", name: "Camille Dubois", strategy: "Day Trader", roi: 147, pnl: 5138, winRate: 66, months: 11, active: true },
+  { id: "t20", name: "Sung-ho Park", strategy: "PRO", roi: 213, pnl: 82650, winRate: 79, months: 31, active: true },
+  { id: "t21", name: "Beatriz Almeida", strategy: "Energy Sector", roi: 158, pnl: 11204, winRate: 65, months: 13, active: true },
+  { id: "t22", name: "Jonas Eriksen", strategy: "Swing Expert", roi: 172, pnl: 19486, winRate: 70, months: 20, active: true },
+  { id: "t23", name: "Naomi Rahman", strategy: "Crypto Specialist", roi: 199, pnl: 45912, winRate: 75, months: 24, active: true },
+  { id: "t24", name: "Viktor Novak", strategy: "PRO", roi: 165, pnl: 13875, winRate: 68, months: 12, active: true },
+];
+
+const extraMiningPlans: MiningPlan[] = [
+  { id: "m6", name: "Nitro Hash Farm", coin: "BTC", hashrate: "220 TH/s", pricePerUnit: 2500, dailyRoi: 2.3, durationDays: 90, active: true, kind: "crypto", equipment: "Antminer S21 Hydro", users: 4820 },
+  { id: "m7", name: "Polar ASIC Pod", coin: "LTC", hashrate: "9 GH/s", pricePerUnit: 1200, dailyRoi: 1.8, durationDays: 60, active: true, kind: "crypto", equipment: "Goldshell LT6 Array", users: 6913 },
+  { id: "m8", name: "Hydra GPU Node", coin: "ETH", hashrate: "3.4 GH/s", pricePerUnit: 800, dailyRoi: 1.7, durationDays: 45, active: true, kind: "crypto", equipment: "RTX 4090 Cluster", users: 10254 },
+  { id: "m9", name: "Doge Turbo Rig", coin: "DOGE", hashrate: "180 MH/s", pricePerUnit: 150, dailyRoi: 1.3, durationDays: 30, active: true, kind: "crypto", equipment: "Antminer L7", users: 17640 },
+  { id: "m10", name: "Titan Mega Farm", coin: "BTC", hashrate: "1.2 PH/s", pricePerUnit: 12000, dailyRoi: 3.1, durationDays: 180, active: true, kind: "crypto", equipment: "Whatsminer M63S Array", users: 1183 },
+  { id: "g4", name: "Summit Gold Claim", coin: "XAU", hashrate: "1.2 kg/mo", pricePerUnit: 750, dailyRoi: 1.6, durationDays: 60, active: true, kind: "gold", equipment: "Gravity Concentrator", users: 5904 },
+  { id: "g5", name: "Highland Refinery", coin: "XAU", hashrate: "4.5 kg/mo", pricePerUnit: 3200, dailyRoi: 2.3, durationDays: 120, active: true, kind: "gold", equipment: "Rotary Kiln Refinery", users: 2731 },
+  { id: "g6", name: "Delta Alluvial Line", coin: "XAU", hashrate: "0.8 kg/mo", pricePerUnit: 400, dailyRoi: 1.5, durationDays: 45, active: true, kind: "gold", equipment: "Alluvial Sluice Line", users: 8617 },
+  { id: "g7", name: "Sovereign Bullion Vault", coin: "XAU", hashrate: "14 kg/mo", pricePerUnit: 15000, dailyRoi: 3.2, durationDays: 180, active: true, kind: "gold", equipment: "Excavator Fleet", users: 842 },
+  { id: "g8", name: "Reef Hard-Rock Mill", coin: "XAU", hashrate: "6 kg/mo", pricePerUnit: 5000, dailyRoi: 2.6, durationDays: 150, active: true, kind: "gold", equipment: "Hard-Rock Ball Mill", users: 1958 },
+];
+
 const posFirst = ["Absolutely", "Genuinely", "Honestly", "Consistently", "Really"];
 const posBodies = [
   "the withdrawals hit my wallet in under an hour and the AI bots have been profitable every single week.",
