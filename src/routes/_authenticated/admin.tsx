@@ -772,8 +772,7 @@ function PaymentsTab() {
         </div>
         <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
           <div className="md:col-span-2"><Label className="text-xs">Name</Label><Input value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} placeholder="USDT (TRC20)" /></div>
-          <div><Label className="text-xs">Coin</Label><Input value={m.coin} onChange={(e) => setM({ ...m, coin: e.target.value.toUpperCase() })} /></div>
-          <div><Label className="text-xs">Network</Label><Input value={m.network} onChange={(e) => setM({ ...m, network: e.target.value })} /></div>
+          <CoinNetworkPicker coin={m.coin} network={m.network} onChange={(coin, network) => setM({ ...m, coin, network })} />
           <div><Label className="text-xs">Min (USD)</Label><Input type="number" value={m.minDeposit} onChange={(e) => setM({ ...m, minDeposit: Number(e.target.value) })} /></div>
           <Button onClick={() => {
             if (!m.name.trim()) { toast.error("Name is required"); return; }
