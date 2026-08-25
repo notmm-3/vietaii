@@ -7,10 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { useStore } from "@/lib/store";
+import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, type FeatureKey } from "@/lib/store";
+import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, Wallet, QrCode, Power } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, Wallet, QrCode, Power, LogIn, Plug } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -128,36 +129,166 @@ function StatsRow() {
 function UsersTab() {
   const users = useStore((s) => s.users);
   const wallets = useStore((s) => s.wallets);
+  const cryptoWallets = useStore((s) => s.cryptoWallets);
   const setSuspended = useStore((s) => s.setSuspended);
   const setVerified = useStore((s) => s.setVerified);
   const adjustBalance = useStore((s) => s.adjustBalance);
+  const setUserFeature = useStore((s) => s.setUserFeature);
+  const loginAsUser = useStore((s) => s.loginAsUser);
+  const navigate = useNavigate();
   const [q, setQ] = useState("");
   const list = users.filter((u) => u.email.toLowerCase().includes(q.toLowerCase()) || u.fullName.toLowerCase().includes(q.toLowerCase()));
+
   return (
     <Card className="glass-card p-4">
       <Input placeholder="Search users..." value={q} onChange={(e) => setQ(e.target.value)} className="mb-3" />
       <div className="space-y-2">
-        {list.map((u) => (
-          <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-            <div className="min-w-[180px]">
-              <div className="font-medium">{u.fullName}</div>
-              <div className="text-xs text-muted-foreground">{u.email}</div>
-              <div className="mt-1 flex gap-1">
-                <Badge variant="outline" className={u.role === "admin" ? "text-primary" : ""}>{u.role}</Badge>
-                {u.suspended && <Badge variant="outline" className="text-destructive">suspended</Badge>}
-                {u.verified && <Badge variant="outline" className="text-success">verified</Badge>}
+        {list.map((u) => {
+          const cryptoUsd = Object.entries(cryptoWallets[u.id] ?? {}).reduce((s, [c, amt]) => s + amt * (COIN_RATES[c] ?? 0), 0);
+          return (
+            <div key={u.id} className="space-y-3 rounded-lg border border-border/40 p-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-[180px]">
+                  <div className="font-medium">{u.fullName}</div>
+                  <div className="text-xs text-muted-foreground">{u.email}</div>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    <Badge variant="outline" className={u.role === "admin" ? "text-primary" : ""}>{u.role}</Badge>
+                    {u.suspended && <Badge variant="outline" className="text-destructive">suspended</Badge>}
+                    {u.verified && <Badge variant="outline" className="text-success">verified</Badge>}
+                  </div>
+                </div>
+                <div><div className="text-xs text-muted-foreground">Trading balance</div><div className="font-semibold">{fmtUsd(wallets[u.id]?.balance ?? 0)}</div></div>
+                <div><div className="text-xs text-muted-foreground">Profit</div><div className="font-semibold text-success">{fmtUsd(wallets[u.id]?.totalProfit ?? 0)}</div></div>
+                <div><div className="text-xs text-muted-foreground">Crypto wallet</div><div className="font-semibold">{fmtUsd(cryptoUsd)}</div></div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <FundDialog userId={u.id} />
+                <AssignProductDialog userId={u.id} />
+                <AdjustDialog userId={u.id} onAdjust={adjustBalance} />
+                <Button size="sm" variant="outline" onClick={() => setVerified(u.id, !u.verified)}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.verified ? "Unverify" : "Verify"}</Button>
+                <Button size="sm" variant="outline" className={u.suspended ? "" : "text-destructive"} onClick={() => { setSuspended(u.id, !u.suspended); toast.success(u.suspended ? "Unsuspended" : "Suspended"); }}>{u.suspended ? "Unsuspend" : <><ShieldOff className="mr-1 h-3.5 w-3.5" />Suspend</>}</Button>
+                {u.role !== "admin" && (
+                  <Button size="sm" variant="outline" onClick={() => {
+                    const r = loginAsUser(u.id);
+                    if (!r.ok) { toast.error(r.error!); return; }
+                    toast.success(`Signed in as ${u.fullName}`);
+                    navigate({ to: "/dashboard" });
+                  }}><LogIn className="mr-1 h-3.5 w-3.5" />Login as user</Button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-4 border-t border-border/40 pt-2 text-xs">
+                <label className="flex items-center gap-2">
+                  <Switch checked={u.cryptoWalletEnabled ?? true} onCheckedChange={(v) => { setUserFeature(u.id, "cryptoWallet", v); toast.success(`Crypto wallet ${v ? "enabled" : "disabled"} for ${u.fullName}`); }} />
+                  Crypto wallet
+                </label>
+                <label className="flex items-center gap-2">
+                  <Switch checked={u.spinEnabled ?? true} onCheckedChange={(v) => { setUserFeature(u.id, "spin", v); toast.success(`Spin & Win ${v ? "enabled" : "disabled"} for ${u.fullName}`); }} />
+                  Spin &amp; Win
+                </label>
               </div>
             </div>
-            <div className="text-sm"><div className="text-xs text-muted-foreground">Balance</div><div className="font-semibold">{fmtUsd(wallets[u.id]?.balance ?? 0)}</div></div>
-            <div className="flex flex-wrap gap-2">
-              <AdjustDialog userId={u.id} onAdjust={adjustBalance} />
-              <Button size="sm" variant="outline" onClick={() => setVerified(u.id, !u.verified)}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.verified ? "Unverify" : "Verify"}</Button>
-              <Button size="sm" variant="outline" className={u.suspended ? "" : "text-destructive"} onClick={() => { setSuspended(u.id, !u.suspended); toast.success(u.suspended ? "Unsuspended" : "Suspended"); }}>{u.suspended ? "Unsuspend" : <><ShieldOff className="mr-1 h-3.5 w-3.5" />Suspend</>}</Button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </Card>
+  );
+}
+
+function FundDialog({ userId }: { userId: string }) {
+  const adminFund = useStore((s) => s.adminFund);
+  const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState<"balance" | "profit" | "bonus" | "deposit" | "crypto">("balance");
+  const [amount, setAmount] = useState(500);
+  const [coin, setCoin] = useState("BTC");
+  const [note, setNote] = useState("Account funded by support");
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild><Button size="sm" className="gradient-primary text-primary-foreground"><Banknote className="mr-1 h-3.5 w-3.5" />Fund</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Fund user account</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label>Balance to fund</Label>
+            <Select value={target} onValueChange={(v) => setTarget(v as typeof target)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="balance">Trading balance</SelectItem>
+                <SelectItem value="profit">Profit (adds to balance)</SelectItem>
+                <SelectItem value="bonus">Bonus balance</SelectItem>
+                <SelectItem value="deposit">Deposit balance</SelectItem>
+                <SelectItem value="crypto">Crypto wallet</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {target === "crypto" && (
+            <div>
+              <Label>Coin</Label>
+              <Select value={coin} onValueChange={setCoin}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{COINS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          )}
+          <div><Label>Amount in USD (negative debits)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
+          <div><Label>Note</Label><Input value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
+            const r = adminFund(userId, target, amount, note, coin);
+            if (!r.ok) { toast.error(r.error!); return; }
+            toast.success("Account funded"); setOpen(false);
+          }}>Apply funding</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AssignProductDialog({ userId }: { userId: string }) {
+  const bots = useStore((s) => s.bots);
+  const signals = useStore((s) => s.signals);
+  const traders = useStore((s) => s.traders);
+  const adminAssignProduct = useStore((s) => s.adminAssignProduct);
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<"bot" | "signal" | "trader">("bot");
+  const [productId, setProductId] = useState(bots[0]?.id ?? "");
+  const [amount, setAmount] = useState(1000);
+  const options = kind === "bot" ? bots.map((b) => ({ id: b.id, name: b.name })) : kind === "signal" ? signals.map((s) => ({ id: s.id, name: s.name })) : traders.map((t) => ({ id: t.id, name: t.name }));
+  const selected = options.some((o) => o.id === productId) ? productId : options[0]?.id ?? "";
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild><Button size="sm" variant="outline"><Plug className="mr-1 h-3.5 w-3.5" />Connect product</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Connect a product instantly</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label>Type</Label>
+            <Select value={kind} onValueChange={(v) => { setKind(v as typeof kind); setProductId(""); }}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="bot">AI trading bot</SelectItem>
+                <SelectItem value="signal">Premium signal</SelectItem>
+                <SelectItem value="trader">Copy trader</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Product</Label>
+            <Select value={selected} onValueChange={setProductId}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{options.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          {kind !== "signal" && <div><Label>Invested amount (USD)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>}
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
+            const r = adminAssignProduct(userId, kind, selected, amount);
+            if (!r.ok) { toast.error(r.error!); return; }
+            toast.success("Product connected and active"); setOpen(false);
+          }}>Activate now</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -573,7 +704,25 @@ function SettingsTab() {
         Example: a {fmtUsd(1000)} transfer charges the sender a fee of {fmtUsd(1000 * (pct / 100) + flat)} — the recipient still gets the full {fmtUsd(1000)}.
       </div>
       <Button className="gradient-primary text-primary-foreground" onClick={() => { setTransferFee(pct, flat); toast.success("Transfer fee updated"); }}>Save Settings</Button>
+
+      <div className="border-t border-border/50 pt-4">
+        <div className="font-semibold">Platform features</div>
+        <p className="mb-3 text-xs text-muted-foreground">Turning a feature off hides it from every user's menu instantly. Per-user overrides live in the Users section.</p>
+        <FeatureToggle feature="cryptoWallet" label="Crypto Wallet" />
+        <FeatureToggle feature="spin" label="Spin & Win" />
+      </div>
     </Card>
+  );
+}
+
+function FeatureToggle({ feature, label }: { feature: FeatureKey; label: string }) {
+  const enabled = useStore((s) => s.settings.features?.[feature] ?? true);
+  const setGlobalFeature = useStore((s) => s.setGlobalFeature);
+  return (
+    <label className="mb-2 flex items-center justify-between rounded-lg border border-border/60 p-3 text-sm">
+      <span className="font-medium">{label}</span>
+      <Switch checked={enabled} onCheckedChange={(v) => { setGlobalFeature(feature, v); toast.success(`${label} ${v ? "enabled" : "disabled"} platform-wide`); }} />
+    </label>
   );
 }
 
@@ -615,9 +764,12 @@ function PaymentsTab() {
   const addDepositAddress = useStore((s) => s.addDepositAddress);
   const removeDepositAddress = useStore((s) => s.removeDepositAddress);
   const toggleDepositAddress = useStore((s) => s.toggleDepositAddress);
+  const addCryptoWalletAddress = useStore((s) => s.addCryptoWalletAddress);
+  const removeCryptoWalletAddress = useStore((s) => s.removeCryptoWalletAddress);
+  const toggleCryptoWalletAddress = useStore((s) => s.toggleCryptoWalletAddress);
+  const toggleWithdrawalMethod = useStore((s) => s.toggleWithdrawalMethod);
 
   const [m, setM] = useState({ name: "", coin: "BTC", network: "Bitcoin", minDeposit: 50, instructions: "" });
-  const [a, setA] = useState({ coin: "BTC", network: "Bitcoin", address: "", label: "" });
 
   return (
     <div className="space-y-4">
@@ -641,8 +793,7 @@ function PaymentsTab() {
         </div>
         <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
           <div className="md:col-span-2"><Label className="text-xs">Name</Label><Input value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} placeholder="USDT (TRC20)" /></div>
-          <div><Label className="text-xs">Coin</Label><Input value={m.coin} onChange={(e) => setM({ ...m, coin: e.target.value.toUpperCase() })} /></div>
-          <div><Label className="text-xs">Network</Label><Input value={m.network} onChange={(e) => setM({ ...m, network: e.target.value })} /></div>
+          <CoinNetworkPicker coin={m.coin} network={m.network} onChange={(coin, network) => setM({ ...m, coin, network })} />
           <div><Label className="text-xs">Min (USD)</Label><Input type="number" value={m.minDeposit} onChange={(e) => setM({ ...m, minDeposit: Number(e.target.value) })} /></div>
           <Button onClick={() => {
             if (!m.name.trim()) { toast.error("Name is required"); return; }
@@ -654,38 +805,113 @@ function PaymentsTab() {
         </div>
       </Card>
 
+      <AddressPoolCard
+        title="Deposit wallet address pool"
+        blurb="Used only for deposits and fee payments. Users get a random active address for the network they pick, with an auto-generated QR code."
+        addresses={settings.depositAddresses}
+        onAdd={addDepositAddress}
+        onToggle={toggleDepositAddress}
+        onRemove={removeDepositAddress}
+      />
+
+      <AddressPoolCard
+        title="Crypto wallet address pool"
+        blurb="A completely separate pool serving the users' Crypto Wallet receive addresses. Never mixed with the deposit pool."
+        addresses={settings.cryptoWalletAddresses}
+        onAdd={addCryptoWalletAddress}
+        onToggle={toggleCryptoWalletAddress}
+        onRemove={removeCryptoWalletAddress}
+      />
+
       <Card className="glass-card p-6">
-        <div className="mb-1 flex items-center gap-2 font-semibold"><QrCode className="h-4 w-4 text-primary" /> Wallet address pool</div>
-        <p className="mb-4 text-xs text-muted-foreground">Users are served a random active address from this pool based on the network they pick, and a QR code is generated automatically.</p>
+        <div className="mb-1 flex items-center gap-2 font-semibold"><ArrowDownUp className="h-4 w-4 text-primary" /> Withdrawal methods</div>
+        <p className="mb-4 text-xs text-muted-foreground">Enable or disable the payout options users can choose when requesting a withdrawal.</p>
         <div className="space-y-2">
-          {settings.depositAddresses.map((d) => (
-            <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-              <div className="min-w-[240px] flex-1">
-                <div className="font-medium">{d.coin} · {d.network}{d.label ? ` · ${d.label}` : ""}</div>
-                <div className="break-all font-mono text-xs text-muted-foreground">{d.address}</div>
+          {settings.withdrawalMethods.map((wm) => (
+            <div key={wm.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+              <div className="min-w-[220px] flex-1">
+                <div className="font-medium">{wm.name}</div>
+                <div className="text-xs text-muted-foreground">{wm.fields.join(" · ")}</div>
               </div>
               <div className="flex items-center gap-2">
-                <Badge className={d.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{d.active ? "active" : "disabled"}</Badge>
-                <Button size="sm" variant="outline" onClick={() => toggleDepositAddress(d.id)}><Power className="h-3.5 w-3.5" /></Button>
-                <Button size="sm" variant="outline" className="text-destructive" onClick={() => removeDepositAddress(d.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                <Badge className={wm.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{wm.active ? "active" : "disabled"}</Badge>
+                <Switch checked={wm.active} onCheckedChange={() => toggleWithdrawalMethod(wm.id)} />
               </div>
             </div>
           ))}
         </div>
-        <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
-          <div><Label className="text-xs">Coin</Label><Input value={a.coin} onChange={(e) => setA({ ...a, coin: e.target.value.toUpperCase() })} /></div>
-          <div><Label className="text-xs">Network</Label><Input value={a.network} onChange={(e) => setA({ ...a, network: e.target.value })} /></div>
-          <div className="md:col-span-2"><Label className="text-xs">Address</Label><Input value={a.address} onChange={(e) => setA({ ...a, address: e.target.value })} /></div>
-          <div><Label className="text-xs">Label</Label><Input value={a.label} onChange={(e) => setA({ ...a, label: e.target.value })} /></div>
-          <Button onClick={() => {
-            if (!a.address.trim()) { toast.error("Address is required"); return; }
-            addDepositAddress(a.coin, a.network, a.address.trim(), a.label || undefined);
-            setA({ coin: a.coin, network: a.network, address: "", label: "" });
-            toast.success("Address added to pool");
-          }}><Plus className="h-4 w-4" /></Button>
-        </div>
       </Card>
     </div>
+  );
+}
+
+function CoinNetworkPicker({ coin, network, onChange }: { coin: string; network: string; onChange: (coin: string, network: string) => void }) {
+  const entry = COIN_CATALOG.find((c) => c.symbol === coin);
+  const networks = entry?.networks ?? ALL_NETWORKS;
+  return (
+    <>
+      <div>
+        <Label className="text-xs">Coin</Label>
+        <Select value={coin} onValueChange={(v) => {
+          const e = COIN_CATALOG.find((c) => c.symbol === v);
+          onChange(v, e?.networks[0] ?? network);
+        }}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>{COIN_CATALOG.map((c) => <SelectItem key={c.symbol} value={c.symbol}>{c.symbol} — {c.name}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label className="text-xs">Network</Label>
+        <Select value={network} onValueChange={(v) => onChange(coin, v)}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>{networks.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+    </>
+  );
+}
+
+function AddressPoolCard({ title, blurb, addresses, onAdd, onToggle, onRemove }: {
+  title: string;
+  blurb: string;
+  addresses: { id: string; coin: string; network: string; label?: string; address: string; active: boolean }[];
+  onAdd: (coin: string, network: string, address: string, label?: string) => void;
+  onToggle: (id: string) => void;
+  onRemove: (id: string) => void;
+}) {
+  const [a, setA] = useState({ coin: "BTC", network: "Bitcoin", address: "", label: "" });
+  return (
+    <Card className="glass-card p-6">
+      <div className="mb-1 flex items-center gap-2 font-semibold"><QrCode className="h-4 w-4 text-primary" /> {title}</div>
+      <p className="mb-4 text-xs text-muted-foreground">{blurb}</p>
+      <div className="space-y-2">
+        {addresses.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No addresses in this pool yet</div>}
+        {addresses.map((d) => (
+          <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+            <div className="min-w-[240px] flex-1">
+              <div className="font-medium">{d.coin} · {d.network}{d.label ? ` · ${d.label}` : ""}</div>
+              <div className="break-all font-mono text-xs text-muted-foreground">{d.address}</div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge className={d.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{d.active ? "active" : "disabled"}</Badge>
+              <Button size="sm" variant="outline" onClick={() => onToggle(d.id)}><Power className="h-3.5 w-3.5" /></Button>
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => onRemove(d.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
+        <CoinNetworkPicker coin={a.coin} network={a.network} onChange={(coin, network) => setA({ ...a, coin, network })} />
+        <div className="md:col-span-2"><Label className="text-xs">Address</Label><Input value={a.address} onChange={(e) => setA({ ...a, address: e.target.value })} /></div>
+        <div><Label className="text-xs">Label</Label><Input value={a.label} onChange={(e) => setA({ ...a, label: e.target.value })} /></div>
+        <Button onClick={() => {
+          if (!a.address.trim()) { toast.error("Address is required"); return; }
+          onAdd(a.coin, a.network, a.address.trim(), a.label || undefined);
+          setA({ ...a, address: "", label: "" });
+          toast.success("Address added to pool");
+        }}><Plus className="h-4 w-4" /></Button>
+      </div>
+    </Card>
   );
 }
 
