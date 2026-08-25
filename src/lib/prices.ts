@@ -45,6 +45,9 @@ export function useCryptoPrices() {
 /** CoinGecko ids for the coins supported in the crypto wallet. */
 export const COIN_IDS: Record<string, string> = {
   BTC: "bitcoin", ETH: "ethereum", USDT: "tether", SOL: "solana", LTC: "litecoin", DOGE: "dogecoin",
+  USDC: "usd-coin", BNB: "binancecoin", XRP: "ripple", TRX: "tron", ADA: "cardano",
+  MATIC: "matic-network", AVAX: "avalanche-2", DOT: "polkadot", LINK: "chainlink",
+  TON: "the-open-network", ATOM: "cosmos", SHIB: "shiba-inu",
 };
 
 export type LiveRate = { price: number; change24h: number; dir: 1 | -1 | 0 };

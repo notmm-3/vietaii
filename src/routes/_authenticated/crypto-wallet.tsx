@@ -11,7 +11,7 @@ import { CoinIcon } from "@/components/coin-icon";
 import { useStore, COINS, COIN_RATES } from "@/lib/store";
 import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
-import { Copy, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity } from "lucide-react";
+import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/crypto-wallet")({
   head: () => ({ meta: [
@@ -42,6 +42,8 @@ function Page() {
   const holdings = cryptoWallets[user.id] ?? {};
   const totalUsd = COINS.reduce((sum, c) => sum + (holdings[c] ?? 0) * priceOf(c), 0);
   const [openCoin, setOpenCoin] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const visibleCoins = showAll ? [...COINS] : COINS.slice(0, 6);
   const [action, setAction] = useState<Action | null>(null);
 
   if (!enabled) return null;
@@ -92,7 +94,7 @@ function Page() {
           <span className="text-xs text-muted-foreground">{COINS.length} coins · live</span>
         </div>
         <div className="divide-y divide-border/50">
-          {COINS.map((c) => {
+          {visibleCoins.map((c) => {
             const amt = holdings[c] ?? 0;
             const price = priceOf(c);
             const usd = amt * price;
@@ -127,6 +129,11 @@ function Page() {
               </button>
             );
           })}
+        </div>
+        <div className="border-t border-border/60 p-3">
+          <Button variant="ghost" className="w-full" onClick={() => setShowAll((v) => !v)}>
+            {showAll ? <><ChevronUp className="mr-1 h-4 w-4" /> Show less</> : <><ChevronDown className="mr-1 h-4 w-4" /> Show more ({COINS.length - visibleCoins.length} more coins)</>}
+          </Button>
         </div>
       </Card>
     </div>
