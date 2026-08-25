@@ -22,12 +22,12 @@ export const Route = createFileRoute("/_authenticated/spin")({
 });
 
 const SLICE_COLORS = [
-  "hsl(var(--primary))",
-  "hsl(var(--accent))",
-  "hsl(var(--success))",
-  "hsl(var(--warning))",
-  "hsl(var(--destructive))",
-  "hsl(var(--muted-foreground))",
+  "var(--primary)",
+  "var(--accent)",
+  "var(--success)",
+  "var(--warning)",
+  "var(--destructive)",
+  "var(--muted-foreground)",
 ];
 
 function Page() {
