@@ -87,7 +87,7 @@ function Web3FundPanel() {
   const [open, setOpen] = useState(false);
   const [coin, setCoin] = useState<string | null>(null);
   const [amount, setAmount] = useState(100);
-  const rate = coin ? (rates[coin] ?? COIN_RATES[coin] ?? 0) : 0;
+  const rate = coin ? (rates[coin]?.price ?? COIN_RATES[coin] ?? 0) : 0;
 
   return (
     <div className="space-y-4">
@@ -111,10 +111,10 @@ function Web3FundPanel() {
                   onClick={() => setCoin(c)}
                   className="flex items-center gap-2 rounded-lg border border-border/60 p-3 text-left text-sm transition-colors hover:border-primary/50 hover:bg-muted/40"
                 >
-                  <CoinIcon symbol={c} className="h-6 w-6" />
+                  <CoinIcon coin={c} size={24} />
                   <div>
                     <div className="font-semibold">{c}</div>
-                    <div className="text-[11px] text-muted-foreground">{fmtUsd(rates[c] ?? COIN_RATES[c] ?? 0, 2)}</div>
+                    <div className="text-[11px] text-muted-foreground">{fmtUsd(rates[c]?.price ?? COIN_RATES[c] ?? 0, 2)}</div>
                   </div>
                 </button>
               ))}
@@ -122,7 +122,7 @@ function Web3FundPanel() {
           ) : (
             <div className="space-y-3">
               <div className="flex items-center gap-2 rounded-lg border border-border/60 p-3">
-                <CoinIcon symbol={coin} className="h-8 w-8" />
+                <CoinIcon coin={coin} size={32} />
                 <div>
                   <div className="font-semibold">{coin}</div>
                   <div className="text-xs text-muted-foreground">Live rate {fmtUsd(rate)}</div>
