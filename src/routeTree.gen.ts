@@ -34,11 +34,9 @@ import { Route as AuthenticatedInvestmentPlansRouteImport } from './routes/_auth
 import { Route as AuthenticatedGoldMiningRouteImport } from './routes/_authenticated/gold-mining'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCryptoWalletRouteImport } from './routes/_authenticated/crypto-wallet'
-import { Route as AuthenticatedCreditRouteImport } from './routes/_authenticated/credit'
 import { Route as AuthenticatedCopyTradingRouteImport } from './routes/_authenticated/copy-trading'
 import { Route as AuthenticatedAiBotsRouteImport } from './routes/_authenticated/ai-bots'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
-import { Route as AuthenticatedAccountVerifiedRouteImport } from './routes/_authenticated/account-verified'
 
 const ReviewsRoute = ReviewsRouteImport.update({
   id: '/reviews',
@@ -168,11 +166,6 @@ const AuthenticatedCryptoWalletRoute =
     path: '/crypto-wallet',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedCreditRoute = AuthenticatedCreditRouteImport.update({
-  id: '/credit',
-  path: '/credit',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedCopyTradingRoute =
   AuthenticatedCopyTradingRouteImport.update({
     id: '/copy-trading',
@@ -189,12 +182,6 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedAccountVerifiedRoute =
-  AuthenticatedAccountVerifiedRouteImport.update({
-    id: '/account-verified',
-    path: '/account-verified',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -205,11 +192,9 @@ export interface FileRoutesByFullPath {
   '/company': typeof CompanyRoute
   '/help': typeof HelpRoute
   '/reviews': typeof ReviewsRoute
-  '/account-verified': typeof AuthenticatedAccountVerifiedRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/ai-bots': typeof AuthenticatedAiBotsRoute
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
-  '/credit': typeof AuthenticatedCreditRoute
   '/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/gold-mining': typeof AuthenticatedGoldMiningRoute
@@ -236,11 +221,9 @@ export interface FileRoutesByTo {
   '/company': typeof CompanyRoute
   '/help': typeof HelpRoute
   '/reviews': typeof ReviewsRoute
-  '/account-verified': typeof AuthenticatedAccountVerifiedRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/ai-bots': typeof AuthenticatedAiBotsRoute
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
-  '/credit': typeof AuthenticatedCreditRoute
   '/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/gold-mining': typeof AuthenticatedGoldMiningRoute
@@ -269,11 +252,9 @@ export interface FileRoutesById {
   '/company': typeof CompanyRoute
   '/help': typeof HelpRoute
   '/reviews': typeof ReviewsRoute
-  '/_authenticated/account-verified': typeof AuthenticatedAccountVerifiedRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/ai-bots': typeof AuthenticatedAiBotsRoute
   '/_authenticated/copy-trading': typeof AuthenticatedCopyTradingRoute
-  '/_authenticated/credit': typeof AuthenticatedCreditRoute
   '/_authenticated/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/gold-mining': typeof AuthenticatedGoldMiningRoute
@@ -302,11 +283,9 @@ export interface FileRouteTypes {
     | '/company'
     | '/help'
     | '/reviews'
-    | '/account-verified'
     | '/admin'
     | '/ai-bots'
     | '/copy-trading'
-    | '/credit'
     | '/crypto-wallet'
     | '/dashboard'
     | '/gold-mining'
@@ -333,11 +312,9 @@ export interface FileRouteTypes {
     | '/company'
     | '/help'
     | '/reviews'
-    | '/account-verified'
     | '/admin'
     | '/ai-bots'
     | '/copy-trading'
-    | '/credit'
     | '/crypto-wallet'
     | '/dashboard'
     | '/gold-mining'
@@ -365,11 +342,9 @@ export interface FileRouteTypes {
     | '/company'
     | '/help'
     | '/reviews'
-    | '/_authenticated/account-verified'
     | '/_authenticated/admin'
     | '/_authenticated/ai-bots'
     | '/_authenticated/copy-trading'
-    | '/_authenticated/credit'
     | '/_authenticated/crypto-wallet'
     | '/_authenticated/dashboard'
     | '/_authenticated/gold-mining'
@@ -577,13 +552,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCryptoWalletRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/credit': {
-      id: '/_authenticated/credit'
-      path: '/credit'
-      fullPath: '/credit'
-      preLoaderRoute: typeof AuthenticatedCreditRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/copy-trading': {
       id: '/_authenticated/copy-trading'
       path: '/copy-trading'
@@ -605,22 +573,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/account-verified': {
-      id: '/_authenticated/account-verified'
-      path: '/account-verified'
-      fullPath: '/account-verified'
-      preLoaderRoute: typeof AuthenticatedAccountVerifiedRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
   }
 }
 
 interface AuthenticatedRouteChildren {
-  AuthenticatedAccountVerifiedRoute: typeof AuthenticatedAccountVerifiedRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAiBotsRoute: typeof AuthenticatedAiBotsRoute
   AuthenticatedCopyTradingRoute: typeof AuthenticatedCopyTradingRoute
-  AuthenticatedCreditRoute: typeof AuthenticatedCreditRoute
   AuthenticatedCryptoWalletRoute: typeof AuthenticatedCryptoWalletRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedGoldMiningRoute: typeof AuthenticatedGoldMiningRoute
@@ -640,11 +599,9 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedAccountVerifiedRoute: AuthenticatedAccountVerifiedRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAiBotsRoute: AuthenticatedAiBotsRoute,
   AuthenticatedCopyTradingRoute: AuthenticatedCopyTradingRoute,
-  AuthenticatedCreditRoute: AuthenticatedCreditRoute,
   AuthenticatedCryptoWalletRoute: AuthenticatedCryptoWalletRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedGoldMiningRoute: AuthenticatedGoldMiningRoute,
