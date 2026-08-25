@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
+import { DepositAddressPanel } from "@/components/deposit-address-panel";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
 import { ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet as WalletIcon } from "lucide-react";
@@ -25,9 +26,7 @@ function Page() {
   const user = useStore((s) => s.currentUser())!;
   const wallet = useStore((s) => s.wallets[user.id]);
   const transactions = useStore((s) => s.transactions);
-  const requestDeposit = useStore((s) => s.requestDeposit);
   const requestWithdrawal = useStore((s) => s.requestWithdrawal);
-  const [dep, setDep] = useState(500);
   const [wd, setWd] = useState(100);
   const txs = transactions.filter((t) => t.userId === user.id);
 
@@ -50,11 +49,8 @@ function Page() {
             <TabsTrigger value="withdraw"><ArrowUpFromLine className="mr-1.5 h-4 w-4" /> Withdraw</TabsTrigger>
             <TabsTrigger value="transfer"><ArrowLeftRight className="mr-1.5 h-4 w-4" /> Transfer</TabsTrigger>
           </TabsList>
-          <TabsContent value="deposit" className="mt-6 space-y-4 max-w-md">
-            <Label>Amount (USD)</Label>
-            <Input type="number" value={dep} onChange={(e) => setDep(Number(e.target.value))} />
-            <div className="flex gap-2">{[100, 500, 1000, 5000].map((v) => <Button key={v} variant="outline" size="sm" onClick={() => setDep(v)}>${v}</Button>)}</div>
-            <Button className="w-full gradient-primary text-primary-foreground" onClick={() => { requestDeposit(dep); toast.success("Deposit request submitted"); }}>Submit Deposit Request</Button>
+          <TabsContent value="deposit" className="mt-6">
+            <DepositAddressPanel />
           </TabsContent>
           <TabsContent value="withdraw" className="mt-6 space-y-4 max-w-md">
             <Label>Amount (USD)</Label>

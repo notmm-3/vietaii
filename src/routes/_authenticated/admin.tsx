@@ -1,17 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, Wallet, QrCode, Power } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -30,47 +29,81 @@ function Admin() {
   useEffect(() => { if (user && user.role !== "admin") navigate({ to: "/dashboard" }); }, [user, navigate]);
   if (!user || user.role !== "admin") return null;
 
+  return <AdminConsole />;
+}
+
+const SECTIONS: { group: string; items: { id: string; label: string; icon: any; render: () => ReactElement }[] }[] = [
+  { group: "People", items: [
+    { id: "users", label: "Users", icon: Users, render: () => <UsersTab /> },
+    { id: "kyc", label: "KYC Verification", icon: Fingerprint, render: () => <KycTab /> },
+  ]},
+  { group: "Money", items: [
+    { id: "funds", label: "Deposits & Withdrawals", icon: ArrowDownUp, render: () => <FundsTab /> },
+    { id: "txs", label: "Transactions", icon: Receipt, render: () => <TxsTab /> },
+    { id: "loans", label: "Loans", icon: Banknote, render: () => <LoansTab /> },
+    { id: "payments", label: "Payment Methods", icon: Wallet, render: () => <PaymentsTab /> },
+  ]},
+  { group: "Products", items: [
+    { id: "plans", label: "Investment Plans", icon: PieChart, render: () => <PlansTab /> },
+    { id: "bots", label: "AI Bots", icon: Bot, render: () => <BotsTab /> },
+    { id: "signals", label: "Premium Signals", icon: Zap, render: () => <SignalsTab /> },
+    { id: "traders", label: "Copy Traders", icon: Copy, render: () => <TradersTab /> },
+    { id: "mining", label: "Mining & Gold", icon: Cpu, render: () => <MiningTab /> },
+  ]},
+  { group: "Engagement", items: [
+    { id: "spin", label: "Spin & Win", icon: TicketPercent, render: () => <SpinTab /> },
+    { id: "reviews", label: "Reviews", icon: Star, render: () => <ReviewsTab /> },
+    { id: "notifs", label: "Notifications", icon: Bell, render: () => <NotifsTab /> },
+  ]},
+  { group: "System", items: [
+    { id: "generators", label: "Bulk Generators", icon: Sparkles, render: () => <GeneratorsTab /> },
+    { id: "settings", label: "Settings", icon: Settings, render: () => <SettingsTab /> },
+  ]},
+];
+
+function AdminConsole() {
+  const [active, setActive] = useState("users");
+  const flat = SECTIONS.flatMap((g) => g.items);
+  const current = flat.find((i) => i.id === active) ?? flat[0]!;
+
   return (
     <div className="space-y-6">
-      <div>
-        <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs text-primary">ADMIN CONSOLE</div>
-        <h1 className="mt-2 font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Platform Control</h1>
-      </div>
       <StatsRow />
-      <Tabs defaultValue="users">
-        <TabsList className="flex flex-wrap h-auto">
-          <TabsTrigger value="users"><Users className="mr-1.5 h-4 w-4" />Users</TabsTrigger>
-          <TabsTrigger value="txs"><Receipt className="mr-1.5 h-4 w-4" />Transactions</TabsTrigger>
-          <TabsTrigger value="funds"><ArrowDownUp className="mr-1.5 h-4 w-4" />Deposits & Withdrawals</TabsTrigger>
-          <TabsTrigger value="plans"><PieChart className="mr-1.5 h-4 w-4" />Investment Plans</TabsTrigger>
-          <TabsTrigger value="bots"><Bot className="mr-1.5 h-4 w-4" />Bots</TabsTrigger>
-          <TabsTrigger value="signals"><Zap className="mr-1.5 h-4 w-4" />Signals</TabsTrigger>
-          <TabsTrigger value="traders"><Copy className="mr-1.5 h-4 w-4" />Copy Traders</TabsTrigger>
-          <TabsTrigger value="mining"><Cpu className="mr-1.5 h-4 w-4" />Mining</TabsTrigger>
-          <TabsTrigger value="kyc"><Fingerprint className="mr-1.5 h-4 w-4" />KYC</TabsTrigger>
-          <TabsTrigger value="spin"><TicketPercent className="mr-1.5 h-4 w-4" />Spin Wins</TabsTrigger>
-          <TabsTrigger value="loans"><Banknote className="mr-1.5 h-4 w-4" />Loans</TabsTrigger>
-          <TabsTrigger value="reviews"><Star className="mr-1.5 h-4 w-4" />Reviews</TabsTrigger>
-          <TabsTrigger value="generators"><Sparkles className="mr-1.5 h-4 w-4" />Generators</TabsTrigger>
-          <TabsTrigger value="notifs"><Bell className="mr-1.5 h-4 w-4" />Notifications</TabsTrigger>
-          <TabsTrigger value="settings"><Settings className="mr-1.5 h-4 w-4" />Settings</TabsTrigger>
-        </TabsList>
-        <TabsContent value="users" className="mt-4"><UsersTab /></TabsContent>
-        <TabsContent value="txs" className="mt-4"><TxsTab /></TabsContent>
-        <TabsContent value="funds" className="mt-4"><FundsTab /></TabsContent>
-        <TabsContent value="plans" className="mt-4"><PlansTab /></TabsContent>
-        <TabsContent value="bots" className="mt-4"><BotsTab /></TabsContent>
-        <TabsContent value="signals" className="mt-4"><SignalsTab /></TabsContent>
-        <TabsContent value="traders" className="mt-4"><TradersTab /></TabsContent>
-        <TabsContent value="mining" className="mt-4"><MiningTab /></TabsContent>
-        <TabsContent value="kyc" className="mt-4"><KycTab /></TabsContent>
-        <TabsContent value="spin" className="mt-4"><SpinTab /></TabsContent>
-        <TabsContent value="loans" className="mt-4"><LoansTab /></TabsContent>
-        <TabsContent value="reviews" className="mt-4"><ReviewsTab /></TabsContent>
-        <TabsContent value="generators" className="mt-4"><GeneratorsTab /></TabsContent>
-        <TabsContent value="notifs" className="mt-4"><NotifsTab /></TabsContent>
-        <TabsContent value="settings" className="mt-4"><SettingsTab /></TabsContent>
-      </Tabs>
+      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+        {/* Mobile section picker */}
+        <div className="lg:hidden">
+          <Select value={active} onValueChange={setActive}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {flat.map((i) => <SelectItem key={i.id} value={i.id}>{i.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        {/* Desktop nav */}
+        <nav className="hidden space-y-5 lg:block">
+          {SECTIONS.map((g) => (
+            <div key={g.group}>
+              <div className="px-2 pb-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">{g.group}</div>
+              <div className="space-y-1">
+                {g.items.map((i) => (
+                  <button
+                    key={i.id}
+                    onClick={() => setActive(i.id)}
+                    className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${active === i.id ? "gradient-primary text-primary-foreground shadow" : "text-muted-foreground hover:bg-muted"}`}
+                  >
+                    <i.icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{i.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+        <section className="min-w-0 space-y-4">
+          <h1 className="font-[Space_Grotesk] text-xl font-bold md:text-2xl">{current.label}</h1>
+          {current.render()}
+        </section>
+      </div>
     </div>
   );
 }
@@ -575,6 +608,87 @@ function GeneratorsTab() {
   );
 }
 
+function PaymentsTab() {
+  const settings = useStore((s) => s.settings);
+  const upsertPaymentMethod = useStore((s) => s.upsertPaymentMethod);
+  const deletePaymentMethod = useStore((s) => s.deletePaymentMethod);
+  const addDepositAddress = useStore((s) => s.addDepositAddress);
+  const removeDepositAddress = useStore((s) => s.removeDepositAddress);
+  const toggleDepositAddress = useStore((s) => s.toggleDepositAddress);
+
+  const [m, setM] = useState({ name: "", coin: "BTC", network: "Bitcoin", minDeposit: 50, instructions: "" });
+  const [a, setA] = useState({ coin: "BTC", network: "Bitcoin", address: "", label: "" });
+
+  return (
+    <div className="space-y-4">
+      <Card className="glass-card p-6">
+        <div className="mb-1 flex items-center gap-2 font-semibold"><Wallet className="h-4 w-4 text-primary" /> Payment methods</div>
+        <p className="mb-4 text-xs text-muted-foreground">These are the deposit options users can choose from. Disabled methods are hidden from the wallet.</p>
+        <div className="space-y-2">
+          {settings.paymentMethods.map((pm) => (
+            <div key={pm.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+              <div className="min-w-[220px] flex-1">
+                <div className="font-medium">{pm.name}</div>
+                <div className="text-xs text-muted-foreground">{pm.coin} · {pm.network} · min {fmtUsd(pm.minDeposit)}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge className={pm.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{pm.active ? "active" : "disabled"}</Badge>
+                <Button size="sm" variant="outline" onClick={() => upsertPaymentMethod({ ...pm, active: !pm.active })}><Power className="h-3.5 w-3.5" /></Button>
+                <Button size="sm" variant="outline" className="text-destructive" onClick={() => deletePaymentMethod(pm.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
+          <div className="md:col-span-2"><Label className="text-xs">Name</Label><Input value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} placeholder="USDT (TRC20)" /></div>
+          <div><Label className="text-xs">Coin</Label><Input value={m.coin} onChange={(e) => setM({ ...m, coin: e.target.value.toUpperCase() })} /></div>
+          <div><Label className="text-xs">Network</Label><Input value={m.network} onChange={(e) => setM({ ...m, network: e.target.value })} /></div>
+          <div><Label className="text-xs">Min (USD)</Label><Input type="number" value={m.minDeposit} onChange={(e) => setM({ ...m, minDeposit: Number(e.target.value) })} /></div>
+          <Button onClick={() => {
+            if (!m.name.trim()) { toast.error("Name is required"); return; }
+            upsertPaymentMethod({ id: crypto.randomUUID(), name: m.name, coin: m.coin, network: m.network, minDeposit: m.minDeposit, instructions: m.instructions || undefined, active: true });
+            setM({ name: "", coin: "BTC", network: "Bitcoin", minDeposit: 50, instructions: "" });
+            toast.success("Payment method added");
+          }}><Plus className="h-4 w-4" /></Button>
+          <div className="md:col-span-6"><Label className="text-xs">Instructions shown to users (optional)</Label><Input value={m.instructions} onChange={(e) => setM({ ...m, instructions: e.target.value })} placeholder="Send only USDT over TRC20." /></div>
+        </div>
+      </Card>
+
+      <Card className="glass-card p-6">
+        <div className="mb-1 flex items-center gap-2 font-semibold"><QrCode className="h-4 w-4 text-primary" /> Wallet address pool</div>
+        <p className="mb-4 text-xs text-muted-foreground">Users are served a random active address from this pool based on the network they pick, and a QR code is generated automatically.</p>
+        <div className="space-y-2">
+          {settings.depositAddresses.map((d) => (
+            <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+              <div className="min-w-[240px] flex-1">
+                <div className="font-medium">{d.coin} · {d.network}{d.label ? ` · ${d.label}` : ""}</div>
+                <div className="break-all font-mono text-xs text-muted-foreground">{d.address}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge className={d.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{d.active ? "active" : "disabled"}</Badge>
+                <Button size="sm" variant="outline" onClick={() => toggleDepositAddress(d.id)}><Power className="h-3.5 w-3.5" /></Button>
+                <Button size="sm" variant="outline" className="text-destructive" onClick={() => removeDepositAddress(d.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
+          <div><Label className="text-xs">Coin</Label><Input value={a.coin} onChange={(e) => setA({ ...a, coin: e.target.value.toUpperCase() })} /></div>
+          <div><Label className="text-xs">Network</Label><Input value={a.network} onChange={(e) => setA({ ...a, network: e.target.value })} /></div>
+          <div className="md:col-span-2"><Label className="text-xs">Address</Label><Input value={a.address} onChange={(e) => setA({ ...a, address: e.target.value })} /></div>
+          <div><Label className="text-xs">Label</Label><Input value={a.label} onChange={(e) => setA({ ...a, label: e.target.value })} /></div>
+          <Button onClick={() => {
+            if (!a.address.trim()) { toast.error("Address is required"); return; }
+            addDepositAddress(a.coin, a.network, a.address.trim(), a.label || undefined);
+            setA({ coin: a.coin, network: a.network, address: "", label: "" });
+            toast.success("Address added to pool");
+          }}><Plus className="h-4 w-4" /></Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 function KycTab() {
   const users = useStore((s) => s.users);
   const kyc = useStore((s) => s.kyc);
@@ -627,11 +741,22 @@ function SpinTab() {
   const prizes = useStore((s) => s.spinPrizes);
   const upsertPrize = useStore((s) => s.upsertSpinPrize);
   const deletePrize = useStore((s) => s.deleteSpinPrize);
+  const freeDailySpins = useStore((st) => st.settings.freeDailySpins);
+  const setFreeDailySpins = useStore((st) => st.setFreeDailySpins);
+  const [spins, setSpins] = useState(freeDailySpins);
   const [newPrize, setNewPrize] = useState({ label: "", kind: "cash" as const, value: 0, weight: 10, active: true });
   const userMap = Object.fromEntries(users.map((u) => [u.id, u]));
 
   return (
     <div className="space-y-4">
+      <Card className="glass-card p-6">
+        <div className="mb-1 font-semibold">Free daily spins</div>
+        <p className="mb-3 text-xs text-muted-foreground">How many free spins each user gets per day.</p>
+        <div className="flex items-end gap-3">
+          <div><Label className="text-xs">Spins per day</Label><Input type="number" min={0} className="w-28" value={spins} onChange={(e) => setSpins(Number(e.target.value))} /></div>
+          <Button className="gradient-primary text-primary-foreground" onClick={() => { setFreeDailySpins(spins); toast.success("Daily spin allowance updated"); }}>Save</Button>
+        </div>
+      </Card>
       <Card className="glass-card p-6">
         <div className="mb-3 font-semibold flex items-center gap-2"><TicketPercent className="h-4 w-4 text-primary" /> Spin Prize Pool</div>
         <div className="space-y-2">
@@ -640,9 +765,13 @@ function SpinTab() {
               <div className="flex items-center gap-2">
                 <Badge variant="outline">{p.kind}</Badge>
                 <span>{p.label}</span>
-                <span className="text-muted-foreground">{p.kind === "cash" || p.kind === "bonus" ? `$${p.value}` : "item"} · weight {p.weight}</span>
               </div>
-              <Button size="sm" variant="outline" className="text-destructive" onClick={() => deletePrize(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+              <div className="flex items-center gap-2">
+                <div><Label className="text-[10px] text-muted-foreground">Value $</Label><Input type="number" className="h-8 w-24" value={p.value} onChange={(e) => upsertPrize({ ...p, value: Number(e.target.value) })} /></div>
+                <div><Label className="text-[10px] text-muted-foreground">Weight</Label><Input type="number" className="h-8 w-20" value={p.weight} onChange={(e) => upsertPrize({ ...p, weight: Number(e.target.value) })} /></div>
+                <Button size="sm" variant="outline" onClick={() => upsertPrize({ ...p, active: !p.active })}><Power className="h-3.5 w-3.5" /></Button>
+                <Button size="sm" variant="outline" className="text-destructive" onClick={() => deletePrize(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+              </div>
             </div>
           ))}
         </div>

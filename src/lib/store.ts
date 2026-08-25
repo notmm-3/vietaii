@@ -236,10 +236,19 @@ export type KycSubmission = {
   submittedAt?: string;
 };
 
-export type DepositAddress = { id: string; coin: string; address: string };
+export type DepositAddress = { id: string; coin: string; network: string; label?: string; address: string; active: boolean };
+export type PaymentMethod = { id: string; name: string; coin: string; network: string; instructions?: string; minDeposit: number; active: boolean };
 
 export const COIN_RATES: Record<string, number> = { BTC: 97250, ETH: 3415, USDT: 1, SOL: 188, LTC: 96, DOGE: 0.16 };
 export const COINS = ["BTC", "ETH", "USDT", "SOL", "LTC", "DOGE"] as const;
+export const NETWORKS: Record<string, string[]> = {
+  BTC: ["Bitcoin", "Lightning"],
+  ETH: ["ERC20", "Arbitrum", "Base"],
+  USDT: ["TRC20", "ERC20", "BEP20", "Polygon"],
+  SOL: ["Solana"],
+  LTC: ["Litecoin"],
+  DOGE: ["Dogecoin"],
+};
 
 const emptyWallet = (): Wallet => ({ balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 });
 
@@ -254,16 +263,27 @@ const seedSpinPrizes: SpinPrize[] = [
   { id: "sp8", label: "Try Again", kind: "nothing", value: 0, weight: 40, active: true },
 ];
 
-const seedDepositAddresses: DepositAddress[] = [
-  { id: "da1", coin: "BTC", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh" },
-  { id: "da2", coin: "BTC", address: "bc1q9h4yzv8e2p5q7m0w3k6x8j4r2t9u1v5c7n0s3d" },
-  { id: "da3", coin: "ETH", address: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F" },
-  { id: "da4", coin: "ETH", address: "0x2546BcD3c84621e976D8185a91A922aE77ECEc30" },
-  { id: "da5", coin: "USDT", address: "TXYZopGHdj2j5Kj9yqQZa7bPLf8gHnM3kR" },
-  { id: "da6", coin: "USDT", address: "TQn9Y2khEsLMWD7xwM4pRbT8vF3uKcJ5yN" },
-  { id: "da7", coin: "SOL", address: "7EcDhSYGxXyscszYEp35gHNmJMKVWAvd8vYbGpTQKwHN" },
-  { id: "da8", coin: "LTC", address: "ltc1q9h4yzv8e2p5q7m0w3k6x8j4r2t9u1v5c7n0s3d" },
+const seedPaymentMethods: PaymentMethod[] = [
+  { id: "pm1", name: "Bitcoin", coin: "BTC", network: "Bitcoin", instructions: "Send only BTC on the Bitcoin network.", minDeposit: 50, active: true },
+  { id: "pm2", name: "Ethereum", coin: "ETH", network: "ERC20", instructions: "Send only ETH on the Ethereum (ERC20) network.", minDeposit: 50, active: true },
+  { id: "pm3", name: "Tether TRC20", coin: "USDT", network: "TRC20", instructions: "Send only USDT on the Tron (TRC20) network.", minDeposit: 20, active: true },
+  { id: "pm4", name: "Tether ERC20", coin: "USDT", network: "ERC20", instructions: "Send only USDT on the Ethereum (ERC20) network.", minDeposit: 50, active: true },
+  { id: "pm5", name: "Solana", coin: "SOL", network: "Solana", instructions: "Send only SOL on the Solana network.", minDeposit: 20, active: true },
+  { id: "pm6", name: "Litecoin", coin: "LTC", network: "Litecoin", instructions: "Send only LTC on the Litecoin network.", minDeposit: 20, active: true },
 ];
+
+const seedDepositAddresses: DepositAddress[] = [
+  { id: "da1", coin: "BTC", network: "Bitcoin", label: "BTC Pool 1", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh", active: true },
+  { id: "da2", coin: "BTC", network: "Bitcoin", label: "BTC Pool 2", address: "bc1q9h4yzv8e2p5q7m0w3k6x8j4r2t9u1v5c7n0s3d", active: true },
+  { id: "da3", coin: "ETH", network: "ERC20", label: "ETH Pool 1", address: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F", active: true },
+  { id: "da4", coin: "ETH", network: "ERC20", label: "ETH Pool 2", address: "0x2546BcD3c84621e976D8185a91A922aE77ECEc30", active: true },
+  { id: "da5", coin: "USDT", network: "TRC20", label: "USDT Tron 1", address: "TXYZopGHdj2j5Kj9yqQZa7bPLf8gHnM3kR", active: true },
+  { id: "da6", coin: "USDT", network: "TRC20", label: "USDT Tron 2", address: "TQn9Y2khEsLMWD7xwM4pRbT8vF3uKcJ5yN", active: true },
+  { id: "da9", coin: "USDT", network: "ERC20", label: "USDT ERC20 1", address: "0x9f8Ba1B4C2eD7a1a3B0c7D91E5f4A6c8B2d3E7F1", active: true },
+  { id: "da7", coin: "SOL", network: "Solana", label: "SOL Pool 1", address: "7EcDhSYGxXyscszYEp35gHNmJMKVWAvd8vYbGpTQKwHN", active: true },
+  { id: "da8", coin: "LTC", network: "Litecoin", label: "LTC Pool 1", address: "ltc1q9h4yzv8e2p5q7m0w3k6x8j4r2t9u1v5c7n0s3d", active: true },
+];
+
 
 type AppState = {
   users: User[];
@@ -291,6 +311,8 @@ type AppState = {
     loanDailyRatePct: number;
     depositAddresses: DepositAddress[];
     addressCursor: number;
+    paymentMethods: PaymentMethod[];
+    freeDailySpins: number;
   };
   spinPrizes: SpinPrize[];
   spinWins: SpinWin[];
@@ -387,8 +409,14 @@ type AppState = {
   settleCryptoTx: (id: string, approve: boolean) => void;
   fundTradingFromCrypto: (coin: string, amount: number) => { ok: boolean; error?: string };
   withdrawTradingToCrypto: (coin: string, usd: number) => { ok: boolean; error?: string };
-  addDepositAddress: (coin: string, address: string) => void;
+  addDepositAddress: (coin: string, network: string, address: string, label?: string) => void;
   removeDepositAddress: (id: string) => void;
+  toggleDepositAddress: (id: string) => void;
+  randomDepositAddress: (coin: string, network?: string) => DepositAddress | null;
+  upsertPaymentMethod: (m: PaymentMethod) => void;
+  deletePaymentMethod: (id: string) => void;
+  setFreeDailySpins: (n: number) => void;
+  spinsLeftToday: (userId: string) => number;
 
   submitKyc: (data: { firstName: string; middleName?: string; lastName: string; email: string; phone: string; address: string; selfie?: string; idImage?: string }) => { ok: boolean; error?: string; auto?: boolean; note?: string };
   setKycStatus: (userId: string, status: "verified" | "declined") => void;
@@ -470,6 +498,56 @@ const seedMiningPlans: MiningPlan[] = [
   { id: "g1", name: "Gold Starter Vault", coin: "XAU", hashrate: "0.5 kg/mo", pricePerUnit: 300, dailyRoi: 1.4, durationDays: 45, active: true, kind: "gold", equipment: "Alluvial Sluice Line", users: 7310 },
   { id: "g2", name: "Gold Reef Extractor", coin: "XAU", hashrate: "2.4 kg/mo", pricePerUnit: 1500, dailyRoi: 2.0, durationDays: 90, active: true, kind: "gold", equipment: "Hard-Rock Ball Mill", users: 4188 },
   { id: "g3", name: "Gold Bullion Syndicate", coin: "XAU", hashrate: "9 kg/mo", pricePerUnit: 7500, dailyRoi: 2.8, durationDays: 150, active: true, kind: "gold", equipment: "Rotary Kiln Refinery", users: 1276 },
+];
+
+const extraBots: Bot[] = [
+  { id: "b6", name: "Vertex Momentum", description: "Adaptive machine-learning engine tuned for BTC and ETH majors", roi: 21, durationDays: 30, risk: "medium", minInvestment: 200, active: true, users: 16204 },
+  { id: "b7", name: "Orion Trend", description: "Trend-following neural model for large-cap altcoins", roi: 16, durationDays: 45, risk: "low", minInvestment: 150, active: true, users: 21837 },
+  { id: "b8", name: "Cipher Sniper", description: "Latency-optimised execution model for 24/7 spot markets", roi: 29, durationDays: 60, risk: "high", minInvestment: 750, active: true, users: 7418 },
+  { id: "b9", name: "Helix Yield", description: "Volatility-aware allocation strategy across stable pools", roi: 11, durationDays: 90, risk: "low", minInvestment: 100, active: true, users: 28311 },
+  { id: "b10", name: "Titan Arbitrage", description: "Statistical arbitrage engine across eight venues", roi: 34, durationDays: 60, risk: "high", minInvestment: 1500, active: true, users: 4126 },
+  { id: "b11", name: "Nova Grid", description: "Grid strategy with adaptive spacing for FX and crypto pairs", roi: 19, durationDays: 45, risk: "medium", minInvestment: 300, active: true, users: 13590 },
+  { id: "b12", name: "Zenith Edge", description: "Index and commodity CFD rotation model", roi: 23, durationDays: 90, risk: "medium", minInvestment: 600, active: true, users: 9074 },
+  { id: "b13", name: "Atlas Pulse", description: "Order-flow driven intraday execution bot", roi: 27, durationDays: 30, risk: "high", minInvestment: 900, active: true, users: 6255 },
+  { id: "b14", name: "Delta Scalper", description: "Micro-scalping engine on deep liquidity books", roi: 25, durationDays: 30, risk: "high", minInvestment: 500, active: true, users: 11482 },
+  { id: "b15", name: "Quantum Balance", description: "Balanced multi-strategy allocator with drawdown guard", roi: 14, durationDays: 60, risk: "low", minInvestment: 250, active: true, users: 19763 },
+];
+
+const extraSignals: Signal[] = [
+  { id: "s7", name: "Liquidity Sweep Signals", price: 2600, successRate: 71.2, features: ["Real-time notifications", "Expert analysis", "24/7 support"], active: true },
+  { id: "s8", name: "Order Block Signals", price: 3400, successRate: 74.5, features: ["Real-time notifications", "Institutional levels", "24/7 support"], active: true },
+  { id: "s9", name: "Golden Cross Signals", price: 1800, successRate: 66.3, features: ["Real-time notifications", "Swing setups", "Expert analysis"], active: true },
+  { id: "s10", name: "RSI Divergence Signals", price: 1200, successRate: 62.8, features: ["Real-time notifications", "Expert analysis"], active: true },
+  { id: "s11", name: "Volume Surge Signals", price: 2900, successRate: 70.1, features: ["Real-time notifications", "Volume heatmaps", "24/7 support"], active: true },
+  { id: "s12", name: "Fibonacci Reversal Signals", price: 4200, successRate: 79.6, features: ["Real-time notifications", "Expert analysis", "Dedicated analyst", "24/7 support"], active: true },
+];
+
+const extraTraders: Trader[] = [
+  { id: "t13", name: "Amara Okonkwo", strategy: "Crypto Specialist", roi: 176, pnl: 24810, winRate: 71, months: 14, active: true },
+  { id: "t14", name: "Henrik Larsen", strategy: "Swing Expert", roi: 162, pnl: 9820, winRate: 67, months: 22, active: true },
+  { id: "t15", name: "Mei Zhang", strategy: "HFT Expert", roi: 209, pnl: 61340, winRate: 78, months: 18, active: true },
+  { id: "t16", name: "Diego Marquez", strategy: "Index Macro", roi: 154, pnl: 7412, winRate: 64, months: 9, active: true },
+  { id: "t17", name: "Ingrid Solheim", strategy: "Commodities", roi: 191, pnl: 33027, winRate: 73, months: 27, active: true },
+  { id: "t18", name: "Rashid Karim", strategy: "Forex Expert", roi: 168, pnl: 15290, winRate: 69, months: 16, active: true },
+  { id: "t19", name: "Camille Dubois", strategy: "Day Trader", roi: 147, pnl: 5138, winRate: 66, months: 11, active: true },
+  { id: "t20", name: "Sung-ho Park", strategy: "PRO", roi: 213, pnl: 82650, winRate: 79, months: 31, active: true },
+  { id: "t21", name: "Beatriz Almeida", strategy: "Energy Sector", roi: 158, pnl: 11204, winRate: 65, months: 13, active: true },
+  { id: "t22", name: "Jonas Eriksen", strategy: "Swing Expert", roi: 172, pnl: 19486, winRate: 70, months: 20, active: true },
+  { id: "t23", name: "Naomi Rahman", strategy: "Crypto Specialist", roi: 199, pnl: 45912, winRate: 75, months: 24, active: true },
+  { id: "t24", name: "Viktor Novak", strategy: "PRO", roi: 165, pnl: 13875, winRate: 68, months: 12, active: true },
+];
+
+const extraMiningPlans: MiningPlan[] = [
+  { id: "m6", name: "Nitro Hash Farm", coin: "BTC", hashrate: "220 TH/s", pricePerUnit: 2500, dailyRoi: 2.3, durationDays: 90, active: true, kind: "crypto", equipment: "Antminer S21 Hydro", users: 4820 },
+  { id: "m7", name: "Polar ASIC Pod", coin: "LTC", hashrate: "9 GH/s", pricePerUnit: 1200, dailyRoi: 1.8, durationDays: 60, active: true, kind: "crypto", equipment: "Goldshell LT6 Array", users: 6913 },
+  { id: "m8", name: "Hydra GPU Node", coin: "ETH", hashrate: "3.4 GH/s", pricePerUnit: 800, dailyRoi: 1.7, durationDays: 45, active: true, kind: "crypto", equipment: "RTX 4090 Cluster", users: 10254 },
+  { id: "m9", name: "Doge Turbo Rig", coin: "DOGE", hashrate: "180 MH/s", pricePerUnit: 150, dailyRoi: 1.3, durationDays: 30, active: true, kind: "crypto", equipment: "Antminer L7", users: 17640 },
+  { id: "m10", name: "Titan Mega Farm", coin: "BTC", hashrate: "1.2 PH/s", pricePerUnit: 12000, dailyRoi: 3.1, durationDays: 180, active: true, kind: "crypto", equipment: "Whatsminer M63S Array", users: 1183 },
+  { id: "g4", name: "Summit Gold Claim", coin: "XAU", hashrate: "1.2 kg/mo", pricePerUnit: 750, dailyRoi: 1.6, durationDays: 60, active: true, kind: "gold", equipment: "Gravity Concentrator", users: 5904 },
+  { id: "g5", name: "Highland Refinery", coin: "XAU", hashrate: "4.5 kg/mo", pricePerUnit: 3200, dailyRoi: 2.3, durationDays: 120, active: true, kind: "gold", equipment: "Rotary Kiln Refinery", users: 2731 },
+  { id: "g6", name: "Delta Alluvial Line", coin: "XAU", hashrate: "0.8 kg/mo", pricePerUnit: 400, dailyRoi: 1.5, durationDays: 45, active: true, kind: "gold", equipment: "Alluvial Sluice Line", users: 8617 },
+  { id: "g7", name: "Sovereign Bullion Vault", coin: "XAU", hashrate: "14 kg/mo", pricePerUnit: 15000, dailyRoi: 3.2, durationDays: 180, active: true, kind: "gold", equipment: "Excavator Fleet", users: 842 },
+  { id: "g8", name: "Reef Hard-Rock Mill", coin: "XAU", hashrate: "6 kg/mo", pricePerUnit: 5000, dailyRoi: 2.6, durationDays: 150, active: true, kind: "gold", equipment: "Hard-Rock Ball Mill", users: 1958 },
 ];
 
 const posFirst = ["Absolutely", "Genuinely", "Honestly", "Consistently", "Really"];
@@ -576,13 +654,13 @@ export const useStore = create<AppState>()(
       },
       transactions: [],
       trades: [],
-      bots: seedBots,
+      bots: [...seedBots, ...extraBots],
       botActivations: [],
-      signals: seedSignals,
+      signals: [...seedSignals, ...extraSignals],
       signalSubs: [],
-      traders: seedTraders,
+      traders: [...seedTraders, ...extraTraders],
       copyPositions: [],
-      miningPlans: seedMiningPlans,
+      miningPlans: [...seedMiningPlans, ...extraMiningPlans],
       miningContracts: [],
       investmentPlans: seedInvestmentPlans,
       investments: [],
@@ -591,6 +669,8 @@ export const useStore = create<AppState>()(
         loanFeePct: 2, loanFeeFlat: 10, loanDailyRatePct: 0.12,
         depositAddresses: seedDepositAddresses,
         addressCursor: 0,
+        paymentMethods: seedPaymentMethods,
+        freeDailySpins: 3,
       },
       spinPrizes: seedSpinPrizes,
       spinWins: [],
@@ -1052,6 +1132,7 @@ export const useStore = create<AppState>()(
       spinWheel: () => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        if (get().spinsLeftToday(uid2) <= 0) return { ok: false, error: "You have used all of your free spins for today. Come back tomorrow." };
         const pool = s.spinPrizes.filter((p) => p.active && p.weight > 0);
         if (!pool.length) return { ok: false, error: "No prizes configured" };
         const total = pool.reduce((a, p) => a + p.weight, 0);
@@ -1198,11 +1279,30 @@ export const useStore = create<AppState>()(
         });
         return { ok: true };
       },
-      addDepositAddress: (coin, address) => {
+      addDepositAddress: (coin, network, address, label) => {
         if (!address.trim()) return;
-        set({ settings: { ...get().settings, depositAddresses: [...get().settings.depositAddresses, { id: uid(), coin, address: address.trim() }] } });
+        set({ settings: { ...get().settings, depositAddresses: [...get().settings.depositAddresses, { id: uid(), coin, network, label: label?.trim() || `${coin} ${network}`, address: address.trim(), active: true }] } });
       },
       removeDepositAddress: (id) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.filter((a) => a.id !== id) } }),
+      toggleDepositAddress: (id) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.map((a) => a.id === id ? { ...a, active: !a.active } : a) } }),
+      randomDepositAddress: (coin, network) => {
+        const pool = get().settings.depositAddresses.filter((a) => a.active && a.coin === coin && (!network || a.network === network));
+        if (!pool.length) return null;
+        return pool[Math.floor(Math.random() * pool.length)]!;
+      },
+      upsertPaymentMethod: (m) => {
+        const list = get().settings.paymentMethods;
+        set({ settings: { ...get().settings, paymentMethods: list.some((x) => x.id === m.id) ? list.map((x) => x.id === m.id ? m : x) : [...list, m] } });
+      },
+      deletePaymentMethod: (id) => set({ settings: { ...get().settings, paymentMethods: get().settings.paymentMethods.filter((m) => m.id !== id) } }),
+      setFreeDailySpins: (n) => set({ settings: { ...get().settings, freeDailySpins: Math.max(0, Math.floor(n)) } }),
+      spinsLeftToday: (userId) => {
+        const s = get();
+        const today = new Date().toDateString();
+        const used = s.spinWins.filter((w) => w.userId === userId && new Date(w.createdAt).toDateString() === today).length;
+        return Math.max(0, s.settings.freeDailySpins - used);
+      },
+
 
       submitKyc: (data) => {
         const s = get();
@@ -1323,7 +1423,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: "vietai-store",
-      version: 5,
+      version: 6,
       migrate: (persisted: any, version: number) => {
         if (!persisted) return persisted;
         if (version < 2) {
@@ -1375,6 +1475,32 @@ export const useStore = create<AppState>()(
             depositAddresses: Array.isArray(st.depositAddresses) && st.depositAddresses.length ? st.depositAddresses : seedDepositAddresses,
             addressCursor: st.addressCursor ?? 0,
           };
+        }
+        if (version < 6) {
+          const st = persisted.settings ?? {};
+          const addrs: any[] = Array.isArray(st.depositAddresses) ? st.depositAddresses : [];
+          const upgraded = addrs.map((a) => ({
+            ...a,
+            network: a.network ?? (NETWORKS[a.coin]?.[0] ?? a.coin),
+            label: a.label ?? `${a.coin} pool`,
+            active: a.active ?? true,
+          }));
+          const have = new Set(upgraded.map((a) => a.address));
+          persisted.settings = {
+            ...st,
+            depositAddresses: [...upgraded, ...seedDepositAddresses.filter((a) => !have.has(a.address))],
+            paymentMethods: Array.isArray(st.paymentMethods) && st.paymentMethods.length ? st.paymentMethods : seedPaymentMethods,
+            freeDailySpins: st.freeDailySpins ?? 3,
+          };
+          const mergeById = <T extends { id: string }>(existing: unknown, extra: T[]): T[] => {
+            const list: T[] = Array.isArray(existing) ? (existing as T[]) : [];
+            const ids = new Set(list.map((x) => x.id));
+            return [...list, ...extra.filter((x) => !ids.has(x.id))];
+          };
+          persisted.bots = mergeById(persisted.bots, extraBots);
+          persisted.signals = mergeById(persisted.signals, extraSignals);
+          persisted.traders = mergeById(persisted.traders, extraTraders);
+          persisted.miningPlans = mergeById(persisted.miningPlans, extraMiningPlans);
         }
         return persisted;
       },

@@ -2,7 +2,7 @@ import { useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, FileText, PieChart, BarChart3, Activity,
   Radio, Copy, Bot, Zap, ArrowDownToLine, ArrowUpFromLine,
-  ArrowLeftRight, CreditCard, History, User, ShieldCheck, Users, LifeBuoy, LogOut, Shield,
+  ArrowLeftRight, User, Users, LifeBuoy, LogOut, Shield,
   Cpu, Gem, Fingerprint, TicketPercent, CircleDollarSign, Menu, X, Bitcoin,
 } from "lucide-react";
 import {
@@ -30,9 +30,7 @@ type RoutePath =
   | "/signals"
   | "/wallet"
   | "/crypto-wallet"
-  | "/credit"
   | "/profile"
-  | "/account-verified"
   | "/referrals"
   | "/support"
   | "/kyc"
@@ -70,13 +68,10 @@ const groups: { label: string; items: Item[] }[] = [
     { title: "Crypto Wallet", url: "/crypto-wallet", icon: Bitcoin, badge: "Web3" },
   ]},
   { label: "Credit & Financing", items: [
-    { title: "Apply for Credit", url: "/credit", icon: CreditCard, badge: "Fast" },
     { title: "Trading Loans", url: "/loans", icon: CircleDollarSign, badge: "Loan" },
-    { title: "Credit History", url: "/credit", icon: History },
   ]},
   { label: "Account Management", items: [
     { title: "Profile Settings", url: "/profile", icon: User },
-    { title: "Account Verified", url: "/account-verified", icon: ShieldCheck },
     { title: "KYC Verification", url: "/kyc", icon: Fingerprint, badge: "ID" },
   ]},
   { label: "Growth & Rewards", items: [
@@ -154,6 +149,16 @@ export function AppSidebar() {
         )}
       </SidebarContent>
       <SidebarFooter className="p-3">
+        {isAdmin && (
+          <SidebarMenuButton
+            onClick={() => navigate({ to: "/admin" })}
+            className="bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"
+            title="Switch to Admin Panel"
+          >
+            <Shield className="h-4 w-4" />
+            {!collapsed && <span>Switch to Admin Panel</span>}
+          </SidebarMenuButton>
+        )}
         <SidebarMenuButton
           onClick={() => { void cloudSignOut(); logout(); toast.success("Signed out"); navigate({ to: "/auth" }); }}
           className="text-destructive hover:bg-destructive/10 hover:text-destructive"
