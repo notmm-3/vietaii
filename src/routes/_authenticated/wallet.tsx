@@ -26,8 +26,6 @@ function Page() {
   const user = useStore((s) => s.currentUser())!;
   const wallet = useStore((s) => s.wallets[user.id]);
   const transactions = useStore((s) => s.transactions);
-  const requestWithdrawal = useStore((s) => s.requestWithdrawal);
-  const [wd, setWd] = useState(100);
   const txs = transactions.filter((t) => t.userId === user.id);
 
   return (
