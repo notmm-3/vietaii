@@ -308,7 +308,7 @@ type AppState = {
   hydrateCloud: (payload: {
     userId: string;
     isAdmin: boolean;
-    users: User[];
+    users: (Omit<User, "password"> & { password?: string })[];
     wallets: (Wallet & { userId: string })[];
     transactions: Transaction[];
   }) => void;
