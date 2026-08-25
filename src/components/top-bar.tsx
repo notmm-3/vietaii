@@ -10,6 +10,7 @@ import {
 import { useStore } from "@/lib/store";
 import { cloudSignOut } from "@/lib/cloud";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { PanelSwitch } from "@/components/panel-switch";
 import { useCryptoPrices, fmtUsd } from "@/lib/prices";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -39,6 +40,7 @@ export function TopBar() {
       )}
       <div className="ml-auto flex items-center gap-2 md:ml-3">
         <ThemeToggle />
+        <PanelSwitch />
         <Button size="sm" className="gradient-primary text-primary-foreground hover:opacity-90" onClick={() => navigate({ to: "/dashboard" })}>
           <Zap className="mr-1.5 h-4 w-4" />Quick Trade
         </Button>
@@ -79,7 +81,6 @@ export function TopBar() {
             <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => navigate({ to: "/profile" })}>Profile Settings</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => navigate({ to: "/account-verified" })}>Account Verified</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => navigate({ to: "/referrals" })}>Referrals</DropdownMenuItem>
             {user?.role === "admin" && <DropdownMenuItem onSelect={() => navigate({ to: "/admin" })}>Admin Panel</DropdownMenuItem>}
             <DropdownMenuSeparator />
