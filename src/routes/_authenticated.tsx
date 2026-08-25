@@ -1,8 +1,9 @@
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { TopBar } from "@/components/top-bar";
+import { AdminShell } from "@/components/admin-shell";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -12,6 +13,7 @@ function Layout() {
   const user = useStore((s) => s.currentUser());
   const tick = useStore((s) => s.tick);
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [mounted, setMounted] = useState(false);
   const [hasSession, setHasSession] = useState<boolean | null>(null);
   useEffect(() => setMounted(true), []);
@@ -31,6 +33,15 @@ function Layout() {
         Loading your account…
       </div>
     );
+
+  if (pathname.startsWith("/admin") && user.role === "admin") {
+    return (
+      <AdminShell>
+        <Outlet />
+      </AdminShell>
+    );
+  }
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
