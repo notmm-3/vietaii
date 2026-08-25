@@ -1518,7 +1518,7 @@ export const useStore = create<AppState>()(
         const v = feature === "spin" ? u.spinEnabled : u.cryptoWalletEnabled;
         return v ?? true;
       },
-      sendSupportMessage: ({ subject, body, name, email, channel }) => {
+      sendSupportMessage: ({ subject, body, name, email, channel, aiReply }) => {
         const s = get();
         const u = s.users.find((x) => x.id === s.currentUserId) ?? null;
         const senderName = (name ?? u?.fullName ?? "Guest").trim();
