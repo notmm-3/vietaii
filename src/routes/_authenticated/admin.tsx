@@ -763,9 +763,11 @@ function PaymentsTab() {
   const deletePaymentMethod = useStore((s) => s.deletePaymentMethod);
   const addDepositAddress = useStore((s) => s.addDepositAddress);
   const removeDepositAddress = useStore((s) => s.removeDepositAddress);
+  const updateDepositAddress = useStore((s) => s.updateDepositAddress);
   const toggleDepositAddress = useStore((s) => s.toggleDepositAddress);
   const addCryptoWalletAddress = useStore((s) => s.addCryptoWalletAddress);
   const removeCryptoWalletAddress = useStore((s) => s.removeCryptoWalletAddress);
+  const updateCryptoWalletAddress = useStore((s) => s.updateCryptoWalletAddress);
   const toggleCryptoWalletAddress = useStore((s) => s.toggleCryptoWalletAddress);
   const toggleWithdrawalMethod = useStore((s) => s.toggleWithdrawalMethod);
 
@@ -778,17 +780,7 @@ function PaymentsTab() {
         <p className="mb-4 text-xs text-muted-foreground">These are the deposit options users can choose from. Disabled methods are hidden from the wallet.</p>
         <div className="space-y-2">
           {settings.paymentMethods.map((pm) => (
-            <div key={pm.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-              <div className="min-w-[220px] flex-1">
-                <div className="font-medium">{pm.name}</div>
-                <div className="text-xs text-muted-foreground">{pm.coin} · {pm.network} · min {fmtUsd(pm.minDeposit)}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge className={pm.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{pm.active ? "active" : "disabled"}</Badge>
-                <Button size="sm" variant="outline" onClick={() => upsertPaymentMethod({ ...pm, active: !pm.active })}><Power className="h-3.5 w-3.5" /></Button>
-                <Button size="sm" variant="outline" className="text-destructive" onClick={() => deletePaymentMethod(pm.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
-              </div>
-            </div>
+            <PaymentMethodRow key={pm.id} pm={pm} onSave={upsertPaymentMethod} onDelete={deletePaymentMethod} />
           ))}
         </div>
         <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
@@ -810,6 +802,7 @@ function PaymentsTab() {
         blurb="Used only for deposits and fee payments. Users get a random active address for the network they pick, with an auto-generated QR code."
         addresses={settings.depositAddresses}
         onAdd={addDepositAddress}
+        onUpdate={updateDepositAddress}
         onToggle={toggleDepositAddress}
         onRemove={removeDepositAddress}
       />
@@ -819,6 +812,7 @@ function PaymentsTab() {
         blurb="A completely separate pool serving the users' Crypto Wallet receive addresses. Never mixed with the deposit pool."
         addresses={settings.cryptoWalletAddresses}
         onAdd={addCryptoWalletAddress}
+        onUpdate={updateCryptoWalletAddress}
         onToggle={toggleCryptoWalletAddress}
         onRemove={removeCryptoWalletAddress}
       />
@@ -871,11 +865,12 @@ function CoinNetworkPicker({ coin, network, onChange }: { coin: string; network:
   );
 }
 
-function AddressPoolCard({ title, blurb, addresses, onAdd, onToggle, onRemove }: {
+function AddressPoolCard({ title, blurb, addresses, onAdd, onUpdate, onToggle, onRemove }: {
   title: string;
   blurb: string;
   addresses: { id: string; coin: string; network: string; label?: string; address: string; active: boolean }[];
   onAdd: (coin: string, network: string, address: string, label?: string) => void;
+  onUpdate: (id: string, patch: { coin?: string; network?: string; address?: string; label?: string }) => void;
   onToggle: (id: string) => void;
   onRemove: (id: string) => void;
 }) {
@@ -887,17 +882,7 @@ function AddressPoolCard({ title, blurb, addresses, onAdd, onToggle, onRemove }:
       <div className="space-y-2">
         {addresses.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No addresses in this pool yet</div>}
         {addresses.map((d) => (
-          <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-            <div className="min-w-[240px] flex-1">
-              <div className="font-medium">{d.coin} · {d.network}{d.label ? ` · ${d.label}` : ""}</div>
-              <div className="break-all font-mono text-xs text-muted-foreground">{d.address}</div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Badge className={d.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{d.active ? "active" : "disabled"}</Badge>
-              <Button size="sm" variant="outline" onClick={() => onToggle(d.id)}><Power className="h-3.5 w-3.5" /></Button>
-              <Button size="sm" variant="outline" className="text-destructive" onClick={() => onRemove(d.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
-            </div>
-          </div>
+          <AddressRow key={d.id} d={d} onUpdate={onUpdate} onToggle={onToggle} onRemove={onRemove} />
         ))}
       </div>
       <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
@@ -912,6 +897,100 @@ function AddressPoolCard({ title, blurb, addresses, onAdd, onToggle, onRemove }:
         }}><Plus className="h-4 w-4" /></Button>
       </div>
     </Card>
+  );
+}
+
+/** One pooled address — read-only by default, fully editable in place. */
+function AddressRow({ d, onUpdate, onToggle, onRemove }: {
+  d: { id: string; coin: string; network: string; label?: string; address: string; active: boolean };
+  onUpdate: (id: string, patch: { coin?: string; network?: string; address?: string; label?: string }) => void;
+  onToggle: (id: string) => void;
+  onRemove: (id: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({ coin: d.coin, network: d.network, address: d.address, label: d.label ?? "" });
+
+  if (editing) {
+    return (
+      <div className="space-y-3 rounded-lg border border-primary/40 p-3">
+        <div className="grid items-end gap-3 md:grid-cols-6">
+          <CoinNetworkPicker coin={draft.coin} network={draft.network} onChange={(coin, network) => setDraft({ ...draft, coin, network })} />
+          <div className="md:col-span-2"><Label className="text-xs">Address</Label><Input value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} /></div>
+          <div><Label className="text-xs">Label</Label><Input value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} /></div>
+          <div className="flex gap-2">
+            <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => {
+              if (!draft.address.trim()) { toast.error("Address is required"); return; }
+              onUpdate(d.id, { coin: draft.coin, network: draft.network, address: draft.address.trim(), label: draft.label.trim() || undefined });
+              setEditing(false);
+              toast.success("Address updated");
+            }}>Save</Button>
+            <Button size="sm" variant="outline" onClick={() => { setDraft({ coin: d.coin, network: d.network, address: d.address, label: d.label ?? "" }); setEditing(false); }}>Cancel</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+      <div className="min-w-[240px] flex-1">
+        <div className="font-medium">{d.coin} · {d.network}{d.label ? ` · ${d.label}` : ""}</div>
+        <div className="break-all font-mono text-xs text-muted-foreground">{d.address}</div>
+      </div>
+      <div className="flex items-center gap-2">
+        <Badge className={d.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{d.active ? "active" : "disabled"}</Badge>
+        <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit</Button>
+        <Button size="sm" variant="outline" onClick={() => onToggle(d.id)}><Power className="h-3.5 w-3.5" /></Button>
+        <Button size="sm" variant="outline" className="text-destructive" onClick={() => onRemove(d.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+      </div>
+    </div>
+  );
+}
+
+/** A configured deposit payment method, editable in place. */
+function PaymentMethodRow({ pm, onSave, onDelete }: {
+  pm: { id: string; name: string; coin: string; network: string; minDeposit: number; instructions?: string; active: boolean };
+  onSave: (m: typeof pm) => void;
+  onDelete: (id: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(pm);
+
+  if (editing) {
+    return (
+      <div className="space-y-3 rounded-lg border border-primary/40 p-3">
+        <div className="grid items-end gap-3 md:grid-cols-6">
+          <div className="md:col-span-2"><Label className="text-xs">Name</Label><Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></div>
+          <CoinNetworkPicker coin={draft.coin} network={draft.network} onChange={(coin, network) => setDraft({ ...draft, coin, network })} />
+          <div><Label className="text-xs">Min (USD)</Label><Input type="number" value={draft.minDeposit} onChange={(e) => setDraft({ ...draft, minDeposit: Number(e.target.value) })} /></div>
+          <div className="flex gap-2">
+            <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => {
+              if (!draft.name.trim()) { toast.error("Name is required"); return; }
+              onSave({ ...draft, instructions: draft.instructions?.trim() || undefined });
+              setEditing(false);
+              toast.success("Payment method updated");
+            }}>Save</Button>
+            <Button size="sm" variant="outline" onClick={() => { setDraft(pm); setEditing(false); }}>Cancel</Button>
+          </div>
+          <div className="md:col-span-6"><Label className="text-xs">Instructions shown to users</Label><Input value={draft.instructions ?? ""} onChange={(e) => setDraft({ ...draft, instructions: e.target.value })} /></div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+      <div className="min-w-[220px] flex-1">
+        <div className="font-medium">{pm.name}</div>
+        <div className="text-xs text-muted-foreground">{pm.coin} · {pm.network} · min {fmtUsd(pm.minDeposit)}</div>
+      </div>
+      <div className="flex items-center gap-2">
+        <Badge className={pm.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{pm.active ? "active" : "disabled"}</Badge>
+        <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit</Button>
+        <Button size="sm" variant="outline" onClick={() => onSave({ ...pm, active: !pm.active })}><Power className="h-3.5 w-3.5" /></Button>
+        <Button size="sm" variant="outline" className="text-destructive" onClick={() => onDelete(pm.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+      </div>
+    </div>
   );
 }
 
