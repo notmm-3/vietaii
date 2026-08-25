@@ -746,9 +746,12 @@ function PaymentsTab() {
   const addDepositAddress = useStore((s) => s.addDepositAddress);
   const removeDepositAddress = useStore((s) => s.removeDepositAddress);
   const toggleDepositAddress = useStore((s) => s.toggleDepositAddress);
+  const addCryptoWalletAddress = useStore((s) => s.addCryptoWalletAddress);
+  const removeCryptoWalletAddress = useStore((s) => s.removeCryptoWalletAddress);
+  const toggleCryptoWalletAddress = useStore((s) => s.toggleCryptoWalletAddress);
+  const toggleWithdrawalMethod = useStore((s) => s.toggleWithdrawalMethod);
 
   const [m, setM] = useState({ name: "", coin: "BTC", network: "Bitcoin", minDeposit: 50, instructions: "" });
-  const [a, setA] = useState({ coin: "BTC", network: "Bitcoin", address: "", label: "" });
 
   return (
     <div className="space-y-4">
