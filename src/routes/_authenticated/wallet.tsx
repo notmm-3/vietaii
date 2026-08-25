@@ -74,6 +74,49 @@ function Page() {
     </div>
   );
 }
+function WithdrawPanel() {
+  const methods = useStore((s) => s.settings.withdrawalMethods);
+  const requestWithdrawal = useStore((s) => s.requestWithdrawal);
+  const active = methods.filter((m) => m.active);
+  const [methodId, setMethodId] = useState(active[0]?.id ?? "");
+  const [amount, setAmount] = useState(100);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const method = active.find((m) => m.id === methodId) ?? active[0];
+
+  if (!method) return <div className="rounded-lg border border-border/60 p-4 text-sm text-muted-foreground">Withdrawals are temporarily unavailable. Please check back soon.</div>;
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <Label>Withdrawal method</Label>
+        <Select value={method.id} onValueChange={(v) => { setMethodId(v); setValues({}); }}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>{active.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1.5"><Label>Amount (USD)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
+      <div className="grid gap-3">
+        {method.fields.map((f) => (
+          <div key={f} className="space-y-1.5">
+            <Label>{f}</Label>
+            <Input value={values[f] ?? ""} onChange={(e) => setValues({ ...values, [f]: e.target.value })} placeholder={f} />
+          </div>
+        ))}
+      </div>
+      <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
+        const missing = method.fields.filter((f) => !(values[f] ?? "").trim());
+        if (missing.length) { toast.error(`Please fill in: ${missing.join(", ")}`); return; }
+        const details = method.fields.map((f) => `${f}: ${values[f]}`).join(" • ");
+        const r = requestWithdrawal(amount, method.name, details);
+        if (!r.ok) { toast.error(r.error!); return; }
+        setValues({});
+        toast.success("Withdrawal request submitted");
+      }}>Request Withdrawal</Button>
+      <p className="text-xs text-muted-foreground">Withdrawals are reviewed by our payments team before payout.</p>
+    </div>
+  );
+}
+
 function TransferPanel() {
   const settings = useStore((s) => s.settings);
   const transferFunds = useStore((s) => s.transferFunds);
