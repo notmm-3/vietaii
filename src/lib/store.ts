@@ -409,8 +409,14 @@ type AppState = {
   settleCryptoTx: (id: string, approve: boolean) => void;
   fundTradingFromCrypto: (coin: string, amount: number) => { ok: boolean; error?: string };
   withdrawTradingToCrypto: (coin: string, usd: number) => { ok: boolean; error?: string };
-  addDepositAddress: (coin: string, address: string) => void;
+  addDepositAddress: (coin: string, network: string, address: string, label?: string) => void;
   removeDepositAddress: (id: string) => void;
+  toggleDepositAddress: (id: string) => void;
+  randomDepositAddress: (coin: string, network?: string) => DepositAddress | null;
+  upsertPaymentMethod: (m: PaymentMethod) => void;
+  deletePaymentMethod: (id: string) => void;
+  setFreeDailySpins: (n: number) => void;
+  spinsLeftToday: (userId: string) => number;
 
   submitKyc: (data: { firstName: string; middleName?: string; lastName: string; email: string; phone: string; address: string; selfie?: string; idImage?: string }) => { ok: boolean; error?: string; auto?: boolean; note?: string };
   setKycStatus: (userId: string, status: "verified" | "declined") => void;
