@@ -311,6 +311,8 @@ type AppState = {
     loanDailyRatePct: number;
     depositAddresses: DepositAddress[];
     addressCursor: number;
+    paymentMethods: PaymentMethod[];
+    freeDailySpins: number;
   };
   spinPrizes: SpinPrize[];
   spinWins: SpinWin[];
