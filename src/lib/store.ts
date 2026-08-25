@@ -1426,6 +1426,32 @@ export const useStore = create<AppState>()(
             addressCursor: st.addressCursor ?? 0,
           };
         }
+        if (version < 6) {
+          const st = persisted.settings ?? {};
+          const addrs: any[] = Array.isArray(st.depositAddresses) ? st.depositAddresses : [];
+          const upgraded = addrs.map((a) => ({
+            ...a,
+            network: a.network ?? (NETWORKS[a.coin]?.[0] ?? a.coin),
+            label: a.label ?? `${a.coin} pool`,
+            active: a.active ?? true,
+          }));
+          const have = new Set(upgraded.map((a) => a.address));
+          persisted.settings = {
+            ...st,
+            depositAddresses: [...upgraded, ...seedDepositAddresses.filter((a) => !have.has(a.address))],
+            paymentMethods: Array.isArray(st.paymentMethods) && st.paymentMethods.length ? st.paymentMethods : seedPaymentMethods,
+            freeDailySpins: st.freeDailySpins ?? 3,
+          };
+          const mergeById = <T extends { id: string }>(existing: unknown, extra: T[]): T[] => {
+            const list: T[] = Array.isArray(existing) ? (existing as T[]) : [];
+            const ids = new Set(list.map((x) => x.id));
+            return [...list, ...extra.filter((x) => !ids.has(x.id))];
+          };
+          persisted.bots = mergeById(persisted.bots, extraBots);
+          persisted.signals = mergeById(persisted.signals, extraSignals);
+          persisted.traders = mergeById(persisted.traders, extraTraders);
+          persisted.miningPlans = mergeById(persisted.miningPlans, extraMiningPlans);
+        }
         return persisted;
       },
     }
