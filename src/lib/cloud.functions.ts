@@ -146,11 +146,12 @@ export const cloudSaveProfile = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const patch: Record<string, unknown> = {};
-    if (data.fullName !== undefined) patch['full_name'] = data.fullName;
-    if (data.phone !== undefined) patch['phone'] = data.phone;
-    if (data.avatarUrl !== undefined) patch['avatar_url'] = data.avatarUrl;
-    if (data.twoFA !== undefined) patch['two_fa_enabled'] = data.twoFA;
+    const patch = {
+      ...(data.fullName !== undefined ? { full_name: data.fullName } : {}),
+      ...(data.phone !== undefined ? { phone: data.phone } : {}),
+      ...(data.avatarUrl !== undefined ? { avatar_url: data.avatarUrl } : {}),
+      ...(data.twoFA !== undefined ? { two_fa_enabled: data.twoFA } : {}),
+    };
     if (Object.keys(patch).length === 0) return { ok: true };
     const { error } = await context.supabase.from("profiles").update(patch).eq("id", context.userId);
     if (error) throw new Error(error.message);
@@ -237,9 +238,10 @@ export const cloudSetUserFlags = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase as never, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const patch: Record<string, unknown> = {};
-    if (data.suspended !== undefined) patch['is_suspended'] = data.suspended;
-    if (data.verified !== undefined) patch['is_verified'] = data.verified;
+    const patch = {
+      ...(data.suspended !== undefined ? { is_suspended: data.suspended } : {}),
+      ...(data.verified !== undefined ? { is_verified: data.verified } : {}),
+    };
     if (Object.keys(patch).length === 0) return { ok: true };
     const { error } = await supabaseAdmin.from("profiles").update(patch).eq("id", data.userId);
     if (error) throw new Error(error.message);
