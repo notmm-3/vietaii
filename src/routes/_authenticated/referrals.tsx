@@ -32,8 +32,8 @@ function abbrevEmail(email: string) {
 }
 
 const TIERS = [
-  { name: "Bronze", min: 0, rate: 5, reward: 0 },
-  { name: "Silver", min: 3, rate: 7, reward: 50 },
+  { name: "Bronze", min: 3, rate: 5, reward: 0 },
+  { name: "Silver", min: 5, rate: 7, reward: 50 },
   { name: "Gold", min: 10, rate: 8.5, reward: 250 },
   { name: "Platinum", min: 25, rate: 10, reward: 1000 },
 ];

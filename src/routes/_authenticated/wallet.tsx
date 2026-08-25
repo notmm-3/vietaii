@@ -7,9 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useStore, COINS, NETWORKS } from "@/lib/store";
+import { useStore, COINS, NETWORKS, COIN_RATES } from "@/lib/store";
 import { DepositAddressPanel } from "@/components/deposit-address-panel";
-import { fmtUsd } from "@/lib/prices";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CoinIcon } from "@/components/coin-icon";
+import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
 import { ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet as WalletIcon } from "lucide-react";
 
@@ -75,26 +77,114 @@ function Page() {
     </div>
   );
 }
+const WEB3_ID = "__web3_wallet";
+
+function Web3FundPanel() {
+  const user = useStore((s) => s.currentUser())!;
+  const wallet = useStore((s) => s.wallets[user.id]);
+  const withdrawToCrypto = useStore((s) => s.withdrawTradingToCrypto);
+  const rates = useLiveRates(COIN_RATES);
+  const [open, setOpen] = useState(false);
+  const [coin, setCoin] = useState<string | null>(null);
+  const [amount, setAmount] = useState(100);
+  const rate = coin ? (rates[coin]?.price ?? COIN_RATES[coin] ?? 0) : 0;
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm">
+        Move money from your trading balance ({fmtUsd(wallet?.balance ?? 0)}) into your in-app Web3 crypto wallet. Transfers settle instantly at the live market rate.
+      </div>
+      <Button className="w-full gradient-primary text-primary-foreground" onClick={() => setOpen(true)}>
+        Choose a crypto to fund
+      </Button>
+
+      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setCoin(null); }}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{coin ? `Fund ${coin}` : "Select a cryptocurrency"}</DialogTitle>
+          </DialogHeader>
+          {!coin ? (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {COINS.map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setCoin(c)}
+                  className="flex items-center gap-2 rounded-lg border border-border/60 p-3 text-left text-sm transition-colors hover:border-primary/50 hover:bg-muted/40"
+                >
+                  <CoinIcon coin={c} size={24} />
+                  <div>
+                    <div className="font-semibold">{c}</div>
+                    <div className="text-[11px] text-muted-foreground">{fmtUsd(rates[c]?.price ?? COIN_RATES[c] ?? 0, 2)}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 rounded-lg border border-border/60 p-3">
+                <CoinIcon coin={coin} size={32} />
+                <div>
+                  <div className="font-semibold">{coin}</div>
+                  <div className="text-xs text-muted-foreground">Live rate {fmtUsd(rate)}</div>
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Amount (USD)</Label>
+                <Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
+              </div>
+              <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm">
+                <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{rate ? (amount / rate).toFixed(6) : "0"} {coin}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Available balance</span><span className="font-semibold">{fmtUsd(wallet?.balance ?? 0)}</span></div>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => setCoin(null)}>Back</Button>
+                <Button
+                  className="flex-1 gradient-primary text-primary-foreground"
+                  onClick={() => {
+                    const r = withdrawToCrypto(coin, amount);
+                    if (!r.ok) { toast.error(r.error!); return; }
+                    toast.success(`Funded your ${coin} wallet with ${fmtUsd(amount)}`);
+                    setOpen(false); setCoin(null);
+                  }}
+                >
+                  Confirm transfer
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 function WithdrawPanel() {
   const methods = useStore((s) => s.settings.withdrawalMethods);
   const requestWithdrawal = useStore((s) => s.requestWithdrawal);
   const active = methods.filter((m) => m.active);
-  const [methodId, setMethodId] = useState(active[0]?.id ?? "");
+  const [methodId, setMethodId] = useState(active[0]?.id ?? WEB3_ID);
   const [amount, setAmount] = useState(100);
   const [values, setValues] = useState<Record<string, string>>({});
-  const method = active.find((m) => m.id === methodId) ?? active[0];
+  const method = methodId === WEB3_ID ? undefined : (active.find((m) => m.id === methodId) ?? active[0]);
 
-  if (!method) return <div className="rounded-lg border border-border/60 p-4 text-sm text-muted-foreground">Withdrawals are temporarily unavailable. Please check back soon.</div>;
+  const selector = (
+    <div className="space-y-1.5">
+      <Label>Withdrawal method</Label>
+      <Select value={method?.id ?? WEB3_ID} onValueChange={(v) => { setMethodId(v); setValues({}); }}>
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {active.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
+          <SelectItem value={WEB3_ID}>Crypto Wallet (Web3)</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
+  if (!method) return <div className="space-y-4">{selector}<Web3FundPanel /></div>;
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
-        <Label>Withdrawal method</Label>
-        <Select value={method.id} onValueChange={(v) => { setMethodId(v); setValues({}); }}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
-          <SelectContent>{active.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent>
-        </Select>
-      </div>
+      {selector}
       <div className="space-y-1.5"><Label>Amount (USD)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
       <div className="grid gap-3">
         {method.fields.map((f) => {

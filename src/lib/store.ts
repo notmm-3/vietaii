@@ -254,6 +254,8 @@ export type SupportMessage = {
   subject: string;
   body: string;
   channel: "ticket" | "chat";
+  /** What the in-app AI assistant answered, so admins can see the full conversation. */
+  aiReply?: string;
   reply?: string;
   status: "open" | "answered";
   createdAt: string;
@@ -525,7 +527,7 @@ type AppState = {
   featureEnabled: (feature: FeatureKey, userId?: string) => boolean;
 
   // support inbox
-  sendSupportMessage: (data: { subject: string; body: string; name?: string; email?: string; channel?: "ticket" | "chat" }) => { ok: boolean; error?: string };
+  sendSupportMessage: (data: { subject: string; body: string; name?: string; email?: string; channel?: "ticket" | "chat"; aiReply?: string }) => { ok: boolean; error?: string };
   replySupportMessage: (id: string, reply: string) => void;
   deleteSupportMessage: (id: string) => void;
 
@@ -820,7 +822,13 @@ export const useStore = create<AppState>()(
         const wallets = { ...s.wallets };
         for (const w of payload.wallets) {
           const { userId, ...rest } = w;
-          wallets[userId] = rest;
+          const local = wallets[userId];
+          const cloudEmpty =
+            !rest.balance && !rest.totalProfit && !rest.totalDeposit && !rest.totalWithdrawal && !rest.bonus;
+          const localHasValue =
+            !!local && (!!local.balance || !!local.totalProfit || !!local.totalDeposit || !!local.totalWithdrawal || !!local.bonus);
+          // Never wipe a funded local wallet with an empty cloud row (unsynced activity).
+          wallets[userId] = cloudEmpty && localHasValue ? local : rest;
         }
         const cloudUserIds = new Set(payload.users.map((u) => u.id));
         const keptLocal = s.transactions.filter((t) => !cloudUserIds.has(t.userId) || !t.id.includes("-"));
@@ -1516,7 +1524,7 @@ export const useStore = create<AppState>()(
         const v = feature === "spin" ? u.spinEnabled : u.cryptoWalletEnabled;
         return v ?? true;
       },
-      sendSupportMessage: ({ subject, body, name, email, channel }) => {
+      sendSupportMessage: ({ subject, body, name, email, channel, aiReply }) => {
         const s = get();
         const u = s.users.find((x) => x.id === s.currentUserId) ?? null;
         const senderName = (name ?? u?.fullName ?? "Guest").trim();
@@ -1527,7 +1535,8 @@ export const useStore = create<AppState>()(
           supportMessages: [{
             id: uid(), userId: u?.id ?? null, name: senderName, email: senderEmail,
             subject: subject.trim().slice(0, 120), body: body.trim().slice(0, 2000),
-            channel: channel ?? "ticket", status: "open", createdAt: now(),
+            channel: channel ?? "ticket", aiReply: aiReply?.trim() || undefined,
+            status: "open", createdAt: now(),
           }, ...s.supportMessages],
         });
         return { ok: true };

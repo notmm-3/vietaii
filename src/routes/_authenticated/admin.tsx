@@ -135,6 +135,11 @@ function SupportTab() {
             <div className="text-sm font-medium">{m.subject}</div>
             <div className="text-sm text-muted-foreground">{m.body}</div>
           </div>
+          {m.aiReply && (
+            <div className="rounded-md border border-primary/30 bg-primary/5 p-2 text-sm">
+              <span className="font-medium text-primary">AI assistant replied:</span> {m.aiReply}
+            </div>
+          )}
           {m.reply && <div className="rounded-md bg-muted/50 p-2 text-sm"><span className="font-medium">Your reply:</span> {m.reply}</div>}
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-[220px] flex-1">
