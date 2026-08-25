@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS } from "@/lib/store";
+import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, type FeatureKey } from "@/lib/store";
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
