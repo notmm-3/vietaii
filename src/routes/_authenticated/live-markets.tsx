@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TradingViewChart } from "@/components/tradingview";
-import { useCryptoPrices, fmtUsd } from "@/lib/prices";
+import { useLiveRates, fmtUsd } from "@/lib/prices";
+import { COIN_RATES } from "@/lib/store";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
-import { TrendingUp, TrendingDown, Timer } from "lucide-react";
+import { TrendingUp, TrendingDown, Timer, ChevronDown, ChevronUp } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/live-markets")({
   head: () => ({ meta: [
@@ -24,15 +25,29 @@ export const Route = createFileRoute("/_authenticated/live-markets")({
 
 type Pair = { id: string; label: string; tv: string };
 const pairs: Pair[] = [
-  { id: "bitcoin", label: "BTC/USDT", tv: "BINANCE:BTCUSDT" },
-  { id: "ethereum", label: "ETH/USDT", tv: "BINANCE:ETHUSDT" },
-  { id: "solana", label: "SOL/USDT", tv: "BINANCE:SOLUSDT" },
-  { id: "binancecoin", label: "BNB/USDT", tv: "BINANCE:BNBUSDT" },
+  { id: "BTC", label: "BTC/USDT", tv: "BINANCE:BTCUSDT" },
+  { id: "ETH", label: "ETH/USDT", tv: "BINANCE:ETHUSDT" },
+  { id: "SOL", label: "SOL/USDT", tv: "BINANCE:SOLUSDT" },
+  { id: "BNB", label: "BNB/USDT", tv: "BINANCE:BNBUSDT" },
+  { id: "XRP", label: "XRP/USDT", tv: "BINANCE:XRPUSDT" },
+  { id: "ADA", label: "ADA/USDT", tv: "BINANCE:ADAUSDT" },
+  { id: "DOGE", label: "DOGE/USDT", tv: "BINANCE:DOGEUSDT" },
+  { id: "AVAX", label: "AVAX/USDT", tv: "BINANCE:AVAXUSDT" },
+  { id: "LINK", label: "LINK/USDT", tv: "BINANCE:LINKUSDT" },
+  { id: "DOT", label: "DOT/USDT", tv: "BINANCE:DOTUSDT" },
+  { id: "MATIC", label: "MATIC/USDT", tv: "BINANCE:MATICUSDT" },
+  { id: "LTC", label: "LTC/USDT", tv: "BINANCE:LTCUSDT" },
+  { id: "TRX", label: "TRX/USDT", tv: "BINANCE:TRXUSDT" },
+  { id: "TON", label: "TON/USDT", tv: "BINANCE:TONUSDT" },
+  { id: "ATOM", label: "ATOM/USDT", tv: "BINANCE:ATOMUSDT" },
+  { id: "SHIB", label: "SHIB/USDT", tv: "BINANCE:SHIBUSDT" },
 ];
 
 function Page() {
-  const prices = useCryptoPrices();
-  const [sel, setSel] = useState(pairs[0]);
+  const prices = useLiveRates(COIN_RATES);
+  const [sel, setSel] = useState(pairs[0]!);
+  const [showAll, setShowAll] = useState(false);
+  const visiblePairs = showAll ? pairs : pairs.slice(0, 4);
   const user = useStore((s) => s.currentUser())!;
   const wallet = useStore((s) => s.wallets[user.id]);
   const allTrades = useStore((s) => s.trades);
@@ -60,22 +75,28 @@ function Page() {
         <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Live Markets</h1>
         <p className="text-sm text-muted-foreground">Real-time prices across major crypto pairs.</p>
       </div>
-      <div className="grid gap-3 md:grid-cols-4">
-        {pairs.map((p) => {
-          const pr = prices[p.id as keyof typeof prices];
+      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+        {visiblePairs.map((p) => {
+          const pr = prices[p.id];
           const up = (pr?.change24h ?? 0) >= 0;
           return (
             <button key={p.id} onClick={() => setSel(p)} className={`text-left rounded-xl border p-4 transition ${sel.id === p.id ? "border-primary bg-primary/5" : "border-border/60 bg-card/40"}`}>
               <div className="text-xs text-muted-foreground">{p.label}</div>
-              <div className="mt-1 font-[Space_Grotesk] text-lg font-bold">{fmtUsd(pr?.price ?? 0)}</div>
-              <Badge variant="outline" className={up ? "text-success" : "text-destructive"}>{up ? "+" : ""}{pr?.change24h.toFixed(2)}%</Badge>
+              <div className="mt-1 font-[Space_Grotesk] text-lg font-bold">{fmtUsd(pr?.price ?? COIN_RATES[p.id] ?? 0, (pr?.price ?? 1) < 1 ? 4 : 2)}</div>
+              <Badge variant="outline" className={up ? "text-success" : "text-destructive"}>{up ? "+" : ""}{(pr?.change24h ?? 0).toFixed(2)}%</Badge>
             </button>
           );
         })}
       </div>
+      <Button variant="outline" className="w-full" onClick={() => setShowAll((v) => !v)}>
+        {showAll ? <><ChevronUp className="mr-1 h-4 w-4" /> Show less markets</> : <><ChevronDown className="mr-1 h-4 w-4" /> Show more markets ({pairs.length - visiblePairs.length} more)</>}
+      </Button>
       <Card className="glass-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-border/40 p-4">
-          <div className="font-semibold">{sel.label}</div>
+          <div className="flex items-center gap-2">
+            <div className="font-[Space_Grotesk] text-lg font-bold">{sel.label}</div>
+            <Badge variant="outline">{fmtUsd(prices[sel.id]?.price ?? 0, (prices[sel.id]?.price ?? 1) < 1 ? 4 : 2)}</Badge>
+          </div>
           <div className="text-sm text-muted-foreground">Balance: <span className="font-semibold text-foreground">{fmtUsd(wallet?.balance ?? 0)}</span></div>
         </div>
         <div className="h-[520px]"><TradingViewChart symbol={sel.tv} /></div>
