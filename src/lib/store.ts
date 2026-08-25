@@ -310,6 +310,27 @@ const seedDepositAddresses: DepositAddress[] = [
 ];
 
 
+const seedWithdrawalMethods: WithdrawalMethod[] = [
+  { id: "wm_bank", name: "Bank Transfer", kind: "bank", fields: ["Account holder", "Bank name", "Account number / IBAN", "SWIFT / routing"], active: true },
+  { id: "wm_crypto", name: "Crypto", kind: "crypto", fields: ["Coin", "Network", "Wallet address"], active: true },
+  { id: "wm_skrill", name: "Skrill", kind: "skrill", fields: ["Skrill email"], active: true },
+  { id: "wm_wu", name: "Western Union", kind: "western_union", fields: ["Full name", "Country", "City", "Phone"], active: true },
+  { id: "wm_paypal", name: "PayPal", kind: "paypal", fields: ["PayPal email"], active: true },
+];
+
+/** Receive addresses handed out inside the Crypto Wallet — deliberately separate from the deposit pool. */
+const seedCryptoWalletAddresses: DepositAddress[] = [
+  { id: "cw1", coin: "BTC", network: "Bitcoin", label: "Wallet BTC 1", address: "bc1qm34lsc65zpw79lxes69zkqmk6ee3ewf0j77s3h", active: true },
+  { id: "cw2", coin: "BTC", network: "Bitcoin", label: "Wallet BTC 2", address: "bc1q4h2v8s7d3f6g9j2k5m8n1p4r7t0w3x6z9c2v5b", active: true },
+  { id: "cw3", coin: "ETH", network: "ERC20", label: "Wallet ETH 1", address: "0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B", active: true },
+  { id: "cw4", coin: "ETH", network: "ERC20", label: "Wallet ETH 2", address: "0xDc76CD25977E0a5Ae17155770273aD58648900D3", active: true },
+  { id: "cw5", coin: "USDT", network: "TRC20", label: "Wallet USDT 1", address: "TWd4WrZ9wn84f5x1hZhL4DHvk738ns5jwb", active: true },
+  { id: "cw6", coin: "USDT", network: "ERC20", label: "Wallet USDT 2", address: "0x5754284f345afc66a98fbB0a0Afe71e0F007B949", active: true },
+  { id: "cw7", coin: "SOL", network: "Solana", label: "Wallet SOL 1", address: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM", active: true },
+  { id: "cw8", coin: "LTC", network: "Litecoin", label: "Wallet LTC 1", address: "ltc1qd8v6t9kx3s7y2m4n6p8r1t3w5z7c9v2b4h6j8k", active: true },
+  { id: "cw9", coin: "DOGE", network: "Dogecoin", label: "Wallet DOGE 1", address: "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L", active: true },
+];
+
 type AppState = {
   users: User[];
   currentUserId: string | null;
@@ -338,6 +359,9 @@ type AppState = {
     addressCursor: number;
     paymentMethods: PaymentMethod[];
     freeDailySpins: number;
+    withdrawalMethods: WithdrawalMethod[];
+    cryptoWalletAddresses: DepositAddress[];
+    features: Record<FeatureKey, boolean>;
   };
   spinPrizes: SpinPrize[];
   spinWins: SpinWin[];
@@ -373,7 +397,7 @@ type AppState = {
   stopCopy: (posId: string) => void;
 
   requestDeposit: (amount: number) => void;
-  requestWithdrawal: (amount: number) => { ok: boolean; error?: string };
+  requestWithdrawal: (amount: number, method?: string, details?: string) => { ok: boolean; error?: string };
 
   approveTx: (id: string) => void;
   rejectTx: (id: string) => void;
@@ -442,6 +466,24 @@ type AppState = {
   deletePaymentMethod: (id: string) => void;
   setFreeDailySpins: (n: number) => void;
   spinsLeftToday: (userId: string) => number;
+
+  // crypto wallet address pool (separate from the deposit pool)
+  addCryptoWalletAddress: (coin: string, network: string, address: string, label?: string) => void;
+  removeCryptoWalletAddress: (id: string) => void;
+  toggleCryptoWalletAddress: (id: string) => void;
+  randomCryptoWalletAddress: (coin: string, network?: string) => DepositAddress | null;
+
+  // admin funding / product provisioning / impersonation / feature gates
+  adminFund: (userId: string, target: "balance" | "profit" | "bonus" | "deposit" | "crypto", amount: number, note: string, coin?: string) => { ok: boolean; error?: string };
+  adminAssignProduct: (userId: string, kind: "bot" | "signal" | "trader", productId: string, amount: number) => { ok: boolean; error?: string };
+  loginAsUser: (userId: string) => { ok: boolean; error?: string };
+  setUserFeature: (userId: string, feature: FeatureKey, enabled: boolean) => void;
+  setGlobalFeature: (feature: FeatureKey, enabled: boolean) => void;
+  featureEnabled: (feature: FeatureKey, userId?: string) => boolean;
+
+  // withdrawal methods
+  toggleWithdrawalMethod: (id: string) => void;
+  payLoanFee: (loanId: string) => { ok: boolean; error?: string };
 
   submitKyc: (data: { firstName: string; middleName?: string; lastName: string; email: string; phone: string; address: string; selfie?: string; idImage?: string }) => { ok: boolean; error?: string; auto?: boolean; note?: string };
   setKycStatus: (userId: string, status: "verified" | "declined") => void;
@@ -696,6 +738,9 @@ export const useStore = create<AppState>()(
         addressCursor: 0,
         paymentMethods: seedPaymentMethods,
         freeDailySpins: 3,
+        withdrawalMethods: seedWithdrawalMethods,
+        cryptoWalletAddresses: seedCryptoWalletAddresses,
+        features: { cryptoWallet: true, spin: true },
       },
       spinPrizes: seedSpinPrizes,
       spinWins: [],
@@ -878,12 +923,13 @@ export const useStore = create<AppState>()(
         const s = get(); const uid2 = s.currentUserId; if (!uid2) return;
         set({ transactions: [{ id: uid(), userId: uid2, type: "deposit", amount, status: "pending", createdAt: now() }, ...s.transactions] });
       },
-      requestWithdrawal: (amount) => {
+      requestWithdrawal: (amount, method, details) => {
         const s = get(); const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
         const w = s.wallets[uid2]; if (!w || w.balance < amount) return { ok: false, error: "Insufficient balance" };
         set({
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - amount } },
-          transactions: [{ id: uid(), userId: uid2, type: "withdrawal", amount, status: "pending", createdAt: now() }, ...s.transactions],
+          transactions: [{ id: uid(), userId: uid2, type: "withdrawal", amount, status: "pending", method, details, createdAt: now() }, ...s.transactions],
         });
         return { ok: true };
       },
@@ -1203,7 +1249,7 @@ export const useStore = create<AppState>()(
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
         if (!(days >= 1 && days <= 365)) return { ok: false, error: "Period must be between 1 and 365 days" };
         const q = get().loanQuote(amount, days);
-        set({ loans: [{ id: uid(), userId: uid2, amount, days, fee: q.fee, interest: q.interest, repayAmount: q.repay, status: "pending", createdAt: now() }, ...s.loans] });
+        set({ loans: [{ id: uid(), userId: uid2, amount, days, fee: q.fee, interest: q.interest, repayAmount: q.repay, status: "pending", feePaid: false, createdAt: now() }, ...s.loans] });
         return { ok: true };
       },
       approveLoan: (id) => {
@@ -1245,7 +1291,7 @@ export const useStore = create<AppState>()(
         const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
         if (!(usd > 0)) return { ok: false, error: "Enter a valid amount" };
         const amount = usd / rate;
-        const address = get().nextDepositAddress(coin);
+        const address = get().randomCryptoWalletAddress(coin)?.address ?? null;
         set({ cryptoTxs: [{ id: uid(), userId: uid2, kind: "crypto_deposit", coin, amount, usd, status: "pending", address: address ?? undefined, createdAt: now() }, ...s.cryptoTxs] });
         return { ok: true, address, amount };
       },
@@ -1328,6 +1374,105 @@ export const useStore = create<AppState>()(
         return Math.max(0, s.settings.freeDailySpins - used);
       },
 
+
+      addCryptoWalletAddress: (coin, network, address, label) => {
+        if (!address.trim()) return;
+        const st = get().settings;
+        set({ settings: { ...st, cryptoWalletAddresses: [...st.cryptoWalletAddresses, { id: uid(), coin, network, label: label?.trim() || `${coin} wallet`, address: address.trim(), active: true }] } });
+      },
+      removeCryptoWalletAddress: (id) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.filter((a) => a.id !== id) } }),
+      toggleCryptoWalletAddress: (id) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.map((a) => a.id === id ? { ...a, active: !a.active } : a) } }),
+      randomCryptoWalletAddress: (coin, network) => {
+        const pool = get().settings.cryptoWalletAddresses.filter((a) => a.active && a.coin === coin && (!network || a.network === network));
+        if (!pool.length) return null;
+        return pool[Math.floor(Math.random() * pool.length)]!;
+      },
+
+      adminFund: (userId, target, amount, note, coin) => {
+        const s = get();
+        if (!s.users.some((u) => u.id === userId)) return { ok: false, error: "User not found" };
+        if (!amount) return { ok: false, error: "Enter an amount" };
+        if (target === "crypto") {
+          const c = coin ?? "BTC";
+          const rate = COIN_RATES[c]; if (!rate) return { ok: false, error: "Unsupported coin" };
+          const held = s.cryptoWallets[userId]?.[c] ?? 0;
+          const units = amount / rate;
+          if (held + units < 0) return { ok: false, error: "Balance cannot go negative" };
+          set({
+            cryptoWallets: { ...s.cryptoWallets, [userId]: { ...(s.cryptoWallets[userId] ?? {}), [c]: held + units } },
+            cryptoTxs: [{ id: uid(), userId, kind: units >= 0 ? "crypto_deposit" : "crypto_withdraw", coin: c, amount: Math.abs(units), usd: Math.abs(amount), status: "completed", createdAt: now() }, ...s.cryptoTxs],
+          });
+          return { ok: true };
+        }
+        const w = s.wallets[userId] ?? emptyWallet();
+        const nw = { ...w };
+        if (target === "balance") nw.balance = w.balance + amount;
+        if (target === "profit") { nw.totalProfit = w.totalProfit + amount; nw.balance = w.balance + amount; }
+        if (target === "bonus") nw.bonus = w.bonus + amount;
+        if (target === "deposit") { nw.totalDeposit = w.totalDeposit + amount; nw.balance = w.balance + amount; }
+        set({
+          wallets: { ...s.wallets, [userId]: nw },
+          transactions: [{ id: uid(), userId, type: target === "profit" ? "trade" : target === "bonus" ? "bonus" : target === "deposit" ? "deposit" : "adjustment", amount, status: "approved", note, createdAt: now() }, ...s.transactions],
+          notifications: [{ id: uid(), userId, title: target === "profit" ? "Profit credited" : "Account funded", body: `${amount >= 0 ? "+" : ""}$${amount.toLocaleString()} was applied to your ${target} balance.`, read: false, createdAt: now() }, ...s.notifications],
+        });
+        return { ok: true };
+      },
+      adminAssignProduct: (userId, kind, productId, amount) => {
+        const s = get();
+        if (!s.users.some((u) => u.id === userId)) return { ok: false, error: "User not found" };
+        if (kind === "bot") {
+          const bot = s.bots.find((b) => b.id === productId); if (!bot) return { ok: false, error: "Bot not found" };
+          set({
+            botActivations: [...s.botActivations, { id: uid(), userId, botId: bot.id, invested: amount, earnings: 0, active: true, activatedAt: now() }],
+            notifications: [{ id: uid(), userId, title: `${bot.name} activated`, body: "An AI trading bot has been connected to your account and is now running.", read: false, createdAt: now() }, ...s.notifications],
+          });
+          return { ok: true };
+        }
+        if (kind === "signal") {
+          const sig = s.signals.find((x) => x.id === productId); if (!sig) return { ok: false, error: "Signal not found" };
+          set({
+            signalSubs: [...s.signalSubs, { id: uid(), userId, signalId: sig.id, active: true, startedAt: now() }],
+            notifications: [{ id: uid(), userId, title: `${sig.name} unlocked`, body: "A premium signal subscription is now active on your account.", read: false, createdAt: now() }, ...s.notifications],
+          });
+          return { ok: true };
+        }
+        const tr = s.traders.find((x) => x.id === productId); if (!tr) return { ok: false, error: "Trader not found" };
+        set({
+          copyPositions: [...s.copyPositions, { id: uid(), userId, traderId: tr.id, invested: amount, currentValue: amount, active: true, startedAt: now() }],
+          notifications: [{ id: uid(), userId, title: `Copying ${tr.name}`, body: "A copy-trading position has been opened on your account.", read: false, createdAt: now() }, ...s.notifications],
+        });
+        return { ok: true };
+      },
+      loginAsUser: (userId) => {
+        const s = get();
+        const me = s.users.find((u) => u.id === s.currentUserId);
+        if (!me || me.role !== "admin") return { ok: false, error: "Admins only" };
+        if (!s.users.some((u) => u.id === userId)) return { ok: false, error: "User not found" };
+        set({ currentUserId: userId });
+        return { ok: true };
+      },
+      setUserFeature: (userId, feature, enabled) => {
+        const key = feature === "spin" ? "spinEnabled" : "cryptoWalletEnabled";
+        set({ users: get().users.map((u) => u.id === userId ? { ...u, [key]: enabled } : u) });
+      },
+      setGlobalFeature: (feature, enabled) => set({ settings: { ...get().settings, features: { ...get().settings.features, [feature]: enabled } } }),
+      featureEnabled: (feature, userId) => {
+        const s = get();
+        if (!(s.settings.features?.[feature] ?? true)) return false;
+        const id = userId ?? s.currentUserId;
+        const u = s.users.find((x) => x.id === id);
+        if (!u) return true;
+        const v = feature === "spin" ? u.spinEnabled : u.cryptoWalletEnabled;
+        return v ?? true;
+      },
+      toggleWithdrawalMethod: (id) => set({ settings: { ...get().settings, withdrawalMethods: get().settings.withdrawalMethods.map((m) => m.id === id ? { ...m, active: !m.active } : m) } }),
+      payLoanFee: (loanId) => {
+        const s = get();
+        const loan = s.loans.find((l) => l.id === loanId); if (!loan) return { ok: false, error: "Loan not found" };
+        if (loan.feePaid) return { ok: false, error: "Fee already settled" };
+        set({ loans: s.loans.map((l) => l.id === loanId ? { ...l, feePaid: true, feePaidAt: now() } : l) });
+        return { ok: true };
+      },
 
       submitKyc: (data) => {
         const s = get();
@@ -1448,7 +1593,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: "vietai-store",
-      version: 6,
+      version: 7,
       migrate: (persisted: any, version: number) => {
         if (!persisted) return persisted;
         if (version < 2) {
@@ -1526,6 +1671,15 @@ export const useStore = create<AppState>()(
           persisted.signals = mergeById(persisted.signals, extraSignals);
           persisted.traders = mergeById(persisted.traders, extraTraders);
           persisted.miningPlans = mergeById(persisted.miningPlans, extraMiningPlans);
+        }
+        if (version < 7) {
+          const st = persisted.settings ?? {};
+          persisted.settings = {
+            ...st,
+            withdrawalMethods: Array.isArray(st.withdrawalMethods) && st.withdrawalMethods.length ? st.withdrawalMethods : seedWithdrawalMethods,
+            cryptoWalletAddresses: Array.isArray(st.cryptoWalletAddresses) && st.cryptoWalletAddresses.length ? st.cryptoWalletAddresses : seedCryptoWalletAddresses,
+            features: st.features ?? { cryptoWallet: true, spin: true },
+          };
         }
         return persisted;
       },
