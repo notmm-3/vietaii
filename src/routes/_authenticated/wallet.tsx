@@ -52,10 +52,8 @@ function Page() {
           <TabsContent value="deposit" className="mt-6">
             <DepositAddressPanel />
           </TabsContent>
-          <TabsContent value="withdraw" className="mt-6 space-y-4 max-w-md">
-            <Label>Amount (USD)</Label>
-            <Input type="number" value={wd} onChange={(e) => setWd(Number(e.target.value))} />
-            <Button className="w-full gradient-primary text-primary-foreground" onClick={() => { const r = requestWithdrawal(wd); if (!r.ok) toast.error(r.error!); else toast.success("Withdrawal request submitted"); }}>Request Withdrawal</Button>
+          <TabsContent value="withdraw" className="mt-6 max-w-md">
+            <WithdrawPanel />
           </TabsContent>
           <TabsContent value="transfer" className="mt-6 max-w-md space-y-4">
             <TransferPanel />
