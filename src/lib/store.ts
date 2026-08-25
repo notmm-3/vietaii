@@ -527,7 +527,7 @@ type AppState = {
   featureEnabled: (feature: FeatureKey, userId?: string) => boolean;
 
   // support inbox
-  sendSupportMessage: (data: { subject: string; body: string; name?: string; email?: string; channel?: "ticket" | "chat" }) => { ok: boolean; error?: string };
+  sendSupportMessage: (data: { subject: string; body: string; name?: string; email?: string; channel?: "ticket" | "chat"; aiReply?: string }) => { ok: boolean; error?: string };
   replySupportMessage: (id: string, reply: string) => void;
   deleteSupportMessage: (id: string) => void;
 
