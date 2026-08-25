@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +7,7 @@ import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
 import { TicketPercent, Gift, Coins, Trophy, Sparkles, RotateCcw } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/spin")({
   head: () => ({ meta: [
@@ -38,6 +38,10 @@ function Page() {
   const freeDailySpins = useStore((s) => s.settings.freeDailySpins);
   const prizes = useMemo(() => allPrizes.filter((p) => p.active), [allPrizes]);
   const wins = useMemo(() => allWins.filter((w) => w.userId === user.id), [allWins, user.id]);
+  const featureEnabled = useStore((s) => s.featureEnabled);
+  const navigate = useNavigate();
+  const enabled = featureEnabled("spin", user.id);
+  useEffect(() => { if (!enabled) navigate({ to: "/dashboard" }); }, [enabled, navigate]);
   const spinWheel = useStore((s) => s.spinWheel);
   const claimPrize = useStore((s) => s.claimPrize);
   const [spinning, setSpinning] = useState(false);
