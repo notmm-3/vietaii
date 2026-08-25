@@ -613,6 +613,8 @@ export const useStore = create<AppState>()(
         loanFeePct: 2, loanFeeFlat: 10, loanDailyRatePct: 0.12,
         depositAddresses: seedDepositAddresses,
         addressCursor: 0,
+        paymentMethods: seedPaymentMethods,
+        freeDailySpins: 3,
       },
       spinPrizes: seedSpinPrizes,
       spinWins: [],
