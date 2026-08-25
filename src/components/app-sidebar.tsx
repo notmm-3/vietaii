@@ -39,7 +39,7 @@ type RoutePath =
   | "/admin"
   | "/auth";
 
-type Item = { title: string; url: RoutePath; icon: any; badge?: string };
+type Item = { title: string; url: RoutePath; icon: any; badge?: string; feature?: "cryptoWallet" | "spin" };
 
 const groups: { label: string; items: Item[] }[] = [
   { label: "Overview", items: [
