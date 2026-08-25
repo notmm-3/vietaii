@@ -16,6 +16,9 @@ export type User = {
   referredBy?: string | null;
   createdAt: string;
   avatar?: string;
+  /** per-user feature overrides — undefined means "follow the global setting" */
+  cryptoWalletEnabled?: boolean;
+  spinEnabled?: boolean;
 };
 
 export type Wallet = {
@@ -33,6 +36,8 @@ export type Transaction = {
   amount: number;
   status: "pending" | "approved" | "rejected";
   note?: string;
+  method?: string;
+  details?: string;
   createdAt: string;
 };
 
@@ -207,6 +212,8 @@ export type Loan = {
   interest: number;
   repayAmount: number;
   status: "pending" | "active" | "repaid" | "declined";
+  feePaid?: boolean;
+  feePaidAt?: string;
   createdAt: string;
 };
 
@@ -238,8 +245,26 @@ export type KycSubmission = {
 
 export type DepositAddress = { id: string; coin: string; network: string; label?: string; address: string; active: boolean };
 export type PaymentMethod = { id: string; name: string; coin: string; network: string; instructions?: string; minDeposit: number; active: boolean };
+export type WithdrawalMethod = { id: string; name: string; kind: "bank" | "crypto" | "skrill" | "western_union" | "paypal"; fields: string[]; active: boolean };
+export type FeatureKey = "cryptoWallet" | "spin";
 
 export const COIN_RATES: Record<string, number> = { BTC: 97250, ETH: 3415, USDT: 1, SOL: 188, LTC: 96, DOGE: 0.16 };
+/** Full catalogue the admin can choose from when adding wallet addresses. */
+export const COIN_CATALOG: { symbol: string; name: string; networks: string[] }[] = [
+  { symbol: "BTC", name: "Bitcoin", networks: ["Bitcoin", "Lightning", "BEP20"] },
+  { symbol: "ETH", name: "Ethereum", networks: ["ERC20", "Arbitrum", "Optimism", "Base", "BEP20"] },
+  { symbol: "USDT", name: "Tether", networks: ["TRC20", "ERC20", "BEP20", "Polygon", "Solana", "Arbitrum"] },
+  { symbol: "USDC", name: "USD Coin", networks: ["ERC20", "Solana", "Polygon", "Base", "Arbitrum"] },
+  { symbol: "SOL", name: "Solana", networks: ["Solana"] },
+  { symbol: "LTC", name: "Litecoin", networks: ["Litecoin"] },
+  { symbol: "DOGE", name: "Dogecoin", networks: ["Dogecoin", "BEP20"] },
+  { symbol: "BNB", name: "BNB", networks: ["BEP20", "BEP2"] },
+  { symbol: "XRP", name: "XRP", networks: ["XRP Ledger"] },
+  { symbol: "TRX", name: "TRON", networks: ["TRC20"] },
+  { symbol: "ADA", name: "Cardano", networks: ["Cardano"] },
+  { symbol: "MATIC", name: "Polygon", networks: ["Polygon", "ERC20"] },
+];
+export const ALL_NETWORKS = Array.from(new Set(COIN_CATALOG.flatMap((c) => c.networks))).sort();
 export const COINS = ["BTC", "ETH", "USDT", "SOL", "LTC", "DOGE"] as const;
 export const NETWORKS: Record<string, string[]> = {
   BTC: ["Bitcoin", "Lightning"],
