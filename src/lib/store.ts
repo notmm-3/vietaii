@@ -236,10 +236,19 @@ export type KycSubmission = {
   submittedAt?: string;
 };
 
-export type DepositAddress = { id: string; coin: string; address: string };
+export type DepositAddress = { id: string; coin: string; network: string; label?: string; address: string; active: boolean };
+export type PaymentMethod = { id: string; name: string; coin: string; network: string; instructions?: string; minDeposit: number; active: boolean };
 
 export const COIN_RATES: Record<string, number> = { BTC: 97250, ETH: 3415, USDT: 1, SOL: 188, LTC: 96, DOGE: 0.16 };
 export const COINS = ["BTC", "ETH", "USDT", "SOL", "LTC", "DOGE"] as const;
+export const NETWORKS: Record<string, string[]> = {
+  BTC: ["Bitcoin", "Lightning"],
+  ETH: ["ERC20", "Arbitrum", "Base"],
+  USDT: ["TRC20", "ERC20", "BEP20", "Polygon"],
+  SOL: ["Solana"],
+  LTC: ["Litecoin"],
+  DOGE: ["Dogecoin"],
+};
 
 const emptyWallet = (): Wallet => ({ balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 });
 
@@ -254,16 +263,27 @@ const seedSpinPrizes: SpinPrize[] = [
   { id: "sp8", label: "Try Again", kind: "nothing", value: 0, weight: 40, active: true },
 ];
 
-const seedDepositAddresses: DepositAddress[] = [
-  { id: "da1", coin: "BTC", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh" },
-  { id: "da2", coin: "BTC", address: "bc1q9h4yzv8e2p5q7m0w3k6x8j4r2t9u1v5c7n0s3d" },
-  { id: "da3", coin: "ETH", address: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F" },
-  { id: "da4", coin: "ETH", address: "0x2546BcD3c84621e976D8185a91A922aE77ECEc30" },
-  { id: "da5", coin: "USDT", address: "TXYZopGHdj2j5Kj9yqQZa7bPLf8gHnM3kR" },
-  { id: "da6", coin: "USDT", address: "TQn9Y2khEsLMWD7xwM4pRbT8vF3uKcJ5yN" },
-  { id: "da7", coin: "SOL", address: "7EcDhSYGxXyscszYEp35gHNmJMKVWAvd8vYbGpTQKwHN" },
-  { id: "da8", coin: "LTC", address: "ltc1q9h4yzv8e2p5q7m0w3k6x8j4r2t9u1v5c7n0s3d" },
+const seedPaymentMethods: PaymentMethod[] = [
+  { id: "pm1", name: "Bitcoin", coin: "BTC", network: "Bitcoin", instructions: "Send only BTC on the Bitcoin network.", minDeposit: 50, active: true },
+  { id: "pm2", name: "Ethereum", coin: "ETH", network: "ERC20", instructions: "Send only ETH on the Ethereum (ERC20) network.", minDeposit: 50, active: true },
+  { id: "pm3", name: "Tether TRC20", coin: "USDT", network: "TRC20", instructions: "Send only USDT on the Tron (TRC20) network.", minDeposit: 20, active: true },
+  { id: "pm4", name: "Tether ERC20", coin: "USDT", network: "ERC20", instructions: "Send only USDT on the Ethereum (ERC20) network.", minDeposit: 50, active: true },
+  { id: "pm5", name: "Solana", coin: "SOL", network: "Solana", instructions: "Send only SOL on the Solana network.", minDeposit: 20, active: true },
+  { id: "pm6", name: "Litecoin", coin: "LTC", network: "Litecoin", instructions: "Send only LTC on the Litecoin network.", minDeposit: 20, active: true },
 ];
+
+const seedDepositAddresses: DepositAddress[] = [
+  { id: "da1", coin: "BTC", network: "Bitcoin", label: "BTC Pool 1", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh", active: true },
+  { id: "da2", coin: "BTC", network: "Bitcoin", label: "BTC Pool 2", address: "bc1q9h4yzv8e2p5q7m0w3k6x8j4r2t9u1v5c7n0s3d", active: true },
+  { id: "da3", coin: "ETH", network: "ERC20", label: "ETH Pool 1", address: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F", active: true },
+  { id: "da4", coin: "ETH", network: "ERC20", label: "ETH Pool 2", address: "0x2546BcD3c84621e976D8185a91A922aE77ECEc30", active: true },
+  { id: "da5", coin: "USDT", network: "TRC20", label: "USDT Tron 1", address: "TXYZopGHdj2j5Kj9yqQZa7bPLf8gHnM3kR", active: true },
+  { id: "da6", coin: "USDT", network: "TRC20", label: "USDT Tron 2", address: "TQn9Y2khEsLMWD7xwM4pRbT8vF3uKcJ5yN", active: true },
+  { id: "da9", coin: "USDT", network: "ERC20", label: "USDT ERC20 1", address: "0x9f8Ba1B4C2eD7a1a3B0c7D91E5f4A6c8B2d3E7F1", active: true },
+  { id: "da7", coin: "SOL", network: "Solana", label: "SOL Pool 1", address: "7EcDhSYGxXyscszYEp35gHNmJMKVWAvd8vYbGpTQKwHN", active: true },
+  { id: "da8", coin: "LTC", network: "Litecoin", label: "LTC Pool 1", address: "ltc1q9h4yzv8e2p5q7m0w3k6x8j4r2t9u1v5c7n0s3d", active: true },
+];
+
 
 type AppState = {
   users: User[];
