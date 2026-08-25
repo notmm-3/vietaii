@@ -49,12 +49,12 @@ export function LiveChat() {
     const email = user?.email ?? guestEmail.trim();
     setMsgs((m) => [...m, { id: Date.now(), from: "me", text: value }]);
     setText("");
-    if (email) {
-      send({ subject: value.slice(0, 60), body: value, name: user?.fullName ?? "Live chat visitor", email, channel: "chat" });
-    }
     const reply = email
       ? autoReply(value)
       : "Before we continue, please add your email above so an agent can follow up with you.";
+    if (email) {
+      send({ subject: value.slice(0, 60), body: value, name: user?.fullName ?? "Live chat visitor", email, channel: "chat", aiReply: reply });
+    }
     setTimeout(() => setMsgs((m) => [...m, { id: Date.now() + 1, from: "ai", text: reply }]), 550);
   };
 
