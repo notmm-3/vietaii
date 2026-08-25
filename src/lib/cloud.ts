@@ -1,0 +1,170 @@
+import { supabase } from "@/integrations/supabase/client";
+import {
+  cloudAdjustBalance,
+  cloudBootstrap,
+  cloudSaveProfile,
+  cloudSaveTransactions,
+  cloudSaveWallet,
+  cloudSetUserFlags,
+  cloudSettleTransaction,
+} from "./cloud.functions";
+import { cloudMirror, isCloudId } from "./cloud-bridge";
+import { useStore, type Transaction, type Wallet } from "./store";
+
+const isBrowser = typeof window !== "undefined";
+
+/* ---------------------------------- auth ---------------------------------- */
+
+export async function cloudSignIn(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) return { ok: false, error: error.message };
+  const res = await refreshCloud();
+  if (!res.ok) return res;
+  const user = useStore.getState().currentUser();
+  if (user?.suspended) {
+    await cloudSignOut();
+    return { ok: false, error: "Account suspended. Contact support." };
+  }
+  return { ok: true };
+}
+
+export async function cloudSignUp(data: {
+  fullName: string;
+  email: string;
+  phone?: string;
+  password: string;
+  referral?: string;
+}): Promise<{ ok: boolean; error?: string; needsEmailConfirm?: boolean }> {
+  const { data: res, error } = await supabase.auth.signUp({
+    email: data.email.trim(),
+    password: data.password,
+    options: {
+      emailRedirectTo: `${window.location.origin}/auth`,
+      data: { full_name: data.fullName, phone: data.phone ?? null, referred_by: data.referral ?? null },
+    },
+  });
+  if (error) return { ok: false, error: error.message };
+  if (!res.session) return { ok: true, needsEmailConfirm: true };
+  await refreshCloud();
+  return { ok: true };
+}
+
+export async function cloudSignOut() {
+  await supabase.auth.signOut();
+  useStore.setState({ currentUserId: null });
+}
+
+export async function cloudRequestPasswordReset(email: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${window.location.origin}/auth`,
+  });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+/* --------------------------------- loading -------------------------------- */
+
+export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) return { ok: false, error: "Not signed in" };
+    const payload = await cloudBootstrap();
+    useStore.getState().hydrateCloud(payload);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not load your account" };
+  }
+}
+
+/* --------------------------------- syncing -------------------------------- */
+
+let lastWallet = "";
+let flushing = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+async function flush() {
+  if (flushing) return;
+  const state = useStore.getState();
+  const userId = state.currentUserId;
+  if (!userId) return;
+  const { data } = await supabase.auth.getSession();
+  if (!data.session || data.session.user.id !== userId) return;
+
+  flushing = true;
+  try {
+    const pending: Transaction[] = state.transactions.filter((t) => t.userId === userId && !isCloudId(t.id));
+    let inserted = false;
+    if (pending.length > 0) {
+      await cloudSaveTransactions({
+        data: {
+          items: pending.slice(0, 50).map((t) => ({
+            type: t.type,
+            amount: t.amount,
+            status: t.status,
+            note: t.note,
+            createdAt: t.createdAt,
+          })),
+        },
+      });
+      inserted = true;
+    }
+
+    const wallet: Wallet | undefined = state.wallets[userId];
+    if (wallet) {
+      const snapshot = JSON.stringify(wallet);
+      if (snapshot !== lastWallet) {
+        await cloudSaveWallet({ data: wallet });
+        lastWallet = snapshot;
+      }
+    }
+
+    if (inserted) await refreshCloud();
+  } catch (e) {
+    console.error("[cloud] sync failed", e);
+  } finally {
+    flushing = false;
+  }
+}
+
+function schedule() {
+  if (!isBrowser) return;
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => void flush(), 1200);
+}
+
+let started = false;
+
+/** Starts session hydration + write-through syncing. Safe to call repeatedly. */
+export function startCloudSync() {
+  if (!isBrowser || started) return;
+  started = true;
+
+  cloudMirror.settleTx = (id, approve) => {
+    if (!isCloudId(id)) return;
+    void cloudSettleTransaction({ data: { id, approve } }).then(() => refreshCloud()).catch(console.error);
+  };
+  cloudMirror.adjustBalance = (userId, delta, note) => {
+    if (!isCloudId(userId)) return;
+    void cloudAdjustBalance({ data: { userId, delta, note } }).then(() => refreshCloud()).catch(console.error);
+  };
+  cloudMirror.setUserFlags = (userId, flags) => {
+    if (!isCloudId(userId)) return;
+    void cloudSetUserFlags({ data: { userId, ...flags } }).catch(console.error);
+  };
+  cloudMirror.saveProfile = (payload) => {
+    void cloudSaveProfile({ data: payload }).catch(console.error);
+  };
+
+  void refreshCloud();
+
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") {
+      lastWallet = "";
+      useStore.setState({ currentUserId: null });
+      return;
+    }
+    if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") void refreshCloud();
+  });
+
+  useStore.subscribe(schedule);
+}

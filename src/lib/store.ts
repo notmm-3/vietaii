@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { cloudMirror } from "./cloud-bridge";
 
 export type User = {
   id: string;
@@ -304,6 +305,13 @@ type AppState = {
   login: (email: string, password: string) => { ok: boolean; error?: string };
   logout: () => void;
   currentUser: () => User | null;
+  hydrateCloud: (payload: {
+    userId: string;
+    isAdmin: boolean;
+    users: (Omit<User, "password"> & { password?: string })[];
+    wallets: (Wallet & { userId: string })[];
+    transactions: Transaction[];
+  }) => void;
 
   ensureWallet: (userId: string) => Wallet;
   adjustBalance: (userId: string, delta: number, note: string) => void;
@@ -606,6 +614,29 @@ export const useStore = create<AppState>()(
         const s = get();
         return s.users.find((u) => u.id === s.currentUserId) ?? null;
       },
+      hydrateCloud: (payload) => {
+        const s = get();
+        const byId = new Map(s.users.map((u) => [u.id, u] as const));
+        for (const u of payload.users) byId.set(u.id, { ...byId.get(u.id), ...u, password: byId.get(u.id)?.password ?? "" });
+        const wallets = { ...s.wallets };
+        for (const w of payload.wallets) {
+          const { userId, ...rest } = w;
+          wallets[userId] = rest;
+        }
+        const cloudUserIds = new Set(payload.users.map((u) => u.id));
+        const keptLocal = s.transactions.filter((t) => !cloudUserIds.has(t.userId) || !t.id.includes("-"));
+        const cloudIds = new Set(payload.transactions.map((t) => t.id));
+        const merged = [
+          ...payload.transactions,
+          ...keptLocal.filter((t) => !cloudIds.has(t.id) && t.userId !== payload.userId),
+        ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+        set({
+          users: Array.from(byId.values()),
+          wallets,
+          transactions: merged,
+          currentUserId: payload.userId,
+        });
+      },
       ensureWallet: (userId) => {
         const s = get();
         if (!s.wallets[userId]) {
@@ -646,6 +677,7 @@ export const useStore = create<AppState>()(
       logout: () => set({ currentUserId: null }),
 
       adjustBalance: (userId, delta, note) => {
+        cloudMirror.adjustBalance?.(userId, delta, note);
         const s = get();
         const w = s.wallets[userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
         const nw = { ...w, balance: w.balance + delta };
@@ -751,6 +783,7 @@ export const useStore = create<AppState>()(
         return { ok: true };
       },
       approveTx: (id) => {
+        cloudMirror.settleTx?.(id, true);
         const s = get(); const tx = s.transactions.find((t) => t.id === id); if (!tx || tx.status !== "pending") return;
         const w = s.wallets[tx.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
         let nw = w;
@@ -762,14 +795,15 @@ export const useStore = create<AppState>()(
         });
       },
       rejectTx: (id) => {
+        cloudMirror.settleTx?.(id, false);
         const s = get(); const tx = s.transactions.find((t) => t.id === id); if (!tx || tx.status !== "pending") return;
         if (tx.type === "withdrawal") {
           const w = s.wallets[tx.userId]; if (w) set({ wallets: { ...s.wallets, [tx.userId]: { ...w, balance: w.balance + tx.amount } } });
         }
         set({ transactions: get().transactions.map((t) => t.id === id ? { ...t, status: "rejected" } : t) });
       },
-      setSuspended: (userId, sus) => set({ users: get().users.map((u) => u.id === userId ? { ...u, suspended: sus } : u) }),
-      setVerified: (userId, v) => set({ users: get().users.map((u) => u.id === userId ? { ...u, verified: v } : u) }),
+      setSuspended: (userId, sus) => (cloudMirror.setUserFlags?.(userId, { suspended: sus }), set({ users: get().users.map((u) => u.id === userId ? { ...u, suspended: sus } : u) })),
+      setVerified: (userId, v) => (cloudMirror.setUserFlags?.(userId, { verified: v }), set({ users: get().users.map((u) => u.id === userId ? { ...u, verified: v } : u) })),
 
       upsertBot: (b) => {
         const s = get(); const exists = s.bots.some((x) => x.id === b.id);
@@ -1237,6 +1271,7 @@ export const useStore = create<AppState>()(
         return { ok: true, created: true };
       },
       updateProfile: (data) => {
+        cloudMirror.saveProfile?.({ fullName: data.fullName, phone: data.phone, twoFA: data.twoFA });
         const s = get(); const uid2 = s.currentUserId; if (!uid2) return;
         set({ users: s.users.map((u) => u.id === uid2 ? { ...u, fullName: data.fullName ?? u.fullName, phone: data.phone ?? u.phone, twoFA: data.twoFA ?? u.twoFA } : u) });
       },

@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Logo } from "@/components/logo";
 import { useStore } from "@/lib/store";
+import { cloudRequestPasswordReset, cloudSignIn, cloudSignUp } from "@/lib/cloud";
 import { toast } from "sonner";
 import { Mail, Lock, Eye, EyeOff, User, Phone, ShieldCheck, Zap, Radio, ArrowRight } from "lucide-react";
 
@@ -75,19 +76,21 @@ function Auth() {
 }
 
 function LoginForm() {
-  const login = useStore((s) => s.login);
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [remember, setRemember] = useState(true);
+  const [busy, setBusy] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = z.object({ email: z.string().email(), password: z.string().min(6) }).safeParse({ email, password });
     if (!parsed.success) { toast.error("Enter a valid email and 6+ character password"); return; }
-    const res = login(email, password);
-    if (!res.ok) { toast.error(res.error!); return; }
+    setBusy(true);
+    const res = await cloudSignIn(email, password);
+    setBusy(false);
+    if (!res.ok) { toast.error(res.error ?? "Could not sign in"); return; }
     toast.success("Welcome back!");
     const u = useStore.getState().currentUser();
     navigate({ to: u?.role === "admin" ? "/admin" : "/dashboard" });
@@ -112,25 +115,32 @@ function LoginForm() {
       </div>
       <div className="flex items-center justify-between text-sm">
         <label className="flex items-center gap-2"><Checkbox checked={remember} onCheckedChange={(v) => setRemember(!!v)} />Remember me</label>
-        <button type="button" onClick={() => toast.info("Password reset link would be emailed in production.")} className="text-primary hover:underline">Forgot password?</button>
+        <button type="button" onClick={async () => {
+          if (!email) { toast.error("Enter your email first"); return; }
+          const r = await cloudRequestPasswordReset(email);
+          toast[r.ok ? "success" : "error"](r.ok ? "Password reset link sent — check your inbox" : r.error!);
+        }} className="text-primary hover:underline">Forgot password?</button>
       </div>
-      <Button type="submit" className="w-full gradient-primary text-primary-foreground">Access Dashboard <ArrowRight className="ml-2 h-4 w-4" /></Button>
+      <Button type="submit" disabled={busy} className="w-full gradient-primary text-primary-foreground">{busy ? "Signing in…" : "Access Dashboard"} <ArrowRight className="ml-2 h-4 w-4" /></Button>
     </form>
   );
 }
 
 function RegisterForm() {
-  const register = useStore((s) => s.register);
   const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ fullName: "", email: "", phone: "", password: "", twoFA: false, agree: false });
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = z.object({ fullName: z.string().min(2), email: z.string().email(), password: z.string().min(6) }).safeParse(form);
     if (!parsed.success) { toast.error("Please fill all fields correctly (password 6+ chars)"); return; }
     if (!form.agree) { toast.error("You must accept the terms"); return; }
-    const res = register({ fullName: form.fullName, email: form.email, phone: form.phone, password: form.password, twoFA: form.twoFA });
-    if (!res.ok) { toast.error(res.error!); return; }
+    setBusy(true);
+    const res = await cloudSignUp({ fullName: form.fullName, email: form.email, phone: form.phone, password: form.password });
+    setBusy(false);
+    if (!res.ok) { toast.error(res.error ?? "Could not create account"); return; }
+    if (res.needsEmailConfirm) { toast.success("Account created — confirm your email to sign in"); return; }
     toast.success("Account created — welcome!");
     navigate({ to: "/dashboard" });
   };
@@ -169,7 +179,7 @@ function RegisterForm() {
         <Checkbox checked={form.agree} onCheckedChange={(v) => setForm({ ...form, agree: !!v })} className="mt-0.5" />
         <span>I agree to the Terms of Service and Privacy Policy</span>
       </label>
-      <Button type="submit" className="w-full gradient-primary text-primary-foreground">Create Account</Button>
+      <Button type="submit" disabled={busy} className="w-full gradient-primary text-primary-foreground">{busy ? "Creating account…" : "Create Account"}</Button>
     </form>
   );
 }

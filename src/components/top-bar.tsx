@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useStore } from "@/lib/store";
+import { cloudSignOut } from "@/lib/cloud";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useCryptoPrices, fmtUsd } from "@/lib/prices";
 import { useNavigate } from "@tanstack/react-router";
@@ -82,7 +83,7 @@ export function TopBar() {
             <DropdownMenuItem onSelect={() => navigate({ to: "/referrals" })}>Referrals</DropdownMenuItem>
             {user?.role === "admin" && <DropdownMenuItem onSelect={() => navigate({ to: "/admin" })}>Admin Panel</DropdownMenuItem>}
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive" onClick={() => { logout(); toast.success("Signed out"); navigate({ to: "/auth" }); }}>Sign Out</DropdownMenuItem>
+            <DropdownMenuItem className="text-destructive" onClick={() => { void cloudSignOut(); logout(); toast.success("Signed out"); navigate({ to: "/auth" }); }}>Sign Out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
