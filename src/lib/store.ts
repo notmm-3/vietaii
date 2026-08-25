@@ -1529,7 +1529,8 @@ export const useStore = create<AppState>()(
           supportMessages: [{
             id: uid(), userId: u?.id ?? null, name: senderName, email: senderEmail,
             subject: subject.trim().slice(0, 120), body: body.trim().slice(0, 2000),
-            channel: channel ?? "ticket", status: "open", createdAt: now(),
+            channel: channel ?? "ticket", aiReply: aiReply?.trim() || undefined,
+            status: "open", createdAt: now(),
           }, ...s.supportMessages],
         });
         return { ok: true };
