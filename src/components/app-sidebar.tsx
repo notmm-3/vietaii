@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Logo } from "./logo";
 import { useStore } from "@/lib/store";
+import { cloudSignOut } from "@/lib/cloud";
 import { toast } from "sonner";
 import { useState } from "react";
 
@@ -152,7 +153,7 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="p-3">
         <SidebarMenuButton
-          onClick={() => { logout(); toast.success("Signed out"); navigate({ to: "/auth" }); }}
+          onClick={() => { void cloudSignOut(); logout(); toast.success("Signed out"); navigate({ to: "/auth" }); }}
           className="text-destructive hover:bg-destructive/10 hover:text-destructive"
           title="Sign Out"
         >

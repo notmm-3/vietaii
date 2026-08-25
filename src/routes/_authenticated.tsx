@@ -4,6 +4,7 @@ import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { TopBar } from "@/components/top-bar";
 import { useStore } from "@/lib/store";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated")({ component: Layout });
 
@@ -12,12 +13,24 @@ function Layout() {
   const tick = useStore((s) => s.tick);
   const navigate = useNavigate();
   const [mounted, setMounted] = useState(false);
+  const [hasSession, setHasSession] = useState<boolean | null>(null);
   useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setHasSession(!!data.session));
+  }, []);
 
-  useEffect(() => { if (mounted && !user) navigate({ to: "/auth" }); }, [mounted, user, navigate]);
+  useEffect(() => {
+    if (mounted && hasSession === false && !user) navigate({ to: "/auth" });
+  }, [mounted, hasSession, user, navigate]);
   useEffect(() => { if (!mounted) return; const t = setInterval(tick, 3000); return () => clearInterval(t); }, [mounted, tick]);
 
-  if (!mounted || !user) return null;
+  if (!mounted || hasSession === null) return null;
+  if (!user)
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
+        Loading your account…
+      </div>
+    );
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full">

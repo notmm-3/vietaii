@@ -20,6 +20,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 
 function Page() {
   const user = useStore((s) => s.currentUser())!;
+  const updateProfile = useStore((s) => s.updateProfile);
   const [fullName, setFullName] = useState(user.fullName);
   const [phone, setPhone] = useState(user.phone ?? "");
   const [twoFA, setTwoFA] = useState(user.twoFA);
@@ -31,7 +32,7 @@ function Page() {
         <div><Label>Email</Label><Input value={user.email} disabled /></div>
         <div><Label>Phone</Label><Input value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
         <label className="flex items-center justify-between rounded-lg border border-border/60 p-3"><div><div className="font-medium">Two-Factor Authentication</div><div className="text-xs text-muted-foreground">Adds an extra layer of security</div></div><Switch checked={twoFA} onCheckedChange={setTwoFA} /></label>
-        <Button className="gradient-primary text-primary-foreground" onClick={() => toast.success("Profile updated")}>Save Changes</Button>
+        <Button className="gradient-primary text-primary-foreground" onClick={() => { updateProfile({ fullName, phone, twoFA }); toast.success("Profile updated"); }}>Save Changes</Button>
       </Card>
     </div>
   );
