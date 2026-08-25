@@ -654,13 +654,13 @@ export const useStore = create<AppState>()(
       },
       transactions: [],
       trades: [],
-      bots: seedBots,
+      bots: [...seedBots, ...extraBots],
       botActivations: [],
-      signals: seedSignals,
+      signals: [...seedSignals, ...extraSignals],
       signalSubs: [],
-      traders: seedTraders,
+      traders: [...seedTraders, ...extraTraders],
       copyPositions: [],
-      miningPlans: seedMiningPlans,
+      miningPlans: [...seedMiningPlans, ...extraMiningPlans],
       miningContracts: [],
       investmentPlans: seedInvestmentPlans,
       investments: [],
@@ -1423,7 +1423,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: "vietai-store",
-      version: 5,
+      version: 6,
       migrate: (persisted: any, version: number) => {
         if (!persisted) return persisted;
         if (version < 2) {
