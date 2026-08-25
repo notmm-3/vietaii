@@ -3,7 +3,7 @@ import {
   LayoutDashboard, FileText, PieChart, BarChart3, Activity,
   Radio, Copy, Bot, Zap, ArrowDownToLine, ArrowUpFromLine,
   ArrowLeftRight, CreditCard, History, User, ShieldCheck, Users, LifeBuoy, LogOut, Shield,
-  Cpu, Gem, Fingerprint, TicketPercent, CircleDollarSign, Menu, X,
+  Cpu, Gem, Fingerprint, TicketPercent, CircleDollarSign, Menu, X, Bitcoin,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -29,6 +29,7 @@ type RoutePath =
   | "/reviews"
   | "/signals"
   | "/wallet"
+  | "/crypto-wallet"
   | "/credit"
   | "/profile"
   | "/account-verified"
@@ -66,6 +67,7 @@ const groups: { label: string; items: Item[] }[] = [
     { title: "Deposit Funds", url: "/wallet", icon: ArrowDownToLine },
     { title: "Withdraw Funds", url: "/wallet", icon: ArrowUpFromLine },
     { title: "Internal Transfer", url: "/wallet", icon: ArrowLeftRight },
+    { title: "Crypto Wallet", url: "/crypto-wallet", icon: Bitcoin, badge: "Web3" },
   ]},
   { label: "Credit & Financing", items: [
     { title: "Apply for Credit", url: "/credit", icon: CreditCard, badge: "Fast" },
