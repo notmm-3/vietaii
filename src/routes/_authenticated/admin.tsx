@@ -30,47 +30,81 @@ function Admin() {
   useEffect(() => { if (user && user.role !== "admin") navigate({ to: "/dashboard" }); }, [user, navigate]);
   if (!user || user.role !== "admin") return null;
 
+  return <AdminConsole />;
+}
+
+const SECTIONS: { group: string; items: { id: string; label: string; icon: any; render: () => JSX.Element }[] }[] = [
+  { group: "People", items: [
+    { id: "users", label: "Users", icon: Users, render: () => <UsersTab /> },
+    { id: "kyc", label: "KYC Verification", icon: Fingerprint, render: () => <KycTab /> },
+  ]},
+  { group: "Money", items: [
+    { id: "funds", label: "Deposits & Withdrawals", icon: ArrowDownUp, render: () => <FundsTab /> },
+    { id: "txs", label: "Transactions", icon: Receipt, render: () => <TxsTab /> },
+    { id: "loans", label: "Loans", icon: Banknote, render: () => <LoansTab /> },
+    { id: "payments", label: "Payment Methods", icon: Wallet, render: () => <PaymentsTab /> },
+  ]},
+  { group: "Products", items: [
+    { id: "plans", label: "Investment Plans", icon: PieChart, render: () => <PlansTab /> },
+    { id: "bots", label: "AI Bots", icon: Bot, render: () => <BotsTab /> },
+    { id: "signals", label: "Premium Signals", icon: Zap, render: () => <SignalsTab /> },
+    { id: "traders", label: "Copy Traders", icon: Copy, render: () => <TradersTab /> },
+    { id: "mining", label: "Mining & Gold", icon: Cpu, render: () => <MiningTab /> },
+  ]},
+  { group: "Engagement", items: [
+    { id: "spin", label: "Spin & Win", icon: TicketPercent, render: () => <SpinTab /> },
+    { id: "reviews", label: "Reviews", icon: Star, render: () => <ReviewsTab /> },
+    { id: "notifs", label: "Notifications", icon: Bell, render: () => <NotifsTab /> },
+  ]},
+  { group: "System", items: [
+    { id: "generators", label: "Bulk Generators", icon: Sparkles, render: () => <GeneratorsTab /> },
+    { id: "settings", label: "Settings", icon: Settings, render: () => <SettingsTab /> },
+  ]},
+];
+
+function AdminConsole() {
+  const [active, setActive] = useState("users");
+  const flat = SECTIONS.flatMap((g) => g.items);
+  const current = flat.find((i) => i.id === active) ?? flat[0]!;
+
   return (
     <div className="space-y-6">
-      <div>
-        <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs text-primary">ADMIN CONSOLE</div>
-        <h1 className="mt-2 font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Platform Control</h1>
-      </div>
       <StatsRow />
-      <Tabs defaultValue="users">
-        <TabsList className="flex flex-wrap h-auto">
-          <TabsTrigger value="users"><Users className="mr-1.5 h-4 w-4" />Users</TabsTrigger>
-          <TabsTrigger value="txs"><Receipt className="mr-1.5 h-4 w-4" />Transactions</TabsTrigger>
-          <TabsTrigger value="funds"><ArrowDownUp className="mr-1.5 h-4 w-4" />Deposits & Withdrawals</TabsTrigger>
-          <TabsTrigger value="plans"><PieChart className="mr-1.5 h-4 w-4" />Investment Plans</TabsTrigger>
-          <TabsTrigger value="bots"><Bot className="mr-1.5 h-4 w-4" />Bots</TabsTrigger>
-          <TabsTrigger value="signals"><Zap className="mr-1.5 h-4 w-4" />Signals</TabsTrigger>
-          <TabsTrigger value="traders"><Copy className="mr-1.5 h-4 w-4" />Copy Traders</TabsTrigger>
-          <TabsTrigger value="mining"><Cpu className="mr-1.5 h-4 w-4" />Mining</TabsTrigger>
-          <TabsTrigger value="kyc"><Fingerprint className="mr-1.5 h-4 w-4" />KYC</TabsTrigger>
-          <TabsTrigger value="spin"><TicketPercent className="mr-1.5 h-4 w-4" />Spin Wins</TabsTrigger>
-          <TabsTrigger value="loans"><Banknote className="mr-1.5 h-4 w-4" />Loans</TabsTrigger>
-          <TabsTrigger value="reviews"><Star className="mr-1.5 h-4 w-4" />Reviews</TabsTrigger>
-          <TabsTrigger value="generators"><Sparkles className="mr-1.5 h-4 w-4" />Generators</TabsTrigger>
-          <TabsTrigger value="notifs"><Bell className="mr-1.5 h-4 w-4" />Notifications</TabsTrigger>
-          <TabsTrigger value="settings"><Settings className="mr-1.5 h-4 w-4" />Settings</TabsTrigger>
-        </TabsList>
-        <TabsContent value="users" className="mt-4"><UsersTab /></TabsContent>
-        <TabsContent value="txs" className="mt-4"><TxsTab /></TabsContent>
-        <TabsContent value="funds" className="mt-4"><FundsTab /></TabsContent>
-        <TabsContent value="plans" className="mt-4"><PlansTab /></TabsContent>
-        <TabsContent value="bots" className="mt-4"><BotsTab /></TabsContent>
-        <TabsContent value="signals" className="mt-4"><SignalsTab /></TabsContent>
-        <TabsContent value="traders" className="mt-4"><TradersTab /></TabsContent>
-        <TabsContent value="mining" className="mt-4"><MiningTab /></TabsContent>
-        <TabsContent value="kyc" className="mt-4"><KycTab /></TabsContent>
-        <TabsContent value="spin" className="mt-4"><SpinTab /></TabsContent>
-        <TabsContent value="loans" className="mt-4"><LoansTab /></TabsContent>
-        <TabsContent value="reviews" className="mt-4"><ReviewsTab /></TabsContent>
-        <TabsContent value="generators" className="mt-4"><GeneratorsTab /></TabsContent>
-        <TabsContent value="notifs" className="mt-4"><NotifsTab /></TabsContent>
-        <TabsContent value="settings" className="mt-4"><SettingsTab /></TabsContent>
-      </Tabs>
+      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+        {/* Mobile section picker */}
+        <div className="lg:hidden">
+          <Select value={active} onValueChange={setActive}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {flat.map((i) => <SelectItem key={i.id} value={i.id}>{i.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        {/* Desktop nav */}
+        <nav className="hidden space-y-5 lg:block">
+          {SECTIONS.map((g) => (
+            <div key={g.group}>
+              <div className="px-2 pb-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">{g.group}</div>
+              <div className="space-y-1">
+                {g.items.map((i) => (
+                  <button
+                    key={i.id}
+                    onClick={() => setActive(i.id)}
+                    className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${active === i.id ? "gradient-primary text-primary-foreground shadow" : "text-muted-foreground hover:bg-muted"}`}
+                  >
+                    <i.icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{i.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+        <section className="min-w-0 space-y-4">
+          <h1 className="font-[Space_Grotesk] text-xl font-bold md:text-2xl">{current.label}</h1>
+          {current.render()}
+        </section>
+      </div>
     </div>
   );
 }
