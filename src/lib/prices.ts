@@ -42,6 +42,68 @@ export function useCryptoPrices() {
   return prices;
 }
 
+/** CoinGecko ids for the coins supported in the crypto wallet. */
+export const COIN_IDS: Record<string, string> = {
+  BTC: "bitcoin", ETH: "ethereum", USDT: "tether", SOL: "solana", LTC: "litecoin", DOGE: "dogecoin",
+};
+
+export type LiveRate = { price: number; change24h: number; dir: 1 | -1 | 0 };
+
+/**
+ * Live, actively fluctuating coin prices: real CoinGecko quotes refreshed every
+ * 60s, with small random ticks in between so the market feels alive.
+ */
+export function useLiveRates(base: Record<string, number>) {
+  const [rates, setRates] = useState<Record<string, LiveRate>>(() =>
+    Object.fromEntries(Object.entries(base).map(([c, p]) => [c, { price: p, change24h: 0, dir: 0 as const }])),
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const symbols = Object.keys(base).filter((c) => COIN_IDS[c]);
+    const ids = symbols.map((c) => COIN_IDS[c]).join(",");
+
+    const load = async () => {
+      try {
+        const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        setRates((prev) => {
+          const next = { ...prev };
+          for (const c of symbols) {
+            const row = data[COIN_IDS[c]!];
+            if (!row?.usd) continue;
+            const price = row.usd as number;
+            next[c] = { price, change24h: row.usd_24h_change ?? 0, dir: price > (prev[c]?.price ?? price) ? 1 : price < (prev[c]?.price ?? price) ? -1 : 0 };
+          }
+          return next;
+        });
+      } catch { /* keep last known values */ }
+    };
+
+    void load();
+    const refresh = setInterval(() => void load(), 60000);
+    const tick = setInterval(() => {
+      setRates((prev) => {
+        const next: Record<string, LiveRate> = {};
+        for (const [c, r] of Object.entries(prev)) {
+          if (c === "USDT") { next[c] = r; continue; }
+          const drift = (Math.random() - 0.5) * 0.0016;
+          const price = Math.max(0.000001, r.price * (1 + drift));
+          next[c] = { price, change24h: r.change24h + drift * 100, dir: drift > 0 ? 1 : -1 };
+        }
+        return next;
+      });
+    }, 3000);
+
+    return () => { cancelled = true; clearInterval(refresh); clearInterval(tick); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return rates;
+}
+
 export const fmtUsd = (n: number, digits = 2) =>
   n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: digits, minimumFractionDigits: digits });
 

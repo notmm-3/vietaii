@@ -459,6 +459,7 @@ type AppState = {
   fundTradingFromCrypto: (coin: string, amount: number) => { ok: boolean; error?: string };
   withdrawTradingToCrypto: (coin: string, usd: number) => { ok: boolean; error?: string };
   addDepositAddress: (coin: string, network: string, address: string, label?: string) => void;
+  updateDepositAddress: (id: string, patch: Partial<Omit<DepositAddress, "id">>) => void;
   removeDepositAddress: (id: string) => void;
   toggleDepositAddress: (id: string) => void;
   randomDepositAddress: (coin: string, network?: string) => DepositAddress | null;
@@ -469,6 +470,7 @@ type AppState = {
 
   // crypto wallet address pool (separate from the deposit pool)
   addCryptoWalletAddress: (coin: string, network: string, address: string, label?: string) => void;
+  updateCryptoWalletAddress: (id: string, patch: Partial<Omit<DepositAddress, "id">>) => void;
   removeCryptoWalletAddress: (id: string) => void;
   toggleCryptoWalletAddress: (id: string) => void;
   randomCryptoWalletAddress: (coin: string, network?: string) => DepositAddress | null;
@@ -1354,6 +1356,7 @@ export const useStore = create<AppState>()(
         if (!address.trim()) return;
         set({ settings: { ...get().settings, depositAddresses: [...get().settings.depositAddresses, { id: uid(), coin, network, label: label?.trim() || `${coin} ${network}`, address: address.trim(), active: true }] } });
       },
+      updateDepositAddress: (id, patch) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.map((a) => a.id === id ? { ...a, ...patch, address: (patch.address ?? a.address).trim() } : a) } }),
       removeDepositAddress: (id) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.filter((a) => a.id !== id) } }),
       toggleDepositAddress: (id) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.map((a) => a.id === id ? { ...a, active: !a.active } : a) } }),
       randomDepositAddress: (coin, network) => {
@@ -1380,6 +1383,7 @@ export const useStore = create<AppState>()(
         const st = get().settings;
         set({ settings: { ...st, cryptoWalletAddresses: [...st.cryptoWalletAddresses, { id: uid(), coin, network, label: label?.trim() || `${coin} wallet`, address: address.trim(), active: true }] } });
       },
+      updateCryptoWalletAddress: (id, patch) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.map((a) => a.id === id ? { ...a, ...patch, address: (patch.address ?? a.address).trim() } : a) } }),
       removeCryptoWalletAddress: (id) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.filter((a) => a.id !== id) } }),
       toggleCryptoWalletAddress: (id) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.map((a) => a.id === id ? { ...a, active: !a.active } : a) } }),
       randomCryptoWalletAddress: (coin, network) => {

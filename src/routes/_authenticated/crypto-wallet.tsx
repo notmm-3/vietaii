@@ -6,19 +6,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CoinIcon } from "@/components/coin-icon";
 import { useStore, COINS, COIN_RATES } from "@/lib/store";
-import { fmtUsd } from "@/lib/prices";
+import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
-import { Copy, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, ChevronRight, Banknote } from "lucide-react";
+import { Copy, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/crypto-wallet")({
   head: () => ({ meta: [
     { title: "Crypto Wallet — VIET AI" },
-    { name: "description", content: "Track your coin balances, receive crypto with QR codes, send on-chain and convert to your trading balance." },
+    { name: "description", content: "Track your coin balances at live market prices, receive crypto with QR codes, send on-chain and convert to your trading balance." },
     { property: "og:title", content: "Crypto Wallet — VIET AI" },
-    { property: "og:description", content: "Manage BTC, ETH, USDT, SOL, LTC and DOGE balances on VIET AI." },
+    { property: "og:description", content: "Manage BTC, ETH, USDT, SOL, LTC and DOGE balances on VIET AI with realtime pricing." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ]}),
@@ -36,40 +36,68 @@ function Page() {
 
   useEffect(() => { if (!enabled) navigate({ to: "/dashboard" }); }, [enabled, navigate]);
 
+  const rates = useLiveRates(COIN_RATES);
+  const priceOf = (c: string) => rates[c]?.price ?? COIN_RATES[c] ?? 0;
+
   const holdings = cryptoWallets[user.id] ?? {};
-  const totalUsd = COINS.reduce((sum, c) => sum + (holdings[c] ?? 0) * (COIN_RATES[c] ?? 0), 0);
+  const totalUsd = COINS.reduce((sum, c) => sum + (holdings[c] ?? 0) * priceOf(c), 0);
   const [openCoin, setOpenCoin] = useState<string | null>(null);
+  const [action, setAction] = useState<Action | null>(null);
 
   if (!enabled) return null;
+
+  if (openCoin) {
+    return (
+      <CoinPage
+        coin={openCoin}
+        price={priceOf(openCoin)}
+        change={rates[openCoin]?.change24h ?? 0}
+        onBack={() => setOpenCoin(null)}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Crypto Wallet</h1>
-        <p className="text-sm text-muted-foreground">Select a coin to open it — send, receive, convert, sell and review its full history.</p>
+        <p className="text-sm text-muted-foreground">Live market pricing. Select a coin to open its full page — send, receive, convert, sell and review history.</p>
       </div>
 
       <Card className="relative overflow-hidden border-primary/20 p-6">
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/20 blur-3xl" />
-        <div className="relative">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
-            <Wallet className="h-3.5 w-3.5" /> Total crypto value
+        <div className="relative space-y-5">
+          <div>
+            <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
+              <Wallet className="h-3.5 w-3.5" /> Total crypto value
+            </div>
+            <div className="font-[Space_Grotesk] text-4xl font-bold gradient-text">{fmtUsd(totalUsd)}</div>
+            <div className="mt-1 flex items-center gap-1 text-xs text-success">
+              <Activity className="h-3.5 w-3.5" /> Realtime prices across {COINS.length} assets
+            </div>
           </div>
-          <div className="font-[Space_Grotesk] text-4xl font-bold gradient-text">{fmtUsd(totalUsd)}</div>
-          <div className="mt-1 flex items-center gap-1 text-xs text-success"><TrendingUp className="h-3.5 w-3.5" /> Live valuation across {COINS.length} assets</div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("receive")}><ArrowDownToLine className="h-4 w-4" /><span className="text-[11px]">Receive</span></Button>
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("send")}><ArrowUpFromLine className="h-4 w-4" /><span className="text-[11px]">Send</span></Button>
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("convert")}><ArrowLeftRight className="h-4 w-4" /><span className="text-[11px]">Convert</span></Button>
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("sell")}><Banknote className="h-4 w-4" /><span className="text-[11px]">Sell</span></Button>
+          </div>
+          {action && <QuickAction action={action} rates={rates} onDone={() => setAction(null)} />}
         </div>
       </Card>
 
       <Card className="p-0">
         <div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
           <div className="font-semibold">Your assets</div>
-          <span className="text-xs text-muted-foreground">{COINS.length} coins</span>
+          <span className="text-xs text-muted-foreground">{COINS.length} coins · live</span>
         </div>
         <div className="divide-y divide-border/50">
           {COINS.map((c) => {
             const amt = holdings[c] ?? 0;
-            const usd = amt * (COIN_RATES[c] ?? 0);
+            const price = priceOf(c);
+            const usd = amt * price;
             const share = totalUsd > 0 ? (usd / totalUsd) * 100 : 0;
+            const chg = rates[c]?.change24h ?? 0;
             return (
               <button
                 key={c}
@@ -78,9 +106,12 @@ function Page() {
                 className="flex w-full flex-wrap items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-muted/40"
               >
                 <CoinIcon coin={c} size={38} />
-                <div className="min-w-[110px]">
+                <div className="min-w-[120px]">
                   <div className="font-semibold">{c}</div>
-                  <div className="text-xs text-muted-foreground">{fmtUsd(COIN_RATES[c] ?? 0)}</div>
+                  <div className="flex items-center gap-1 text-xs">
+                    <span className="text-muted-foreground">{fmtUsd(price, price < 1 ? 4 : 2)}</span>
+                    <span className={chg >= 0 ? "text-success" : "text-destructive"}>{chg >= 0 ? "+" : ""}{chg.toFixed(2)}%</span>
+                  </div>
                 </div>
                 <div className="hidden flex-1 sm:block">
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -98,73 +129,99 @@ function Page() {
           })}
         </div>
       </Card>
-
-      {openCoin && <CoinSheet coin={openCoin} onClose={() => setOpenCoin(null)} />}
     </div>
   );
 }
 
-function CoinSheet({ coin, onClose }: { coin: string; onClose: () => void }) {
+/** Coin picker + action form used from the balance card at the top of the page. */
+function QuickAction({ action, rates, onDone }: { action: Action; rates: Record<string, { price: number }>; onDone: () => void }) {
+  const [coin, setCoin] = useState<string>(COINS[0]);
+  return (
+    <div className="space-y-3 rounded-xl border border-border/60 bg-background/60 p-4">
+      <div className="space-y-1.5">
+        <Label>Coin</Label>
+        <Select value={coin} onValueChange={setCoin}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>{COINS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+      <ActionPanel coin={coin} action={action} price={rates[coin]?.price ?? COIN_RATES[coin] ?? 0} onDone={onDone} />
+    </div>
+  );
+}
+
+function CoinPage({ coin, price, change, onBack }: { coin: string; price: number; change: number; onBack: () => void }) {
   const user = useStore((s) => s.currentUser())!;
   const cryptoWallets = useStore((s) => s.cryptoWallets);
   const cryptoTxs = useStore((s) => s.cryptoTxs);
   const [action, setAction] = useState<Action | null>(null);
 
   const amt = cryptoWallets[user.id]?.[coin] ?? 0;
-  const rate = COIN_RATES[coin] ?? 0;
   const txs = useMemo(
     () => cryptoTxs.filter((t) => t.userId === user.id && t.coin === coin),
     [cryptoTxs, user.id, coin],
   );
 
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-h-[88vh] max-w-lg overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-3">
-            <CoinIcon coin={coin} size={32} /> {coin}
-          </DialogTitle>
-        </DialogHeader>
+    <div className="space-y-6">
+      <Button variant="ghost" size="sm" className="-ml-2" onClick={onBack}><ArrowLeft className="mr-1.5 h-4 w-4" /> All assets</Button>
 
-        <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
-          <div className="text-xs text-muted-foreground">Balance</div>
-          <div className="font-[Space_Grotesk] text-2xl font-bold">{amt.toLocaleString(undefined, { maximumFractionDigits: 8 })} {coin}</div>
-          <div className="text-sm text-muted-foreground">{fmtUsd(amt * rate)}</div>
-        </div>
-
-        <div className="grid grid-cols-4 gap-2">
-          <Button size="sm" variant="outline" className="flex-col h-auto gap-1 py-3" onClick={() => setAction("receive")}><ArrowDownToLine className="h-4 w-4" /><span className="text-[11px]">Receive</span></Button>
-          <Button size="sm" variant="outline" className="flex-col h-auto gap-1 py-3" onClick={() => setAction("send")}><ArrowUpFromLine className="h-4 w-4" /><span className="text-[11px]">Send</span></Button>
-          <Button size="sm" variant="outline" className="flex-col h-auto gap-1 py-3" onClick={() => setAction("convert")}><ArrowLeftRight className="h-4 w-4" /><span className="text-[11px]">Convert</span></Button>
-          <Button size="sm" variant="outline" className="flex-col h-auto gap-1 py-3" onClick={() => setAction("sell")}><Banknote className="h-4 w-4" /><span className="text-[11px]">Sell</span></Button>
-        </div>
-
-        {action && <ActionPanel coin={coin} action={action} onDone={() => setAction(null)} />}
-
-        <div>
-          <div className="mb-2 text-sm font-semibold">{coin} transaction history</div>
-          <div className="divide-y divide-border/50 rounded-xl border border-border/60">
-            {txs.length === 0 && <div className="px-4 py-8 text-center text-sm text-muted-foreground">No {coin} activity yet</div>}
-            {txs.map((t) => (
-              <div key={t.id} className="flex items-center justify-between px-4 py-3 text-sm">
-                <div>
-                  <div className="font-medium capitalize">{t.kind.replace(/_/g, " ")}</div>
-                  <div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString()}</div>
-                </div>
-                <div className="text-right">
-                  <div className="font-semibold">{t.amount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {t.coin}</div>
-                  <Badge variant="outline" className={t.status === "completed" ? "text-success" : t.status === "rejected" ? "text-destructive" : "text-warning"}>{t.status}</Badge>
-                </div>
+      <Card className="relative overflow-hidden border-primary/20 p-6">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/20 blur-3xl" />
+        <div className="relative space-y-5">
+          <div className="flex flex-wrap items-center gap-4">
+            <CoinIcon coin={coin} size={48} />
+            <div>
+              <div className="font-[Space_Grotesk] text-xl font-bold">{coin}</div>
+              <div className="flex items-center gap-1 text-sm">
+                <span className="text-muted-foreground">{fmtUsd(price, price < 1 ? 4 : 2)}</span>
+                <span className={`flex items-center gap-0.5 ${change >= 0 ? "text-success" : "text-destructive"}`}>
+                  {change >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
+                  {change >= 0 ? "+" : ""}{change.toFixed(2)}%
+                </span>
               </div>
-            ))}
+            </div>
+            <div className="ml-auto text-right">
+              <div className="text-xs uppercase tracking-widest text-muted-foreground">Balance</div>
+              <div className="font-[Space_Grotesk] text-2xl font-bold">{amt.toLocaleString(undefined, { maximumFractionDigits: 8 })} {coin}</div>
+              <div className="text-sm text-muted-foreground">{fmtUsd(amt * price)}</div>
+            </div>
           </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("receive")}><ArrowDownToLine className="h-4 w-4" /><span className="text-[11px]">Receive</span></Button>
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("send")}><ArrowUpFromLine className="h-4 w-4" /><span className="text-[11px]">Send</span></Button>
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("convert")}><ArrowLeftRight className="h-4 w-4" /><span className="text-[11px]">Convert</span></Button>
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("sell")}><Banknote className="h-4 w-4" /><span className="text-[11px]">Sell</span></Button>
+          </div>
+
+          {action && <ActionPanel coin={coin} action={action} price={price} onDone={() => setAction(null)} />}
         </div>
-      </DialogContent>
-    </Dialog>
+      </Card>
+
+      <Card className="p-0">
+        <div className="border-b border-border/60 px-5 py-4 font-semibold">{coin} transaction history</div>
+        <div className="divide-y divide-border/50">
+          {txs.length === 0 && <div className="px-4 py-10 text-center text-sm text-muted-foreground">No {coin} activity yet</div>}
+          {txs.map((t) => (
+            <div key={t.id} className="flex items-center justify-between px-5 py-3 text-sm">
+              <div>
+                <div className="font-medium capitalize">{t.kind.replace(/_/g, " ")}</div>
+                <div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString()}</div>
+              </div>
+              <div className="text-right">
+                <div className="font-semibold">{t.amount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {t.coin}</div>
+                <Badge variant="outline" className={t.status === "completed" ? "text-success" : t.status === "rejected" ? "text-destructive" : "text-warning"}>{t.status}</Badge>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
   );
 }
 
-function ActionPanel({ coin, action, onDone }: { coin: string; action: Action; onDone: () => void }) {
+function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Action; price: number; onDone: () => void }) {
   const cryptoDepositRequest = useStore((s) => s.cryptoDepositRequest);
   const cryptoWithdrawRequest = useStore((s) => s.cryptoWithdrawRequest);
   const fundTradingFromCrypto = useStore((s) => s.fundTradingFromCrypto);
@@ -176,10 +233,11 @@ function ActionPanel({ coin, action, onDone }: { coin: string; action: Action; o
   const [generated, setGenerated] = useState<{ address: string; amount: number } | null>(null);
 
   return (
-    <div className="space-y-4 rounded-xl border border-border/60 p-4">
+    <div className="space-y-4 rounded-xl border border-border/60 bg-background/60 p-4">
       {action === "receive" && (
         <>
           <div className="space-y-1.5"><Label>Amount (USD)</Label><Input type="number" value={usd} onChange={(e) => setUsd(Number(e.target.value))} /></div>
+          <div className="text-xs text-muted-foreground">≈ {(price > 0 ? usd / price : 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {coin} at the current market price</div>
           <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
             const r = cryptoDepositRequest(coin, usd);
             if (!r.ok) { toast.error(r.error!); return; }
@@ -203,6 +261,7 @@ function ActionPanel({ coin, action, onDone }: { coin: string; action: Action; o
       {action === "send" && (
         <>
           <div className="space-y-1.5"><Label>Amount ({coin})</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
+          <div className="text-xs text-muted-foreground">≈ {fmtUsd(amount * price)}</div>
           <div className="space-y-1.5"><Label>Destination address</Label><Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Paste external wallet address" /></div>
           <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
             const r = cryptoWithdrawRequest(coin, amount, address);
@@ -237,8 +296,8 @@ function ActionPanel({ coin, action, onDone }: { coin: string; action: Action; o
         <>
           <div className="space-y-1.5"><Label>Amount to sell ({coin})</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
           <div className="rounded-lg bg-muted/30 p-3 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{fmtUsd(amount * (COIN_RATES[coin] ?? 0))}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Rate</span><span>{fmtUsd(COIN_RATES[coin] ?? 0)} / {coin}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{fmtUsd(amount * price)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Live rate</span><span>{fmtUsd(price, price < 1 ? 4 : 2)} / {coin}</span></div>
           </div>
           <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
             const r = fundTradingFromCrypto(coin, amount);
