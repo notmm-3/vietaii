@@ -254,6 +254,8 @@ export type SupportMessage = {
   subject: string;
   body: string;
   channel: "ticket" | "chat";
+  /** What the in-app AI assistant answered, so admins can see the full conversation. */
+  aiReply?: string;
   reply?: string;
   status: "open" | "answered";
   createdAt: string;
