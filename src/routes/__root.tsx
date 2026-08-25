@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { startCloudSync } from "@/lib/cloud";
+import { LiveChat } from "@/components/live-chat";
 
 function NotFoundComponent() {
   return (
@@ -130,6 +131,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
+      <LiveChat />
       <Toaster position="top-right" richColors />
     </QueryClientProvider>
   );

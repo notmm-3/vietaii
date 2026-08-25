@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useStore } from "@/lib/store";
+import { useStore, COINS, NETWORKS } from "@/lib/store";
 import { DepositAddressPanel } from "@/components/deposit-address-panel";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
@@ -97,12 +97,37 @@ function WithdrawPanel() {
       </div>
       <div className="space-y-1.5"><Label>Amount (USD)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
       <div className="grid gap-3">
-        {method.fields.map((f) => (
-          <div key={f} className="space-y-1.5">
-            <Label>{f}</Label>
-            <Input value={values[f] ?? ""} onChange={(e) => setValues({ ...values, [f]: e.target.value })} placeholder={f} />
-          </div>
-        ))}
+        {method.fields.map((f) => {
+          if (f === "Coin") {
+            return (
+              <div key={f} className="space-y-1.5">
+                <Label>Coin</Label>
+                <Select value={values["Coin"] ?? ""} onValueChange={(v) => setValues({ ...values, Coin: v, Network: NETWORKS[v]?.[0] ?? "" })}>
+                  <SelectTrigger><SelectValue placeholder="Select a coin" /></SelectTrigger>
+                  <SelectContent>{COINS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            );
+          }
+          if (f === "Network") {
+            const nets = NETWORKS[values["Coin"] ?? ""] ?? [];
+            return (
+              <div key={f} className="space-y-1.5">
+                <Label>Network</Label>
+                <Select value={values["Network"] ?? ""} onValueChange={(v) => setValues({ ...values, Network: v })} disabled={!nets.length}>
+                  <SelectTrigger><SelectValue placeholder={nets.length ? "Select a network" : "Select a coin first"} /></SelectTrigger>
+                  <SelectContent>{nets.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            );
+          }
+          return (
+            <div key={f} className="space-y-1.5">
+              <Label>{f}</Label>
+              <Input value={values[f] ?? ""} onChange={(e) => setValues({ ...values, [f]: e.target.value })} placeholder={f} />
+            </div>
+          );
+        })}
       </div>
       <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
         const missing = method.fields.filter((f) => !(values[f] ?? "").trim());

@@ -246,9 +246,26 @@ export type KycSubmission = {
 export type DepositAddress = { id: string; coin: string; network: string; label?: string; address: string; active: boolean };
 export type PaymentMethod = { id: string; name: string; coin: string; network: string; instructions?: string; minDeposit: number; active: boolean };
 export type WithdrawalMethod = { id: string; name: string; kind: "bank" | "crypto" | "skrill" | "western_union" | "paypal"; fields: string[]; active: boolean };
+export type SupportMessage = {
+  id: string;
+  userId: string | null;
+  name: string;
+  email: string;
+  subject: string;
+  body: string;
+  channel: "ticket" | "chat";
+  reply?: string;
+  status: "open" | "answered";
+  createdAt: string;
+};
+
 export type FeatureKey = "cryptoWallet" | "spin";
 
-export const COIN_RATES: Record<string, number> = { BTC: 97250, ETH: 3415, USDT: 1, SOL: 188, LTC: 96, DOGE: 0.16 };
+export const COIN_RATES: Record<string, number> = {
+  BTC: 97250, ETH: 3415, USDT: 1, SOL: 188, LTC: 96, DOGE: 0.16,
+  USDC: 1, BNB: 612, XRP: 2.15, TRX: 0.24, ADA: 0.87, MATIC: 0.46,
+  AVAX: 34.5, DOT: 6.4, LINK: 21.8, TON: 5.3, ATOM: 6.1, SHIB: 0.000021,
+};
 /** Full catalogue the admin can choose from when adding wallet addresses. */
 export const COIN_CATALOG: { symbol: string; name: string; networks: string[] }[] = [
   { symbol: "BTC", name: "Bitcoin", networks: ["Bitcoin", "Lightning", "BEP20"] },
@@ -263,16 +280,39 @@ export const COIN_CATALOG: { symbol: string; name: string; networks: string[] }[
   { symbol: "TRX", name: "TRON", networks: ["TRC20"] },
   { symbol: "ADA", name: "Cardano", networks: ["Cardano"] },
   { symbol: "MATIC", name: "Polygon", networks: ["Polygon", "ERC20"] },
+  { symbol: "AVAX", name: "Avalanche", networks: ["Avalanche C-Chain", "BEP20"] },
+  { symbol: "DOT", name: "Polkadot", networks: ["Polkadot"] },
+  { symbol: "LINK", name: "Chainlink", networks: ["ERC20", "BEP20"] },
+  { symbol: "TON", name: "Toncoin", networks: ["TON"] },
+  { symbol: "ATOM", name: "Cosmos", networks: ["Cosmos"] },
+  { symbol: "SHIB", name: "Shiba Inu", networks: ["ERC20", "BEP20"] },
 ];
 export const ALL_NETWORKS = Array.from(new Set(COIN_CATALOG.flatMap((c) => c.networks))).sort();
-export const COINS = ["BTC", "ETH", "USDT", "SOL", "LTC", "DOGE"] as const;
+/** Coins shown by default in the wallet; the rest are revealed with "Show more". */
+export const CORE_COINS = ["BTC", "ETH", "USDT", "SOL", "LTC", "DOGE"] as const;
+export const COINS = [
+  "BTC", "ETH", "USDT", "SOL", "LTC", "DOGE",
+  "USDC", "BNB", "XRP", "TRX", "ADA", "MATIC", "AVAX", "DOT", "LINK", "TON", "ATOM", "SHIB",
+] as const;
 export const NETWORKS: Record<string, string[]> = {
   BTC: ["Bitcoin", "Lightning"],
   ETH: ["ERC20", "Arbitrum", "Base"],
   USDT: ["TRC20", "ERC20", "BEP20", "Polygon"],
   SOL: ["Solana"],
   LTC: ["Litecoin"],
-  DOGE: ["Dogecoin"],
+  DOGE: ["Dogecoin", "BEP20"],
+  USDC: ["ERC20", "Solana", "Polygon", "Base", "Arbitrum"],
+  BNB: ["BEP20", "BEP2"],
+  XRP: ["XRP Ledger"],
+  TRX: ["TRC20"],
+  ADA: ["Cardano"],
+  MATIC: ["Polygon", "ERC20"],
+  AVAX: ["Avalanche C-Chain", "BEP20"],
+  DOT: ["Polkadot"],
+  LINK: ["ERC20", "BEP20"],
+  TON: ["TON"],
+  ATOM: ["Cosmos"],
+  SHIB: ["ERC20", "BEP20"],
 };
 
 const emptyWallet = (): Wallet => ({ balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 });
@@ -347,6 +387,7 @@ type AppState = {
   miningPlans: MiningPlan[];
   miningContracts: MiningContract[];
   reviews: Review[];
+  supportMessages: SupportMessage[];
   investmentPlans: InvestmentPlan[];
   investments: Investment[];
   settings: {
@@ -482,6 +523,11 @@ type AppState = {
   setUserFeature: (userId: string, feature: FeatureKey, enabled: boolean) => void;
   setGlobalFeature: (feature: FeatureKey, enabled: boolean) => void;
   featureEnabled: (feature: FeatureKey, userId?: string) => boolean;
+
+  // support inbox
+  sendSupportMessage: (data: { subject: string; body: string; name?: string; email?: string; channel?: "ticket" | "chat" }) => { ok: boolean; error?: string };
+  replySupportMessage: (id: string, reply: string) => void;
+  deleteSupportMessage: (id: string) => void;
 
   // withdrawal methods
   toggleWithdrawalMethod: (id: string) => void;
@@ -733,6 +779,7 @@ export const useStore = create<AppState>()(
       miningContracts: [],
       investmentPlans: seedInvestmentPlans,
       investments: [],
+      supportMessages: [],
       settings: {
         transferFeePct: 1.5, transferFeeFlat: 2,
         loanFeePct: 2, loanFeeFlat: 10, loanDailyRatePct: 0.12,
@@ -1469,6 +1516,35 @@ export const useStore = create<AppState>()(
         const v = feature === "spin" ? u.spinEnabled : u.cryptoWalletEnabled;
         return v ?? true;
       },
+      sendSupportMessage: ({ subject, body, name, email, channel }) => {
+        const s = get();
+        const u = s.users.find((x) => x.id === s.currentUserId) ?? null;
+        const senderName = (name ?? u?.fullName ?? "Guest").trim();
+        const senderEmail = (email ?? u?.email ?? "").trim();
+        if (!subject.trim() || !body.trim()) return { ok: false, error: "Subject and message are required" };
+        if (!senderEmail) return { ok: false, error: "An email address is required" };
+        set({
+          supportMessages: [{
+            id: uid(), userId: u?.id ?? null, name: senderName, email: senderEmail,
+            subject: subject.trim().slice(0, 120), body: body.trim().slice(0, 2000),
+            channel: channel ?? "ticket", status: "open", createdAt: now(),
+          }, ...s.supportMessages],
+        });
+        return { ok: true };
+      },
+      replySupportMessage: (id, reply) => {
+        const s = get();
+        const msg = s.supportMessages.find((m) => m.id === id);
+        if (!msg) return;
+        set({
+          supportMessages: s.supportMessages.map((m) => m.id === id ? { ...m, reply, status: "answered" } : m),
+          notifications: msg.userId
+            ? [{ id: uid(), userId: msg.userId, title: `Support reply: ${msg.subject}`, body: reply, read: false, createdAt: now() }, ...s.notifications]
+            : s.notifications,
+        });
+      },
+      deleteSupportMessage: (id) => set({ supportMessages: get().supportMessages.filter((m) => m.id !== id) }),
+
       toggleWithdrawalMethod: (id) => set({ settings: { ...get().settings, withdrawalMethods: get().settings.withdrawalMethods.map((m) => m.id === id ? { ...m, active: !m.active } : m) } }),
       payLoanFee: (loanId) => {
         const s = get();
@@ -1597,7 +1673,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: "vietai-store",
-      version: 7,
+      version: 8,
       migrate: (persisted: any, version: number) => {
         if (!persisted) return persisted;
         if (version < 2) {
@@ -1684,6 +1760,9 @@ export const useStore = create<AppState>()(
             cryptoWalletAddresses: Array.isArray(st.cryptoWalletAddresses) && st.cryptoWalletAddresses.length ? st.cryptoWalletAddresses : seedCryptoWalletAddresses,
             features: st.features ?? { cryptoWallet: true, spin: true },
           };
+        }
+        if (version < 8) {
+          persisted.supportMessages = Array.isArray(persisted.supportMessages) ? persisted.supportMessages : [];
         }
         return persisted;
       },
