@@ -784,38 +784,113 @@ function PaymentsTab() {
         </div>
       </Card>
 
+      <AddressPoolCard
+        title="Deposit wallet address pool"
+        blurb="Used only for deposits and fee payments. Users get a random active address for the network they pick, with an auto-generated QR code."
+        addresses={settings.depositAddresses}
+        onAdd={addDepositAddress}
+        onToggle={toggleDepositAddress}
+        onRemove={removeDepositAddress}
+      />
+
+      <AddressPoolCard
+        title="Crypto wallet address pool"
+        blurb="A completely separate pool serving the users' Crypto Wallet receive addresses. Never mixed with the deposit pool."
+        addresses={settings.cryptoWalletAddresses}
+        onAdd={addCryptoWalletAddress}
+        onToggle={toggleCryptoWalletAddress}
+        onRemove={removeCryptoWalletAddress}
+      />
+
       <Card className="glass-card p-6">
-        <div className="mb-1 flex items-center gap-2 font-semibold"><QrCode className="h-4 w-4 text-primary" /> Wallet address pool</div>
-        <p className="mb-4 text-xs text-muted-foreground">Users are served a random active address from this pool based on the network they pick, and a QR code is generated automatically.</p>
+        <div className="mb-1 flex items-center gap-2 font-semibold"><ArrowDownUp className="h-4 w-4 text-primary" /> Withdrawal methods</div>
+        <p className="mb-4 text-xs text-muted-foreground">Enable or disable the payout options users can choose when requesting a withdrawal.</p>
         <div className="space-y-2">
-          {settings.depositAddresses.map((d) => (
-            <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-              <div className="min-w-[240px] flex-1">
-                <div className="font-medium">{d.coin} · {d.network}{d.label ? ` · ${d.label}` : ""}</div>
-                <div className="break-all font-mono text-xs text-muted-foreground">{d.address}</div>
+          {settings.withdrawalMethods.map((wm) => (
+            <div key={wm.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+              <div className="min-w-[220px] flex-1">
+                <div className="font-medium">{wm.name}</div>
+                <div className="text-xs text-muted-foreground">{wm.fields.join(" · ")}</div>
               </div>
               <div className="flex items-center gap-2">
-                <Badge className={d.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{d.active ? "active" : "disabled"}</Badge>
-                <Button size="sm" variant="outline" onClick={() => toggleDepositAddress(d.id)}><Power className="h-3.5 w-3.5" /></Button>
-                <Button size="sm" variant="outline" className="text-destructive" onClick={() => removeDepositAddress(d.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                <Badge className={wm.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{wm.active ? "active" : "disabled"}</Badge>
+                <Switch checked={wm.active} onCheckedChange={() => toggleWithdrawalMethod(wm.id)} />
               </div>
             </div>
           ))}
         </div>
-        <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
-          <div><Label className="text-xs">Coin</Label><Input value={a.coin} onChange={(e) => setA({ ...a, coin: e.target.value.toUpperCase() })} /></div>
-          <div><Label className="text-xs">Network</Label><Input value={a.network} onChange={(e) => setA({ ...a, network: e.target.value })} /></div>
-          <div className="md:col-span-2"><Label className="text-xs">Address</Label><Input value={a.address} onChange={(e) => setA({ ...a, address: e.target.value })} /></div>
-          <div><Label className="text-xs">Label</Label><Input value={a.label} onChange={(e) => setA({ ...a, label: e.target.value })} /></div>
-          <Button onClick={() => {
-            if (!a.address.trim()) { toast.error("Address is required"); return; }
-            addDepositAddress(a.coin, a.network, a.address.trim(), a.label || undefined);
-            setA({ coin: a.coin, network: a.network, address: "", label: "" });
-            toast.success("Address added to pool");
-          }}><Plus className="h-4 w-4" /></Button>
-        </div>
       </Card>
     </div>
+  );
+}
+
+function CoinNetworkPicker({ coin, network, onChange }: { coin: string; network: string; onChange: (coin: string, network: string) => void }) {
+  const entry = COIN_CATALOG.find((c) => c.symbol === coin);
+  const networks = entry?.networks ?? ALL_NETWORKS;
+  return (
+    <>
+      <div>
+        <Label className="text-xs">Coin</Label>
+        <Select value={coin} onValueChange={(v) => {
+          const e = COIN_CATALOG.find((c) => c.symbol === v);
+          onChange(v, e?.networks[0] ?? network);
+        }}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>{COIN_CATALOG.map((c) => <SelectItem key={c.symbol} value={c.symbol}>{c.symbol} — {c.name}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label className="text-xs">Network</Label>
+        <Select value={network} onValueChange={(v) => onChange(coin, v)}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>{networks.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+    </>
+  );
+}
+
+function AddressPoolCard({ title, blurb, addresses, onAdd, onToggle, onRemove }: {
+  title: string;
+  blurb: string;
+  addresses: { id: string; coin: string; network: string; label?: string; address: string; active: boolean }[];
+  onAdd: (coin: string, network: string, address: string, label?: string) => void;
+  onToggle: (id: string) => void;
+  onRemove: (id: string) => void;
+}) {
+  const [a, setA] = useState({ coin: "BTC", network: "Bitcoin", address: "", label: "" });
+  return (
+    <Card className="glass-card p-6">
+      <div className="mb-1 flex items-center gap-2 font-semibold"><QrCode className="h-4 w-4 text-primary" /> {title}</div>
+      <p className="mb-4 text-xs text-muted-foreground">{blurb}</p>
+      <div className="space-y-2">
+        {addresses.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No addresses in this pool yet</div>}
+        {addresses.map((d) => (
+          <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+            <div className="min-w-[240px] flex-1">
+              <div className="font-medium">{d.coin} · {d.network}{d.label ? ` · ${d.label}` : ""}</div>
+              <div className="break-all font-mono text-xs text-muted-foreground">{d.address}</div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge className={d.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{d.active ? "active" : "disabled"}</Badge>
+              <Button size="sm" variant="outline" onClick={() => onToggle(d.id)}><Power className="h-3.5 w-3.5" /></Button>
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => onRemove(d.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
+        <CoinNetworkPicker coin={a.coin} network={a.network} onChange={(coin, network) => setA({ ...a, coin, network })} />
+        <div className="md:col-span-2"><Label className="text-xs">Address</Label><Input value={a.address} onChange={(e) => setA({ ...a, address: e.target.value })} /></div>
+        <div><Label className="text-xs">Label</Label><Input value={a.label} onChange={(e) => setA({ ...a, label: e.target.value })} /></div>
+        <Button onClick={() => {
+          if (!a.address.trim()) { toast.error("Address is required"); return; }
+          onAdd(a.coin, a.network, a.address.trim(), a.label || undefined);
+          setA({ ...a, address: "", label: "" });
+          toast.success("Address added to pool");
+        }}><Plus className="h-4 w-4" /></Button>
+      </div>
+    </Card>
   );
 }
 
