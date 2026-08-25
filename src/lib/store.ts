@@ -1218,11 +1218,30 @@ export const useStore = create<AppState>()(
         });
         return { ok: true };
       },
-      addDepositAddress: (coin, address) => {
+      addDepositAddress: (coin, network, address, label) => {
         if (!address.trim()) return;
-        set({ settings: { ...get().settings, depositAddresses: [...get().settings.depositAddresses, { id: uid(), coin, address: address.trim() }] } });
+        set({ settings: { ...get().settings, depositAddresses: [...get().settings.depositAddresses, { id: uid(), coin, network, label: label?.trim() || `${coin} ${network}`, address: address.trim(), active: true }] } });
       },
       removeDepositAddress: (id) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.filter((a) => a.id !== id) } }),
+      toggleDepositAddress: (id) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.map((a) => a.id === id ? { ...a, active: !a.active } : a) } }),
+      randomDepositAddress: (coin, network) => {
+        const pool = get().settings.depositAddresses.filter((a) => a.active && a.coin === coin && (!network || a.network === network));
+        if (!pool.length) return null;
+        return pool[Math.floor(Math.random() * pool.length)]!;
+      },
+      upsertPaymentMethod: (m) => {
+        const list = get().settings.paymentMethods;
+        set({ settings: { ...get().settings, paymentMethods: list.some((x) => x.id === m.id) ? list.map((x) => x.id === m.id ? m : x) : [...list, m] } });
+      },
+      deletePaymentMethod: (id) => set({ settings: { ...get().settings, paymentMethods: get().settings.paymentMethods.filter((m) => m.id !== id) } }),
+      setFreeDailySpins: (n) => set({ settings: { ...get().settings, freeDailySpins: Math.max(0, Math.floor(n)) } }),
+      spinsLeftToday: (userId) => {
+        const s = get();
+        const today = new Date().toDateString();
+        const used = s.spinWins.filter((w) => w.userId === userId && new Date(w.createdAt).toDateString() === today).length;
+        return Math.max(0, s.settings.freeDailySpins - used);
+      },
+
 
       submitKyc: (data) => {
         const s = get();
