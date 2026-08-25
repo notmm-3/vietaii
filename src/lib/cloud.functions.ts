@@ -1,0 +1,247 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const walletSchema = z.object({
+  balance: z.number(),
+  totalProfit: z.number(),
+  totalDeposit: z.number(),
+  totalWithdrawal: z.number(),
+  bonus: z.number(),
+});
+
+const txSchema = z.object({
+  type: z.enum(["deposit", "withdrawal", "bonus", "trade", "adjustment"]),
+  amount: z.number(),
+  status: z.enum(["pending", "approved", "rejected"]),
+  note: z.string().optional(),
+  createdAt: z.string().optional(),
+});
+
+/** Loads the signed-in user's persisted profile, wallet and transactions (all users for admins). */
+export const cloudBootstrap = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const userId = context.userId;
+
+    const { data: roles } = await context.supabase.from("user_roles").select("user_id, role");
+    const isAdmin = (roles ?? []).some((r) => r.user_id === userId && r.role === "admin");
+
+    // make sure a wallet row exists
+    await supabaseAdmin.from("wallets").upsert({ user_id: userId }, { onConflict: "user_id" });
+
+    const profileIds = isAdmin ? undefined : [userId];
+    const profilesQuery = supabaseAdmin.from("profiles").select("*").order("created_at", { ascending: false });
+    const { data: profiles } = profileIds
+      ? await profilesQuery.in("id", profileIds)
+      : await profilesQuery;
+
+    const walletsQuery = supabaseAdmin.from("wallets").select("*");
+    const { data: wallets } = profileIds ? await walletsQuery.in("user_id", profileIds) : await walletsQuery;
+
+    const txQuery = supabaseAdmin
+      .from("transactions")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    const { data: txs } = profileIds ? await txQuery.in("user_id", profileIds) : await txQuery;
+
+    const adminIds = new Set((roles ?? []).filter((r) => r.role === "admin").map((r) => r.user_id));
+
+    return {
+      userId,
+      isAdmin,
+      users: (profiles ?? []).map((p) => ({
+        id: p.id,
+        fullName: p.full_name ?? p.email,
+        email: p.email,
+        phone: p.phone ?? undefined,
+        avatar: p.avatar_url ?? undefined,
+        role: adminIds.has(p.id) ? ("admin" as const) : ("user" as const),
+        suspended: !!p.is_suspended,
+        verified: !!p.is_verified,
+        twoFA: !!p.two_fa_enabled,
+        referralCode: p.referral_code,
+        referredBy: p.referred_by ?? null,
+        createdAt: p.created_at ?? new Date().toISOString(),
+      })),
+      wallets: (wallets ?? []).map((w) => ({
+        userId: w.user_id,
+        balance: Number(w.balance ?? 0),
+        totalProfit: Number(w.total_profit ?? 0),
+        totalDeposit: Number(w.total_deposit ?? 0),
+        totalWithdrawal: Number(w.total_withdrawal ?? 0),
+        bonus: Number(w.bonus ?? 0),
+      })),
+      transactions: (txs ?? []).map((t) => ({
+        id: t.id,
+        userId: t.user_id,
+        type: t.type as "deposit" | "withdrawal" | "bonus" | "trade" | "adjustment",
+        amount: Number(t.amount),
+        status: t.status as "pending" | "approved" | "rejected",
+        note: t.note ?? undefined,
+        createdAt: t.created_at ?? new Date().toISOString(),
+      })),
+    };
+  });
+
+/** Persists the signed-in user's wallet snapshot. */
+export const cloudSaveWallet = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => walletSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("wallets").upsert(
+      {
+        user_id: context.userId,
+        balance: data.balance,
+        total_profit: data.totalProfit,
+        total_deposit: data.totalDeposit,
+        total_withdrawal: data.totalWithdrawal,
+        bonus: data.bonus,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Persists new transactions belonging to the signed-in user. */
+export const cloudSaveTransactions = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ items: z.array(txSchema).max(50) }).parse(input))
+  .handler(async ({ data, context }) => {
+    if (data.items.length === 0) return { ok: true, ids: [] as string[] };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin
+      .from("transactions")
+      .insert(
+        data.items.map((t) => ({
+          user_id: context.userId,
+          type: t.type,
+          amount: t.amount,
+          status: t.status,
+          note: t.note ?? null,
+          ...(t.createdAt ? { created_at: t.createdAt } : {}),
+        })),
+      )
+      .select("id");
+    if (error) throw new Error(error.message);
+    return { ok: true, ids: (rows ?? []).map((r) => r.id) };
+  });
+
+/** Updates the signed-in user's own profile fields. */
+export const cloudSaveProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        fullName: z.string().min(1).optional(),
+        phone: z.string().optional(),
+        avatarUrl: z.string().optional(),
+        twoFA: z.boolean().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const patch: Record<string, unknown> = {};
+    if (data.fullName !== undefined) patch['full_name'] = data.fullName;
+    if (data.phone !== undefined) patch['phone'] = data.phone;
+    if (data.avatarUrl !== undefined) patch['avatar_url'] = data.avatarUrl;
+    if (data.twoFA !== undefined) patch['two_fa_enabled'] = data.twoFA;
+    if (Object.keys(patch).length === 0) return { ok: true };
+    const { error } = await context.supabase.from("profiles").update(patch).eq("id", context.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+async function assertAdmin(supabase: { from: (t: "user_roles") => { select: (c: string) => { eq: (col: string, v: string) => { eq: (col2: string, v2: string) => Promise<{ data: unknown[] | null }> } } } }, userId: string) {
+  const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin");
+  if (!data || data.length === 0) throw new Error("Forbidden");
+}
+
+/** Admin: approve or reject a pending deposit/withdrawal and settle the wallet. */
+export const cloudSettleTransaction = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), approve: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: tx } = await supabaseAdmin.from("transactions").select("*").eq("id", data.id).maybeSingle();
+    if (!tx || tx.status !== "pending") return { ok: false, error: "Transaction is not pending" };
+
+    const { data: w } = await supabaseAdmin.from("wallets").select("*").eq("user_id", tx.user_id).maybeSingle();
+    const wallet = {
+      balance: Number(w?.balance ?? 0),
+      total_deposit: Number(w?.total_deposit ?? 0),
+      total_withdrawal: Number(w?.total_withdrawal ?? 0),
+    };
+    const amount = Number(tx.amount);
+
+    if (data.approve) {
+      if (tx.type === "deposit") {
+        wallet.balance += amount;
+        wallet.total_deposit += amount;
+      } else if (tx.type === "withdrawal") {
+        wallet.balance = Math.max(0, wallet.balance - amount);
+        wallet.total_withdrawal += amount;
+      }
+    }
+
+    await supabaseAdmin
+      .from("wallets")
+      .upsert({ user_id: tx.user_id, ...wallet, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    await supabaseAdmin
+      .from("transactions")
+      .update({ status: data.approve ? "approved" : "rejected" })
+      .eq("id", data.id);
+
+    return { ok: true };
+  });
+
+/** Admin: credit or debit a user's balance. */
+export const cloudAdjustBalance = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ userId: z.string().uuid(), delta: z.number(), note: z.string().default("Admin adjustment") }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: w } = await supabaseAdmin.from("wallets").select("balance").eq("user_id", data.userId).maybeSingle();
+    const balance = Math.max(0, Number(w?.balance ?? 0) + data.delta);
+    await supabaseAdmin
+      .from("wallets")
+      .upsert({ user_id: data.userId, balance, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    await supabaseAdmin.from("transactions").insert({
+      user_id: data.userId,
+      type: "adjustment",
+      amount: data.delta,
+      status: "approved",
+      note: data.note,
+    });
+    return { ok: true, balance };
+  });
+
+/** Admin: suspend/unsuspend or verify/unverify a user. */
+export const cloudSetUserFlags = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({ userId: z.string().uuid(), suspended: z.boolean().optional(), verified: z.boolean().optional() })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: Record<string, unknown> = {};
+    if (data.suspended !== undefined) patch['is_suspended'] = data.suspended;
+    if (data.verified !== undefined) patch['is_verified'] = data.verified;
+    if (Object.keys(patch).length === 0) return { ok: true };
+    const { error } = await supabaseAdmin.from("profiles").update(patch).eq("id", data.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
