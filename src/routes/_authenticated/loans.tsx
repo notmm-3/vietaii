@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
+import { FeePaymentDialog } from "@/components/fee-payment-dialog";
 import { toast } from "sonner";
 import { Banknote, Calendar, Receipt, CheckCircle2, AlertCircle } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -26,14 +27,21 @@ function Page() {
   const quote = useStore((s) => s.loanQuote);
   const apply = useStore((s) => s.applyLoan);
   const repay = useStore((s) => s.repayLoan);
+  const payLoanFee = useStore((s) => s.payLoanFee);
+  const dailyRate = useStore((s) => s.settings.loanDailyRatePct);
   const [amount, setAmount] = useState(1000);
   const [days, setDays] = useState(30);
+  const [feeLoanId, setFeeLoanId] = useState<string | null>(null);
   const q = quote(amount, days);
+
+  const feeLoan = loans.find((l) => l.id === feeLoanId) ?? null;
 
   const handleApply = () => {
     const res = apply(amount, days);
-    if (res.ok) toast.success("Loan application submitted for review.");
-    else toast.error(res.error);
+    if (!res.ok) { toast.error(res.error); return; }
+    const created = useStore.getState().loans.find((l) => l.userId === user.id && !l.feePaid && l.status === "pending");
+    toast.success("Application created — settle the processing fee to start the review.");
+    if (created) setFeeLoanId(created.id);
   };
 
   return (
@@ -54,8 +62,8 @@ function Page() {
           <div><Label className="flex items-center gap-2"><Calendar className="h-4 w-4" /> Duration (days)</Label><Input type="number" value={days} onChange={(e) => setDays(Number(e.target.value))} min={1} max={365} /></div>
 
           <div className="rounded-lg bg-muted/30 p-4 space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Processing fee</span><span className="font-semibold">${q.fee.toFixed(2)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Interest ({(useStore.getState().settings.loanDailyRatePct).toFixed(2)}% / day)</span><span className="font-semibold">${q.interest.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Processing fee (payable up front)</span><span className="font-semibold">${q.fee.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Interest ({dailyRate.toFixed(2)}% / day)</span><span className="font-semibold">${q.interest.toFixed(2)}</span></div>
             <div className="flex justify-between border-t border-border/40 pt-2"><span className="font-medium">Total payback</span><span className="font-bold text-primary">${q.repay.toFixed(2)}</span></div>
           </div>
 
@@ -77,18 +85,39 @@ function Page() {
                     <Badge className={l.status === "active" ? "bg-warning/20 text-warning" : l.status === "repaid" ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{l.status}</Badge>
                   </div>
                   <div className="text-muted-foreground">{l.days} days • Fee ${l.fee.toFixed(2)} • Payback ${l.repayAmount.toFixed(2)}</div>
+                  {l.status === "pending" && !l.feePaid && (
+                    <Button size="sm" className="w-full gradient-primary text-primary-foreground" onClick={() => setFeeLoanId(l.id)}>
+                      Pay ${l.fee.toFixed(2)} processing fee
+                    </Button>
+                  )}
                   {l.status === "active" && (
                     <Button size="sm" variant="outline" className="w-full" onClick={() => { const r = repay(l.id); if (r.ok) toast.success("Loan repaid"); else toast.error(r.error); }}>
                       <CheckCircle2 className="mr-1.5 h-4 w-4" /> Repay ${l.repayAmount.toFixed(2)}
                     </Button>
                   )}
-                  {l.status === "pending" && <div className="flex items-center gap-2 text-warning text-xs"><AlertCircle className="h-3 w-3" /> Awaiting approval</div>}
+                  {l.status === "pending" && l.feePaid && <div className="flex items-center gap-2 text-warning text-xs"><AlertCircle className="h-3 w-3" /> Fee received — awaiting approval</div>}
                 </div>
               ))}
             </div>
           )}
         </Card>
       </div>
+
+      {feeLoan && (
+        <FeePaymentDialog
+          open
+          onOpenChange={(o) => { if (!o) setFeeLoanId(null); }}
+          title="Loan processing fee"
+          description="Send the processing fee to the address below. Your application moves to review as soon as it is confirmed."
+          amountUsd={feeLoan.fee}
+          onPaid={() => {
+            const r = payLoanFee(feeLoan.id);
+            if (!r.ok) { toast.error(r.error!); return; }
+            toast.success("Payment recorded — your loan is now under review");
+            setFeeLoanId(null);
+          }}
+        />
+      )}
     </div>
   );
 }
