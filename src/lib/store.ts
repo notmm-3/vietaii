@@ -822,7 +822,13 @@ export const useStore = create<AppState>()(
         const wallets = { ...s.wallets };
         for (const w of payload.wallets) {
           const { userId, ...rest } = w;
-          wallets[userId] = rest;
+          const local = wallets[userId];
+          const cloudEmpty =
+            !rest.balance && !rest.totalProfit && !rest.totalDeposit && !rest.totalWithdrawal && !rest.bonus;
+          const localHasValue =
+            !!local && (!!local.balance || !!local.totalProfit || !!local.totalDeposit || !!local.totalWithdrawal || !!local.bonus);
+          // Never wipe a funded local wallet with an empty cloud row (unsynced activity).
+          wallets[userId] = cloudEmpty && localHasValue ? local : rest;
         }
         const cloudUserIds = new Set(payload.users.map((u) => u.id));
         const keptLocal = s.transactions.filter((t) => !cloudUserIds.has(t.userId) || !t.id.includes("-"));
