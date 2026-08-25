@@ -1082,6 +1082,7 @@ export const useStore = create<AppState>()(
       spinWheel: () => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        if (get().spinsLeftToday(uid2) <= 0) return { ok: false, error: "You have used all of your free spins for today. Come back tomorrow." };
         const pool = s.spinPrizes.filter((p) => p.active && p.weight > 0);
         if (!pool.length) return { ok: false, error: "No prizes configured" };
         const total = pool.reduce((a, p) => a + p.weight, 0);
