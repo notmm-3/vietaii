@@ -11,7 +11,7 @@ import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, type FeatureKe
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, Wallet, QrCode, Power, LogIn, Plug } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -55,6 +55,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
     { id: "spin", label: "Spin & Win", icon: TicketPercent, render: () => <SpinTab /> },
     { id: "reviews", label: "Reviews", icon: Star, render: () => <ReviewsTab /> },
     { id: "notifs", label: "Notifications", icon: Bell, render: () => <NotifsTab /> },
+    { id: "support", label: "Support Inbox", icon: MessagesSquare, render: () => <SupportTab /> },
   ]},
   { group: "System", items: [
     { id: "generators", label: "Bulk Generators", icon: Sparkles, render: () => <GeneratorsTab /> },
@@ -105,6 +106,57 @@ function AdminConsole() {
           {current.render()}
         </section>
       </div>
+    </div>
+  );
+}
+
+function SupportTab() {
+  const messages = useStore((s) => s.supportMessages);
+  const reply = useStore((s) => s.replySupportMessage);
+  const remove = useStore((s) => s.deleteSupportMessage);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+
+  if (messages.length === 0) {
+    return <Card className="glass-card p-8 text-center text-sm text-muted-foreground">No messages yet. Tickets and live-chat messages from users appear here.</Card>;
+  }
+
+  return (
+    <div className="space-y-3">
+      {messages.map((m) => (
+        <Card key={m.id} className="glass-card space-y-3 p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="font-semibold">{m.name}</div>
+            <span className="text-xs text-muted-foreground">{m.email}</span>
+            <Badge variant="outline">{m.channel}</Badge>
+            <Badge variant="outline" className={m.status === "answered" ? "text-success" : "text-warning"}>{m.status}</Badge>
+            <span className="ml-auto text-xs text-muted-foreground">{new Date(m.createdAt).toLocaleString()}</span>
+          </div>
+          <div>
+            <div className="text-sm font-medium">{m.subject}</div>
+            <div className="text-sm text-muted-foreground">{m.body}</div>
+          </div>
+          {m.reply && <div className="rounded-md bg-muted/50 p-2 text-sm"><span className="font-medium">Your reply:</span> {m.reply}</div>}
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-[220px] flex-1">
+              <Label>Reply</Label>
+              <Textarea rows={2} value={drafts[m.id] ?? ""} onChange={(e) => setDrafts({ ...drafts, [m.id]: e.target.value })} placeholder={`Reply to ${m.email}`} />
+            </div>
+            <Button
+              onClick={() => {
+                const text = (drafts[m.id] ?? "").trim();
+                if (!text) { toast.error("Write a reply first"); return; }
+                reply(m.id, text);
+                setDrafts({ ...drafts, [m.id]: "" });
+                toast.success(`Reply sent to ${m.email}`);
+              }}
+              className="gradient-primary text-primary-foreground"
+            >
+              Send reply
+            </Button>
+            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => remove(m.id)} aria-label="Delete message"><Trash2 className="h-4 w-4" /></Button>
+          </div>
+        </Card>
+      ))}
     </div>
   );
 }
