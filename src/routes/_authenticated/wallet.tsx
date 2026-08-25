@@ -7,9 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useStore, COINS, NETWORKS } from "@/lib/store";
+import { useStore, COINS, NETWORKS, COIN_RATES } from "@/lib/store";
 import { DepositAddressPanel } from "@/components/deposit-address-panel";
-import { fmtUsd } from "@/lib/prices";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CoinIcon } from "@/components/coin-icon";
+import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
 import { ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet as WalletIcon } from "lucide-react";
 
