@@ -128,7 +128,7 @@ function Page() {
         </div>
       </Card>
 
-      <ActionDialog coin={coin} action={action} onClose={() => setAction(null)} />
+      <ActionDialog key={`${coin}-${action}`} coin={coin} action={action} onClose={() => setAction(null)} />
     </div>
   );
 }
@@ -145,9 +145,7 @@ function ActionDialog({ coin, action, onClose }: { coin: string; action: Action 
   const [address, setAddress] = useState("");
   const [generated, setGenerated] = useState<{ address: string; amount: number } | null>(null);
 
-  const active = selCoin === coin ? coin : selCoin;
-  const cur = action ? coin : coin;
-  void cur;
+  const active = selCoin;
 
   return (
     <Dialog open={action !== null} onOpenChange={(o) => { if (!o) { onClose(); setGenerated(null); } }}>
