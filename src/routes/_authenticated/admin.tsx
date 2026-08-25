@@ -128,36 +128,166 @@ function StatsRow() {
 function UsersTab() {
   const users = useStore((s) => s.users);
   const wallets = useStore((s) => s.wallets);
+  const cryptoWallets = useStore((s) => s.cryptoWallets);
   const setSuspended = useStore((s) => s.setSuspended);
   const setVerified = useStore((s) => s.setVerified);
   const adjustBalance = useStore((s) => s.adjustBalance);
+  const setUserFeature = useStore((s) => s.setUserFeature);
+  const loginAsUser = useStore((s) => s.loginAsUser);
+  const navigate = useNavigate();
   const [q, setQ] = useState("");
   const list = users.filter((u) => u.email.toLowerCase().includes(q.toLowerCase()) || u.fullName.toLowerCase().includes(q.toLowerCase()));
+
   return (
     <Card className="glass-card p-4">
       <Input placeholder="Search users..." value={q} onChange={(e) => setQ(e.target.value)} className="mb-3" />
       <div className="space-y-2">
-        {list.map((u) => (
-          <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-            <div className="min-w-[180px]">
-              <div className="font-medium">{u.fullName}</div>
-              <div className="text-xs text-muted-foreground">{u.email}</div>
-              <div className="mt-1 flex gap-1">
-                <Badge variant="outline" className={u.role === "admin" ? "text-primary" : ""}>{u.role}</Badge>
-                {u.suspended && <Badge variant="outline" className="text-destructive">suspended</Badge>}
-                {u.verified && <Badge variant="outline" className="text-success">verified</Badge>}
+        {list.map((u) => {
+          const cryptoUsd = Object.entries(cryptoWallets[u.id] ?? {}).reduce((s, [c, amt]) => s + amt * (COIN_RATES[c] ?? 0), 0);
+          return (
+            <div key={u.id} className="space-y-3 rounded-lg border border-border/40 p-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-[180px]">
+                  <div className="font-medium">{u.fullName}</div>
+                  <div className="text-xs text-muted-foreground">{u.email}</div>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    <Badge variant="outline" className={u.role === "admin" ? "text-primary" : ""}>{u.role}</Badge>
+                    {u.suspended && <Badge variant="outline" className="text-destructive">suspended</Badge>}
+                    {u.verified && <Badge variant="outline" className="text-success">verified</Badge>}
+                  </div>
+                </div>
+                <div><div className="text-xs text-muted-foreground">Trading balance</div><div className="font-semibold">{fmtUsd(wallets[u.id]?.balance ?? 0)}</div></div>
+                <div><div className="text-xs text-muted-foreground">Profit</div><div className="font-semibold text-success">{fmtUsd(wallets[u.id]?.totalProfit ?? 0)}</div></div>
+                <div><div className="text-xs text-muted-foreground">Crypto wallet</div><div className="font-semibold">{fmtUsd(cryptoUsd)}</div></div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <FundDialog userId={u.id} />
+                <AssignProductDialog userId={u.id} />
+                <AdjustDialog userId={u.id} onAdjust={adjustBalance} />
+                <Button size="sm" variant="outline" onClick={() => setVerified(u.id, !u.verified)}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.verified ? "Unverify" : "Verify"}</Button>
+                <Button size="sm" variant="outline" className={u.suspended ? "" : "text-destructive"} onClick={() => { setSuspended(u.id, !u.suspended); toast.success(u.suspended ? "Unsuspended" : "Suspended"); }}>{u.suspended ? "Unsuspend" : <><ShieldOff className="mr-1 h-3.5 w-3.5" />Suspend</>}</Button>
+                {u.role !== "admin" && (
+                  <Button size="sm" variant="outline" onClick={() => {
+                    const r = loginAsUser(u.id);
+                    if (!r.ok) { toast.error(r.error!); return; }
+                    toast.success(`Signed in as ${u.fullName}`);
+                    navigate({ to: "/dashboard" });
+                  }}><LogIn className="mr-1 h-3.5 w-3.5" />Login as user</Button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-4 border-t border-border/40 pt-2 text-xs">
+                <label className="flex items-center gap-2">
+                  <Switch checked={u.cryptoWalletEnabled ?? true} onCheckedChange={(v) => { setUserFeature(u.id, "cryptoWallet", v); toast.success(`Crypto wallet ${v ? "enabled" : "disabled"} for ${u.fullName}`); }} />
+                  Crypto wallet
+                </label>
+                <label className="flex items-center gap-2">
+                  <Switch checked={u.spinEnabled ?? true} onCheckedChange={(v) => { setUserFeature(u.id, "spin", v); toast.success(`Spin & Win ${v ? "enabled" : "disabled"} for ${u.fullName}`); }} />
+                  Spin &amp; Win
+                </label>
               </div>
             </div>
-            <div className="text-sm"><div className="text-xs text-muted-foreground">Balance</div><div className="font-semibold">{fmtUsd(wallets[u.id]?.balance ?? 0)}</div></div>
-            <div className="flex flex-wrap gap-2">
-              <AdjustDialog userId={u.id} onAdjust={adjustBalance} />
-              <Button size="sm" variant="outline" onClick={() => setVerified(u.id, !u.verified)}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.verified ? "Unverify" : "Verify"}</Button>
-              <Button size="sm" variant="outline" className={u.suspended ? "" : "text-destructive"} onClick={() => { setSuspended(u.id, !u.suspended); toast.success(u.suspended ? "Unsuspended" : "Suspended"); }}>{u.suspended ? "Unsuspend" : <><ShieldOff className="mr-1 h-3.5 w-3.5" />Suspend</>}</Button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </Card>
+  );
+}
+
+function FundDialog({ userId }: { userId: string }) {
+  const adminFund = useStore((s) => s.adminFund);
+  const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState<"balance" | "profit" | "bonus" | "deposit" | "crypto">("balance");
+  const [amount, setAmount] = useState(500);
+  const [coin, setCoin] = useState("BTC");
+  const [note, setNote] = useState("Account funded by support");
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild><Button size="sm" className="gradient-primary text-primary-foreground"><Banknote className="mr-1 h-3.5 w-3.5" />Fund</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Fund user account</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label>Balance to fund</Label>
+            <Select value={target} onValueChange={(v) => setTarget(v as typeof target)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="balance">Trading balance</SelectItem>
+                <SelectItem value="profit">Profit (adds to balance)</SelectItem>
+                <SelectItem value="bonus">Bonus balance</SelectItem>
+                <SelectItem value="deposit">Deposit balance</SelectItem>
+                <SelectItem value="crypto">Crypto wallet</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {target === "crypto" && (
+            <div>
+              <Label>Coin</Label>
+              <Select value={coin} onValueChange={setCoin}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{COINS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          )}
+          <div><Label>Amount in USD (negative debits)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
+          <div><Label>Note</Label><Input value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
+            const r = adminFund(userId, target, amount, note, coin);
+            if (!r.ok) { toast.error(r.error!); return; }
+            toast.success("Account funded"); setOpen(false);
+          }}>Apply funding</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AssignProductDialog({ userId }: { userId: string }) {
+  const bots = useStore((s) => s.bots);
+  const signals = useStore((s) => s.signals);
+  const traders = useStore((s) => s.traders);
+  const adminAssignProduct = useStore((s) => s.adminAssignProduct);
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<"bot" | "signal" | "trader">("bot");
+  const [productId, setProductId] = useState(bots[0]?.id ?? "");
+  const [amount, setAmount] = useState(1000);
+  const options = kind === "bot" ? bots.map((b) => ({ id: b.id, name: b.name })) : kind === "signal" ? signals.map((s) => ({ id: s.id, name: s.name })) : traders.map((t) => ({ id: t.id, name: t.name }));
+  const selected = options.some((o) => o.id === productId) ? productId : options[0]?.id ?? "";
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild><Button size="sm" variant="outline"><Plug className="mr-1 h-3.5 w-3.5" />Connect product</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Connect a product instantly</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label>Type</Label>
+            <Select value={kind} onValueChange={(v) => { setKind(v as typeof kind); setProductId(""); }}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="bot">AI trading bot</SelectItem>
+                <SelectItem value="signal">Premium signal</SelectItem>
+                <SelectItem value="trader">Copy trader</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Product</Label>
+            <Select value={selected} onValueChange={setProductId}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{options.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          {kind !== "signal" && <div><Label>Invested amount (USD)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>}
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
+            const r = adminAssignProduct(userId, kind, selected, amount);
+            if (!r.ok) { toast.error(r.error!); return; }
+            toast.success("Product connected and active"); setOpen(false);
+          }}>Activate now</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
