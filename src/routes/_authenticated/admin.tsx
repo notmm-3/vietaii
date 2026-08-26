@@ -1263,33 +1263,81 @@ function KycTab() {
           <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} className="capitalize" onClick={() => setFilter(f)}>{f}</Button>
         ))}
       </div>
-      <Card className="glass-card p-6">
+      <Card className="glass-card p-4 md:p-6">
         <div className="mb-3 font-semibold">KYC Verification Queue</div>
-        <div className="space-y-2">
+        <div className="space-y-3">
           {entries.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No submissions in this queue.</div>}
-          {entries.map((e) => (
-            <div key={e.user.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-              <div className="min-w-[240px] flex-1">
-                <div className="font-medium">{e.user.fullName}</div>
-                <div className="font-mono text-xs text-muted-foreground">{e.user.email} · {e.user.phone ?? "no phone"}</div>
-                {e.submission?.submittedAt && <div className="text-xs text-muted-foreground">Submitted {new Date(e.submission.submittedAt).toLocaleDateString()}</div>}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge className={e.submission?.status === "verified" ? "bg-success/20 text-success" : e.submission?.status === "pending" ? "bg-warning/20 text-warning" : e.submission?.status === "declined" ? "bg-destructive/20 text-destructive" : "bg-muted text-muted-foreground"}>{e.submission?.status ?? "none"}</Badge>
-                {e.submission?.status === "pending" && (
-                  <>
-                    <Button size="sm" className="bg-success/20 text-success hover:bg-success/30" onClick={() => { setKycStatus(e.user.id, "verified"); toast.success("KYC approved"); }}>Verify</Button>
-                    <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setKycStatus(e.user.id, "declined"); toast.success("KYC declined"); }}>Decline</Button>
-                  </>
+          {entries.map((e) => {
+            const s = e.submission;
+            const fullName = [s?.firstName, s?.middleName, s?.lastName].filter(Boolean).join(" ");
+            return (
+              <div key={e.user.id} className="space-y-3 rounded-lg border border-border/40 p-3 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-[240px] flex-1">
+                    <div className="font-medium">{e.user.fullName}</div>
+                    <div className="font-mono text-xs text-muted-foreground">{e.user.email} · {e.user.phone ?? "no phone"}</div>
+                    {s?.submittedAt && <div className="text-xs text-muted-foreground">Submitted {new Date(s.submittedAt).toLocaleString()}</div>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge className={s?.status === "verified" ? "bg-success/20 text-success" : s?.status === "pending" ? "bg-warning/20 text-warning" : s?.status === "declined" ? "bg-destructive/20 text-destructive" : "bg-muted text-muted-foreground"}>{s?.status ?? "none"}</Badge>
+                    {s && s.status !== "none" && (
+                      <>
+                        {s.status !== "verified" && <Button size="sm" className="bg-success/20 text-success hover:bg-success/30" onClick={() => { setKycStatus(e.user.id, "verified"); toast.success("KYC approved"); }}>Approve</Button>}
+                        {s.status !== "declined" && <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setKycStatus(e.user.id, "declined"); toast.success("KYC declined"); }}>Decline</Button>}
+                        <Button size="sm" variant="outline" className="text-destructive" onClick={() => { deleteKyc(e.user.id); toast.success("Submission deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {s && s.status !== "none" && (
+                  <div className="grid gap-4 border-t border-border/40 pt-3 md:grid-cols-2">
+                    <dl className="space-y-1 text-xs">
+                      <Field label="Legal name" value={fullName || "—"} />
+                      <Field label="Email" value={s.email ?? "—"} />
+                      <Field label="Phone" value={s.phone ?? "—"} />
+                      <Field label="Address" value={s.address ?? "—"} />
+                      {s.autoNote && <Field label="Review note" value={s.autoNote} />}
+                    </dl>
+                    <div className="grid grid-cols-2 gap-3">
+                      <DocPreview label="ID document" src={s.idImage} />
+                      <DocPreview label="Selfie" src={s.selfie} />
+                    </div>
+                  </div>
                 )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </Card>
     </div>
   );
 }
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex gap-2">
+      <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words font-medium">{value}</dd>
+    </div>
+  );
+}
+
+function DocPreview({ label, src }: { label: string; src?: string }) {
+  return (
+    <div className="space-y-1">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      {src ? (
+        <a href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-border/50">
+          <img src={src} alt={label} className="h-32 w-full object-cover transition hover:opacity-80" />
+        </a>
+      ) : (
+        <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-border/60 text-xs text-muted-foreground">Not provided</div>
+      )}
+    </div>
+  );
+}
+
 
 function SpinTab() {
   const wins = useStore((s) => s.spinWins);
