@@ -414,6 +414,9 @@ type AppState = {
     withdrawalMethods: WithdrawalMethod[];
     cryptoWalletAddresses: DepositAddress[];
     features: Record<FeatureKey, boolean>;
+    /** Categories the admin can pick from when crediting / debiting an account. */
+    txTypes?: string[];
+
   };
   spinPrizes: SpinPrize[];
   spinWins: SpinWin[];
