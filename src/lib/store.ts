@@ -440,7 +440,7 @@ type AppState = {
   }) => void;
 
   ensureWallet: (userId: string) => Wallet;
-  adjustBalance: (userId: string, delta: number, note: string) => void;
+  adjustBalance: (userId: string, delta: number, note: string, type?: string, source?: string) => void;
 
   placeTrade: (asset: string, side: "buy" | "sell", amount: number, leverage: number, expirySec?: number) => { ok: boolean; error?: string };
   closeTrade: (id: string) => void;
