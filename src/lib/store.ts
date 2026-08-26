@@ -565,7 +565,9 @@ type AppState = {
   payLoanFee: (loanId: string) => { ok: boolean; error?: string };
 
   submitKyc: (data: { firstName: string; middleName?: string; lastName: string; email: string; phone: string; address: string; selfie?: string; idImage?: string }) => { ok: boolean; error?: string; auto?: boolean; note?: string };
-  setKycStatus: (userId: string, status: "verified" | "declined") => void;
+  setKycStatus: (userId: string, status: "verified" | "declined" | "pending") => void;
+  deleteKyc: (userId: string) => void;
+
 
   requestSignupCode: (email: string) => string;
   requestPasswordReset: (email: string) => string;
