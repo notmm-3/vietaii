@@ -823,6 +823,8 @@ export const useStore = create<AppState>()(
         withdrawalMethods: seedWithdrawalMethods,
         cryptoWalletAddresses: seedCryptoWalletAddresses,
         features: { cryptoWallet: true, spin: true },
+        txTypes: [...DEFAULT_TX_TYPES],
+
       },
       spinPrizes: seedSpinPrizes,
       spinWins: [],
