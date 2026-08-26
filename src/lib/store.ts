@@ -1706,6 +1706,13 @@ export const useStore = create<AppState>()(
           users: s.users.map((u) => u.id === userId ? { ...u, verified: status === "verified" } : u),
         });
       },
+      deleteKyc: (userId) => {
+        const s = get();
+        const next = { ...s.kyc };
+        delete next[userId];
+        set({ kyc: next, users: s.users.map((u) => u.id === userId ? { ...u, verified: false } : u) });
+      },
+
 
       requestSignupCode: (email) => {
         const code = String(Math.floor(100000 + Math.random() * 900000));
