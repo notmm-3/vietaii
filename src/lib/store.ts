@@ -547,8 +547,9 @@ type AppState = {
   randomCryptoWalletAddress: (coin: string, network?: string) => DepositAddress | null;
 
   // admin funding / product provisioning / impersonation / feature gates
-  adminFund: (userId: string, target: "balance" | "profit" | "bonus" | "deposit" | "crypto", amount: number, note: string, coin?: string) => { ok: boolean; error?: string };
-  adminAssignProduct: (userId: string, kind: "bot" | "signal" | "trader", productId: string, amount: number) => { ok: boolean; error?: string };
+  adminFund: (userId: string, target: "balance" | "profit" | "bonus" | "deposit" | "crypto", amount: number, note: string, coin?: string, txType?: string, source?: string) => { ok: boolean; error?: string };
+  adminAssignProduct: (userId: string, kind: "bot" | "signal" | "trader", productId: string, amount: number, charge?: boolean) => { ok: boolean; error?: string };
+
   loginAsUser: (userId: string) => { ok: boolean; error?: string };
   setUserFeature: (userId: string, feature: FeatureKey, enabled: boolean) => void;
   setGlobalFeature: (feature: FeatureKey, enabled: boolean) => void;
