@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, type FeatureKey } from "@/lib/store";
+import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey } from "@/lib/store";
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
@@ -189,7 +189,6 @@ function UsersTab() {
   const cryptoWallets = useStore((s) => s.cryptoWallets);
   const setSuspended = useStore((s) => s.setSuspended);
   const setVerified = useStore((s) => s.setVerified);
-  const adjustBalance = useStore((s) => s.adjustBalance);
   const setUserFeature = useStore((s) => s.setUserFeature);
   const loginAsUser = useStore((s) => s.loginAsUser);
   const navigate = useNavigate();
@@ -222,7 +221,7 @@ function UsersTab() {
               <div className="flex flex-wrap gap-2">
                 <FundDialog userId={u.id} />
                 <AssignProductDialog userId={u.id} />
-                <AdjustDialog userId={u.id} onAdjust={adjustBalance} />
+                <AdjustDialog userId={u.id} />
                 <Button size="sm" variant="outline" onClick={() => setVerified(u.id, !u.verified)}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.verified ? "Unverify" : "Verify"}</Button>
                 <Button size="sm" variant="outline" className={u.suspended ? "" : "text-destructive"} onClick={() => { setSuspended(u.id, !u.suspended); toast.success(u.suspended ? "Unsuspended" : "Suspended"); }}>{u.suspended ? "Unsuspend" : <><ShieldOff className="mr-1 h-3.5 w-3.5" />Suspend</>}</Button>
                 {u.role !== "admin" && (
@@ -283,7 +282,7 @@ function SourceSelect({ value, onChange }: { value: string; onChange: (v: string
       <Label>Source of funds</Label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger><SelectValue /></SelectTrigger>
-        <SelectContent>{PROFIT_SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+        <SelectContent>{PROFIT_SOURCES.map((src) => <SelectItem key={src} value={src}>{src}</SelectItem>)}</SelectContent>
       </Select>
     </div>
   );
