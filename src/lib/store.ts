@@ -1049,6 +1049,77 @@ export const useStore = create<AppState>()(
         }
         set({ transactions: get().transactions.map((t) => t.id === id ? { ...t, status: "rejected" } : t) });
       },
+      /** Force any transaction into any status, applying the matching wallet effect once. */
+      setTxStatus: (id, status) => {
+        const s = get();
+        const tx = s.transactions.find((t) => t.id === id);
+        if (!tx || tx.status === status) return;
+        const w = s.wallets[tx.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        let nw = { ...w };
+        const wasCredited = tx.status === "approved";
+        const willCredit = status === "approved";
+        const sign = tx.type === "withdrawal" ? -1 : 1;
+        if (!wasCredited && willCredit) {
+          if (tx.type === "deposit") { nw.balance += tx.amount; nw.totalDeposit += tx.amount; }
+          else if (tx.type === "withdrawal") { nw.totalWithdrawal += tx.amount; }
+          else if (sign > 0) { nw.balance += tx.amount; if (tx.type === "profit" || tx.type === "trade") nw.totalProfit += tx.amount; }
+        } else if (wasCredited && !willCredit) {
+          if (tx.type === "deposit") { nw.balance -= tx.amount; nw.totalDeposit -= tx.amount; }
+          else if (tx.type === "withdrawal") { nw.totalWithdrawal -= tx.amount; nw.balance += tx.amount; }
+          else if (sign > 0) { nw.balance -= tx.amount; if (tx.type === "profit" || tx.type === "trade") nw.totalProfit -= tx.amount; }
+        }
+        set({
+          wallets: { ...s.wallets, [tx.userId]: nw },
+          transactions: s.transactions.map((t) => t.id === id ? { ...t, status } : t),
+        });
+      },
+      deleteTx: (id) => set({ transactions: get().transactions.filter((t) => t.id !== id) }),
+      addTxType: (label) => {
+        const s = get(); const l = label.trim().toLowerCase();
+        if (!l) return;
+        const list = s.settings.txTypes ?? [...DEFAULT_TX_TYPES];
+        if (list.includes(l)) return;
+        set({ settings: { ...s.settings, txTypes: [...list, l] } });
+      },
+      removeTxType: (label) => {
+        const s = get();
+        const list = s.settings.txTypes ?? [...DEFAULT_TX_TYPES];
+        set({ settings: { ...s.settings, txTypes: list.filter((x) => x !== label) } });
+      },
+      generateTransactions: ({ userId, count, from, to, minAmount, maxAmount, source, type, credit }) => {
+        const s = get();
+        if (!s.users.some((u) => u.id === userId)) return { ok: false, error: "User not found" };
+        const start = new Date(from).getTime();
+        const end = new Date(to).getTime();
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return { ok: false, error: "Invalid date range" };
+        const n = Math.max(1, Math.min(500, Math.floor(count)));
+        const lo = Math.min(minAmount, maxAmount);
+        const hi = Math.max(minAmount, maxAmount);
+        const rows: Transaction[] = [];
+        let total = 0;
+        for (let i = 0; i < n; i++) {
+          const amount = Math.round((lo + Math.random() * (hi - lo)) * 100) / 100;
+          total += amount;
+          rows.push({
+            id: uid(), userId, type, amount, status: "approved",
+            note: `${type === "withdrawal" ? "Payout" : "Earnings"} — ${source}`,
+            source,
+            createdAt: new Date(start + Math.random() * (end - start)).toISOString(),
+          });
+        }
+        rows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+        let wallets = s.wallets;
+        if (credit) {
+          const w = s.wallets[userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+          const nw = { ...w };
+          if (type === "withdrawal") { nw.balance -= total; nw.totalWithdrawal += total; }
+          else { nw.balance += total; if (type === "deposit") nw.totalDeposit += total; else nw.totalProfit += total; }
+          wallets = { ...s.wallets, [userId]: nw };
+        }
+        set({ wallets, transactions: [...rows, ...s.transactions] });
+        return { ok: true, created: rows.length, total };
+      },
+
       setSuspended: (userId, sus) => (cloudMirror.setUserFlags?.(userId, { suspended: sus }), set({ users: get().users.map((u) => u.id === userId ? { ...u, suspended: sus } : u) })),
       setVerified: (userId, v) => (cloudMirror.setUserFlags?.(userId, { verified: v }), set({ users: get().users.map((u) => u.id === userId ? { ...u, verified: v } : u) })),
 
