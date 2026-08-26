@@ -916,16 +916,22 @@ export const useStore = create<AppState>()(
       },
       logout: () => set({ currentUserId: null }),
 
-      adjustBalance: (userId, delta, note) => {
+      adjustBalance: (userId, delta, note, type, source) => {
         cloudMirror.adjustBalance?.(userId, delta, note);
         const s = get();
         const w = s.wallets[userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
         const nw = { ...w, balance: w.balance + delta };
+        // never surface this as "adjustment" unless the admin explicitly chose it
+        const txType = type ?? (delta >= 0 ? "deposit" : "withdrawal");
+        if (txType === "profit") nw.totalProfit = w.totalProfit + Math.max(0, delta);
+        if (txType === "deposit") nw.totalDeposit = w.totalDeposit + Math.max(0, delta);
+        if (txType === "withdrawal") nw.totalWithdrawal = w.totalWithdrawal + Math.abs(Math.min(0, delta));
         set({
           wallets: { ...s.wallets, [userId]: nw },
-          transactions: [{ id: uid(), userId, type: "adjustment", amount: delta, status: "approved", note, createdAt: now() }, ...s.transactions],
+          transactions: [{ id: uid(), userId, type: txType, amount: Math.abs(delta), status: "approved", note, source, createdAt: now() }, ...s.transactions],
         });
       },
+
 
       placeTrade: (asset, side, amount, leverage, expirySec = 60) => {
         const s = get();
