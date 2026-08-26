@@ -63,7 +63,7 @@ function Page() {
     <div className="space-y-6">
       <div>
         <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Crypto Wallet</h1>
-        <p className="text-sm text-muted-foreground">Live market pricing. Select a coin to open its full page — send, receive, convert, sell and review history.</p>
+        <p className="text-sm text-muted-foreground">Select a coin to open its full page.</p>
       </div>
 
       <Card className="relative overflow-hidden border-primary/20 p-6">

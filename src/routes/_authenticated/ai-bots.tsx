@@ -109,7 +109,7 @@ function BotCard({ bot, onActivate }: { bot: Bot; onActivate: (id: string, amt: 
           { label: "Contract duration", value: `${bot.durationDays} days` },
           { label: "Risk level", value: bot.risk.toUpperCase(), tone: bot.risk === "low" ? "success" : "warning" },
         ]}
-        confirmLabel="Complete Investment"
+        confirmLabel="Continue"
         onConfirm={() => {
           const r = onActivate(bot.id, amt);
           if (!r.ok) toast.error(r.error!); else { toast.success(`${bot.name} activated`); setOpen(false); }

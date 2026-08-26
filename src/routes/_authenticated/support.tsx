@@ -38,7 +38,7 @@ function Page() {
       <div><h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Support Center</h1><p className="text-sm text-muted-foreground">We're here 24/7 to help.</p></div>
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="glass-card p-5"><LifeBuoy className="h-5 w-5 text-primary" /><div className="mt-2 font-semibold">Live Chat</div><div className="text-xs text-muted-foreground">Use the chat bubble, bottom-right</div></Card>
-        <Card className="glass-card p-5"><Mail className="h-5 w-5 text-primary" /><div className="mt-2 font-semibold">Email</div><div className="text-xs text-muted-foreground">support@vietai.app</div></Card>
+        <Card className="glass-card p-5"><Mail className="h-5 w-5 text-primary" /><div className="mt-2 font-semibold">Email</div><div className="text-xs text-muted-foreground">support@vietai.dev</div></Card>
         <Card className="glass-card p-5"><MessageSquare className="h-5 w-5 text-primary" /><div className="mt-2 font-semibold">Ticket</div><div className="text-xs text-muted-foreground">Replies arrive in your notifications</div></Card>
       </div>
 
