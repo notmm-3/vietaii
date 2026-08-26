@@ -456,6 +456,22 @@ type AppState = {
 
   approveTx: (id: string) => void;
   rejectTx: (id: string) => void;
+  setTxStatus: (id: string, status: "pending" | "approved" | "rejected") => void;
+  deleteTx: (id: string) => void;
+  addTxType: (label: string) => void;
+  removeTxType: (label: string) => void;
+  generateTransactions: (opts: {
+    userId: string;
+    count: number;
+    from: string;
+    to: string;
+    minAmount: number;
+    maxAmount: number;
+    source: string;
+    type: string;
+    credit: boolean;
+  }) => { ok: boolean; error?: string; created?: number; total?: number };
+
   setSuspended: (userId: string, s: boolean) => void;
   setVerified: (userId: string, v: boolean) => void;
 
