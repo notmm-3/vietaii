@@ -29,17 +29,26 @@ export type Wallet = {
   bonus: number;
 };
 
+/** Built-in transaction categories. Admins can add their own labels on top of these. */
+export const DEFAULT_TX_TYPES = ["deposit", "withdrawal", "profit", "bonus", "refund", "trade", "commission", "adjustment"] as const;
+/** Where a generated profit came from. */
+export const PROFIT_SOURCES = ["AI Bots", "Copy Trading", "Crypto Mining", "Gold Mining", "Investment Plan", "Premium Signals", "Bonus", "Referral Commission", "Manual Trading"] as const;
+
 export type Transaction = {
   id: string;
   userId: string;
-  type: "deposit" | "withdrawal" | "bonus" | "trade" | "adjustment";
+  /** One of DEFAULT_TX_TYPES or any custom category the admin added. */
+  type: string;
   amount: number;
   status: "pending" | "approved" | "rejected";
   note?: string;
   method?: string;
   details?: string;
+  /** Where the money came from — shown to the user on their statement. */
+  source?: string;
   createdAt: string;
 };
+
 
 export type Trade = {
   id: string;
