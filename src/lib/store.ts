@@ -1630,10 +1630,13 @@ export const useStore = create<AppState>()(
         if (!(s.settings.features?.[feature] ?? true)) return false;
         const id = userId ?? s.currentUserId;
         const u = s.users.find((x) => x.id === id);
-        if (!u) return true;
+        if (!u) return false;
+        if (u.role === "admin") return true;
         const v = feature === "spin" ? u.spinEnabled : u.cryptoWalletEnabled;
-        return v ?? true;
+        // disabled for every user until an admin turns it on for them
+        return v ?? false;
       },
+
       sendSupportMessage: ({ subject, body, name, email, channel, aiReply }) => {
         const s = get();
         const u = s.users.find((x) => x.id === s.currentUserId) ?? null;
