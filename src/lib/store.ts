@@ -29,17 +29,26 @@ export type Wallet = {
   bonus: number;
 };
 
+/** Built-in transaction categories. Admins can add their own labels on top of these. */
+export const DEFAULT_TX_TYPES = ["deposit", "withdrawal", "profit", "bonus", "refund", "trade", "commission", "adjustment"] as const;
+/** Where a generated profit came from. */
+export const PROFIT_SOURCES = ["AI Bots", "Copy Trading", "Crypto Mining", "Gold Mining", "Investment Plan", "Premium Signals", "Bonus", "Referral Commission", "Manual Trading"] as const;
+
 export type Transaction = {
   id: string;
   userId: string;
-  type: "deposit" | "withdrawal" | "bonus" | "trade" | "adjustment";
+  /** One of DEFAULT_TX_TYPES or any custom category the admin added. */
+  type: string;
   amount: number;
   status: "pending" | "approved" | "rejected";
   note?: string;
   method?: string;
   details?: string;
+  /** Where the money came from — shown to the user on their statement. */
+  source?: string;
   createdAt: string;
 };
+
 
 export type Trade = {
   id: string;
@@ -405,6 +414,9 @@ type AppState = {
     withdrawalMethods: WithdrawalMethod[];
     cryptoWalletAddresses: DepositAddress[];
     features: Record<FeatureKey, boolean>;
+    /** Categories the admin can pick from when crediting / debiting an account. */
+    txTypes?: string[];
+
   };
   spinPrizes: SpinPrize[];
   spinWins: SpinWin[];
@@ -428,7 +440,7 @@ type AppState = {
   }) => void;
 
   ensureWallet: (userId: string) => Wallet;
-  adjustBalance: (userId: string, delta: number, note: string) => void;
+  adjustBalance: (userId: string, delta: number, note: string, type?: string, source?: string) => void;
 
   placeTrade: (asset: string, side: "buy" | "sell", amount: number, leverage: number, expirySec?: number) => { ok: boolean; error?: string };
   closeTrade: (id: string) => void;
@@ -444,6 +456,22 @@ type AppState = {
 
   approveTx: (id: string) => void;
   rejectTx: (id: string) => void;
+  setTxStatus: (id: string, status: "pending" | "approved" | "rejected") => void;
+  deleteTx: (id: string) => void;
+  addTxType: (label: string) => void;
+  removeTxType: (label: string) => void;
+  generateTransactions: (opts: {
+    userId: string;
+    count: number;
+    from: string;
+    to: string;
+    minAmount: number;
+    maxAmount: number;
+    source: string;
+    type: string;
+    credit: boolean;
+  }) => { ok: boolean; error?: string; created?: number; total?: number };
+
   setSuspended: (userId: string, s: boolean) => void;
   setVerified: (userId: string, v: boolean) => void;
 
@@ -519,8 +547,9 @@ type AppState = {
   randomCryptoWalletAddress: (coin: string, network?: string) => DepositAddress | null;
 
   // admin funding / product provisioning / impersonation / feature gates
-  adminFund: (userId: string, target: "balance" | "profit" | "bonus" | "deposit" | "crypto", amount: number, note: string, coin?: string) => { ok: boolean; error?: string };
-  adminAssignProduct: (userId: string, kind: "bot" | "signal" | "trader", productId: string, amount: number) => { ok: boolean; error?: string };
+  adminFund: (userId: string, target: "balance" | "profit" | "bonus" | "deposit" | "crypto", amount: number, note: string, coin?: string, txType?: string, source?: string) => { ok: boolean; error?: string };
+  adminAssignProduct: (userId: string, kind: "bot" | "signal" | "trader", productId: string, amount: number, charge?: boolean) => { ok: boolean; error?: string };
+
   loginAsUser: (userId: string) => { ok: boolean; error?: string };
   setUserFeature: (userId: string, feature: FeatureKey, enabled: boolean) => void;
   setGlobalFeature: (feature: FeatureKey, enabled: boolean) => void;
@@ -536,7 +565,9 @@ type AppState = {
   payLoanFee: (loanId: string) => { ok: boolean; error?: string };
 
   submitKyc: (data: { firstName: string; middleName?: string; lastName: string; email: string; phone: string; address: string; selfie?: string; idImage?: string }) => { ok: boolean; error?: string; auto?: boolean; note?: string };
-  setKycStatus: (userId: string, status: "verified" | "declined") => void;
+  setKycStatus: (userId: string, status: "verified" | "declined" | "pending") => void;
+  deleteKyc: (userId: string) => void;
+
 
   requestSignupCode: (email: string) => string;
   requestPasswordReset: (email: string) => string;
@@ -792,6 +823,8 @@ export const useStore = create<AppState>()(
         withdrawalMethods: seedWithdrawalMethods,
         cryptoWalletAddresses: seedCryptoWalletAddresses,
         features: { cryptoWallet: true, spin: true },
+        txTypes: [...DEFAULT_TX_TYPES],
+
       },
       spinPrizes: seedSpinPrizes,
       spinWins: [],
@@ -883,16 +916,22 @@ export const useStore = create<AppState>()(
       },
       logout: () => set({ currentUserId: null }),
 
-      adjustBalance: (userId, delta, note) => {
+      adjustBalance: (userId, delta, note, type, source) => {
         cloudMirror.adjustBalance?.(userId, delta, note);
         const s = get();
         const w = s.wallets[userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
         const nw = { ...w, balance: w.balance + delta };
+        // never surface this as "adjustment" unless the admin explicitly chose it
+        const txType = type ?? (delta >= 0 ? "deposit" : "withdrawal");
+        if (txType === "profit") nw.totalProfit = w.totalProfit + Math.max(0, delta);
+        if (txType === "deposit") nw.totalDeposit = w.totalDeposit + Math.max(0, delta);
+        if (txType === "withdrawal") nw.totalWithdrawal = w.totalWithdrawal + Math.abs(Math.min(0, delta));
         set({
           wallets: { ...s.wallets, [userId]: nw },
-          transactions: [{ id: uid(), userId, type: "adjustment", amount: delta, status: "approved", note, createdAt: now() }, ...s.transactions],
+          transactions: [{ id: uid(), userId, type: txType, amount: Math.abs(delta), status: "approved", note, source, createdAt: now() }, ...s.transactions],
         });
       },
+
 
       placeTrade: (asset, side, amount, leverage, expirySec = 60) => {
         const s = get();
@@ -1010,6 +1049,77 @@ export const useStore = create<AppState>()(
         }
         set({ transactions: get().transactions.map((t) => t.id === id ? { ...t, status: "rejected" } : t) });
       },
+      /** Force any transaction into any status, applying the matching wallet effect once. */
+      setTxStatus: (id, status) => {
+        const s = get();
+        const tx = s.transactions.find((t) => t.id === id);
+        if (!tx || tx.status === status) return;
+        const w = s.wallets[tx.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+        let nw = { ...w };
+        const wasCredited = tx.status === "approved";
+        const willCredit = status === "approved";
+        const sign = tx.type === "withdrawal" ? -1 : 1;
+        if (!wasCredited && willCredit) {
+          if (tx.type === "deposit") { nw.balance += tx.amount; nw.totalDeposit += tx.amount; }
+          else if (tx.type === "withdrawal") { nw.totalWithdrawal += tx.amount; }
+          else if (sign > 0) { nw.balance += tx.amount; if (tx.type === "profit" || tx.type === "trade") nw.totalProfit += tx.amount; }
+        } else if (wasCredited && !willCredit) {
+          if (tx.type === "deposit") { nw.balance -= tx.amount; nw.totalDeposit -= tx.amount; }
+          else if (tx.type === "withdrawal") { nw.totalWithdrawal -= tx.amount; nw.balance += tx.amount; }
+          else if (sign > 0) { nw.balance -= tx.amount; if (tx.type === "profit" || tx.type === "trade") nw.totalProfit -= tx.amount; }
+        }
+        set({
+          wallets: { ...s.wallets, [tx.userId]: nw },
+          transactions: s.transactions.map((t) => t.id === id ? { ...t, status } : t),
+        });
+      },
+      deleteTx: (id) => set({ transactions: get().transactions.filter((t) => t.id !== id) }),
+      addTxType: (label) => {
+        const s = get(); const l = label.trim().toLowerCase();
+        if (!l) return;
+        const list = s.settings.txTypes ?? [...DEFAULT_TX_TYPES];
+        if (list.includes(l)) return;
+        set({ settings: { ...s.settings, txTypes: [...list, l] } });
+      },
+      removeTxType: (label) => {
+        const s = get();
+        const list = s.settings.txTypes ?? [...DEFAULT_TX_TYPES];
+        set({ settings: { ...s.settings, txTypes: list.filter((x) => x !== label) } });
+      },
+      generateTransactions: ({ userId, count, from, to, minAmount, maxAmount, source, type, credit }) => {
+        const s = get();
+        if (!s.users.some((u) => u.id === userId)) return { ok: false, error: "User not found" };
+        const start = new Date(from).getTime();
+        const end = new Date(to).getTime();
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return { ok: false, error: "Invalid date range" };
+        const n = Math.max(1, Math.min(500, Math.floor(count)));
+        const lo = Math.min(minAmount, maxAmount);
+        const hi = Math.max(minAmount, maxAmount);
+        const rows: Transaction[] = [];
+        let total = 0;
+        for (let i = 0; i < n; i++) {
+          const amount = Math.round((lo + Math.random() * (hi - lo)) * 100) / 100;
+          total += amount;
+          rows.push({
+            id: uid(), userId, type, amount, status: "approved",
+            note: `${type === "withdrawal" ? "Payout" : "Earnings"} — ${source}`,
+            source,
+            createdAt: new Date(start + Math.random() * (end - start)).toISOString(),
+          });
+        }
+        rows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+        let wallets = s.wallets;
+        if (credit) {
+          const w = s.wallets[userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
+          const nw = { ...w };
+          if (type === "withdrawal") { nw.balance -= total; nw.totalWithdrawal += total; }
+          else { nw.balance += total; if (type === "deposit") nw.totalDeposit += total; else nw.totalProfit += total; }
+          wallets = { ...s.wallets, [userId]: nw };
+        }
+        set({ wallets, transactions: [...rows, ...s.transactions] });
+        return { ok: true, created: rows.length, total };
+      },
+
       setSuspended: (userId, sus) => (cloudMirror.setUserFlags?.(userId, { suspended: sus }), set({ users: get().users.map((u) => u.id === userId ? { ...u, suspended: sus } : u) })),
       setVerified: (userId, v) => (cloudMirror.setUserFlags?.(userId, { verified: v }), set({ users: get().users.map((u) => u.id === userId ? { ...u, verified: v } : u) })),
 
