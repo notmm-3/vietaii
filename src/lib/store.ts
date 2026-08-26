@@ -1557,7 +1557,7 @@ export const useStore = create<AppState>()(
         return pool[Math.floor(Math.random() * pool.length)]!;
       },
 
-      adminFund: (userId, target, amount, note, coin) => {
+      adminFund: (userId, target, amount, note, coin, txType, source) => {
         const s = get();
         if (!s.users.some((u) => u.id === userId)) return { ok: false, error: "User not found" };
         if (!amount) return { ok: false, error: "Enter an amount" };
@@ -1579,16 +1579,27 @@ export const useStore = create<AppState>()(
         if (target === "profit") { nw.totalProfit = w.totalProfit + amount; nw.balance = w.balance + amount; }
         if (target === "bonus") nw.bonus = w.bonus + amount;
         if (target === "deposit") { nw.totalDeposit = w.totalDeposit + amount; nw.balance = w.balance + amount; }
+        // admin picks how it reads on the user's statement — never "adjustment" by default
+        const type = txType ?? (target === "profit" ? "profit" : target === "bonus" ? "bonus" : target === "deposit" ? "deposit" : amount >= 0 ? "deposit" : "withdrawal");
         set({
           wallets: { ...s.wallets, [userId]: nw },
-          transactions: [{ id: uid(), userId, type: target === "profit" ? "trade" : target === "bonus" ? "bonus" : target === "deposit" ? "deposit" : "adjustment", amount, status: "approved", note, createdAt: now() }, ...s.transactions],
+          transactions: [{ id: uid(), userId, type, amount: Math.abs(amount), status: "approved", note, source, createdAt: now() }, ...s.transactions],
           notifications: [{ id: uid(), userId, title: target === "profit" ? "Profit credited" : "Account funded", body: `${amount >= 0 ? "+" : ""}$${amount.toLocaleString()} was applied to your ${target} balance.`, read: false, createdAt: now() }, ...s.notifications],
         });
         return { ok: true };
       },
-      adminAssignProduct: (userId, kind, productId, amount) => {
+      adminAssignProduct: (userId, kind, productId, amount, charge) => {
         const s = get();
         if (!s.users.some((u) => u.id === userId)) return { ok: false, error: "User not found" };
+        if (charge) {
+          const w = s.wallets[userId] ?? emptyWallet();
+          if (w.balance < amount) return { ok: false, error: "User balance is too low to be charged this amount" };
+          set({
+            wallets: { ...s.wallets, [userId]: { ...w, balance: w.balance - amount } },
+            transactions: [{ id: uid(), userId, type: "withdrawal", amount, status: "approved", note: "Product activation charge", source: kind === "bot" ? "AI Bots" : kind === "signal" ? "Premium Signals" : "Copy Trading", createdAt: now() }, ...s.transactions],
+          });
+        }
+
         if (kind === "bot") {
           const bot = s.bots.find((b) => b.id === productId); if (!bot) return { ok: false, error: "Bot not found" };
           set({
@@ -1630,10 +1641,13 @@ export const useStore = create<AppState>()(
         if (!(s.settings.features?.[feature] ?? true)) return false;
         const id = userId ?? s.currentUserId;
         const u = s.users.find((x) => x.id === id);
-        if (!u) return true;
+        if (!u) return false;
+        if (u.role === "admin") return true;
         const v = feature === "spin" ? u.spinEnabled : u.cryptoWalletEnabled;
-        return v ?? true;
+        // disabled for every user until an admin turns it on for them
+        return v ?? false;
       },
+
       sendSupportMessage: ({ subject, body, name, email, channel, aiReply }) => {
         const s = get();
         const u = s.users.find((x) => x.id === s.currentUserId) ?? null;
@@ -1703,6 +1717,13 @@ export const useStore = create<AppState>()(
           users: s.users.map((u) => u.id === userId ? { ...u, verified: status === "verified" } : u),
         });
       },
+      deleteKyc: (userId) => {
+        const s = get();
+        const next = { ...s.kyc };
+        delete next[userId];
+        set({ kyc: next, users: s.users.map((u) => u.id === userId ? { ...u, verified: false } : u) });
+      },
+
 
       requestSignupCode: (email) => {
         const code = String(Math.floor(100000 + Math.random() * 900000));

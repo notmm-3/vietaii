@@ -110,7 +110,7 @@ function PlanCard({ plan: p }: { plan: InvestmentPlan }) {
           { label: "Daily accrual", value: `+${fmtUsd(profit / p.durationDays)}`, tone: "success" },
           { label: "Total at maturity", value: fmtUsd(amount + profit) },
         ]}
-        confirmLabel="Confirm & Invest"
+        confirmLabel="Continue"
         onConfirm={() => {
           const res = investFn(p.id, Math.max(0, amount));
           if (!res.ok) { toast.error(res.error!); return; }

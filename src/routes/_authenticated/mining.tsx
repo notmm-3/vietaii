@@ -155,7 +155,7 @@ function PlanCard({ plan: p, onBuy, gold }: { plan: MiningPlan; onBuy: (planId: 
           { label: "Projected total", value: `+${fmtUsd(daily * p.durationDays)}`, tone: "success" },
           { label: "Equipment", value: p.equipment ?? p.hashrate },
         ]}
-        confirmLabel="Confirm & Start"
+        confirmLabel="Continue"
         onConfirm={() => {
           const res = onBuy(p.id, Math.max(1, Math.floor(units || 1)));
           if (!res.ok) { toast.error(res.error!); return; }

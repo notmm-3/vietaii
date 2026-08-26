@@ -149,7 +149,7 @@ function GoldCard({ plan: p, onBuy }: { plan: MiningPlan; onBuy: (planId: string
           { label: "Projected total", value: `+${fmtUsd(daily * p.durationDays)}`, tone: "success" },
           { label: "Equipment", value: p.equipment ?? p.hashrate },
         ]}
-        confirmLabel="Confirm & Invest"
+        confirmLabel="Continue"
         onConfirm={() => {
           const res = onBuy(p.id, Math.max(1, Math.floor(units || 1)));
           if (!res.ok) { toast.error(res.error!); return; }

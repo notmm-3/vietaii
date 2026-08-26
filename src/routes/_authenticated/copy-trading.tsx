@@ -86,7 +86,7 @@ function TraderCard({ trader, position }: { trader: any; position?: any }) {
           { label: "Track record", value: `${trader.months} months` },
           { label: "Performance fee", value: "10% of profit", tone: "warning" },
         ]}
-        confirmLabel="Start Copying"
+        confirmLabel="Continue"
         onConfirm={() => {
           const r = useStore.getState().startCopy(trader.id, Number(amt));
           if (!r.ok) { toast.error(r.error!); return; }

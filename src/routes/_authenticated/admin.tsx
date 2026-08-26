@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, type FeatureKey } from "@/lib/store";
+import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey } from "@/lib/store";
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
@@ -189,7 +189,6 @@ function UsersTab() {
   const cryptoWallets = useStore((s) => s.cryptoWallets);
   const setSuspended = useStore((s) => s.setSuspended);
   const setVerified = useStore((s) => s.setVerified);
-  const adjustBalance = useStore((s) => s.adjustBalance);
   const setUserFeature = useStore((s) => s.setUserFeature);
   const loginAsUser = useStore((s) => s.loginAsUser);
   const navigate = useNavigate();
@@ -222,7 +221,7 @@ function UsersTab() {
               <div className="flex flex-wrap gap-2">
                 <FundDialog userId={u.id} />
                 <AssignProductDialog userId={u.id} />
-                <AdjustDialog userId={u.id} onAdjust={adjustBalance} />
+                <AdjustDialog userId={u.id} />
                 <Button size="sm" variant="outline" onClick={() => setVerified(u.id, !u.verified)}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.verified ? "Unverify" : "Verify"}</Button>
                 <Button size="sm" variant="outline" className={u.suspended ? "" : "text-destructive"} onClick={() => { setSuspended(u.id, !u.suspended); toast.success(u.suspended ? "Unsuspended" : "Suspended"); }}>{u.suspended ? "Unsuspend" : <><ShieldOff className="mr-1 h-3.5 w-3.5" />Suspend</>}</Button>
                 {u.role !== "admin" && (
@@ -237,11 +236,11 @@ function UsersTab() {
 
               <div className="flex flex-wrap gap-4 border-t border-border/40 pt-2 text-xs">
                 <label className="flex items-center gap-2">
-                  <Switch checked={u.cryptoWalletEnabled ?? true} onCheckedChange={(v) => { setUserFeature(u.id, "cryptoWallet", v); toast.success(`Crypto wallet ${v ? "enabled" : "disabled"} for ${u.fullName}`); }} />
+                  <Switch checked={u.cryptoWalletEnabled ?? false} onCheckedChange={(v) => { setUserFeature(u.id, "cryptoWallet", v); toast.success(`Crypto wallet ${v ? "enabled" : "disabled"} for ${u.fullName}`); }} />
                   Crypto wallet
                 </label>
                 <label className="flex items-center gap-2">
-                  <Switch checked={u.spinEnabled ?? true} onCheckedChange={(v) => { setUserFeature(u.id, "spin", v); toast.success(`Spin & Win ${v ? "enabled" : "disabled"} for ${u.fullName}`); }} />
+                  <Switch checked={u.spinEnabled ?? false} onCheckedChange={(v) => { setUserFeature(u.id, "spin", v); toast.success(`Spin & Win ${v ? "enabled" : "disabled"} for ${u.fullName}`); }} />
                   Spin &amp; Win
                 </label>
               </div>
@@ -253,17 +252,55 @@ function UsersTab() {
   );
 }
 
+/** Category picker backed by the admin-editable list in settings. */
+function TxTypeSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const types = useStore((s) => s.settings.txTypes) ?? [...DEFAULT_TX_TYPES];
+  const addTxType = useStore((s) => s.addTxType);
+  const [custom, setCustom] = useState("");
+  return (
+    <div className="space-y-2">
+      <Label>Show on statement as</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>{types.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}</SelectContent>
+      </Select>
+      <div className="flex gap-2">
+        <Input placeholder="Add your own category" value={custom} onChange={(e) => setCustom(e.target.value)} className="h-9" />
+        <Button size="sm" variant="outline" className="h-9" onClick={() => {
+          const l = custom.trim().toLowerCase();
+          if (!l) return;
+          addTxType(l); onChange(l); setCustom(""); toast.success("Category added");
+        }}><Plus className="h-3.5 w-3.5" /></Button>
+      </div>
+    </div>
+  );
+}
+
+function SourceSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div>
+      <Label>Source of funds</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>{PROFIT_SOURCES.map((src) => <SelectItem key={src} value={src}>{src}</SelectItem>)}</SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 function FundDialog({ userId }: { userId: string }) {
   const adminFund = useStore((s) => s.adminFund);
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<"balance" | "profit" | "bonus" | "deposit" | "crypto">("balance");
   const [amount, setAmount] = useState(500);
   const [coin, setCoin] = useState("BTC");
+  const [txType, setTxType] = useState("deposit");
+  const [source, setSource] = useState<string>(PROFIT_SOURCES[0]);
   const [note, setNote] = useState("Account funded by support");
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button size="sm" className="gradient-primary text-primary-foreground"><Banknote className="mr-1 h-3.5 w-3.5" />Fund</Button></DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Fund user account</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div>
@@ -289,11 +326,12 @@ function FundDialog({ userId }: { userId: string }) {
             </div>
           )}
           <div><Label>Amount in USD (negative debits)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
+          {target !== "crypto" && (<><TxTypeSelect value={txType} onChange={setTxType} /><SourceSelect value={source} onChange={setSource} /></>)}
           <div><Label>Note</Label><Input value={note} onChange={(e) => setNote(e.target.value)} /></div>
           <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
-            const r = adminFund(userId, target, amount, note, coin);
+            const r = adminFund(userId, target, amount, note, coin, txType, source);
             if (!r.ok) { toast.error(r.error!); return; }
-            toast.success("Account funded"); setOpen(false);
+            toast.success("Account funded and transaction recorded"); setOpen(false);
           }}>Apply funding</Button>
         </div>
       </DialogContent>
@@ -305,18 +343,28 @@ function AssignProductDialog({ userId }: { userId: string }) {
   const bots = useStore((s) => s.bots);
   const signals = useStore((s) => s.signals);
   const traders = useStore((s) => s.traders);
+  const wallets = useStore((s) => s.wallets);
   const adminAssignProduct = useStore((s) => s.adminAssignProduct);
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<"bot" | "signal" | "trader">("bot");
   const [productId, setProductId] = useState(bots[0]?.id ?? "");
   const [amount, setAmount] = useState(1000);
-  const options = kind === "bot" ? bots.map((b) => ({ id: b.id, name: b.name })) : kind === "signal" ? signals.map((s) => ({ id: s.id, name: s.name })) : traders.map((t) => ({ id: t.id, name: t.name }));
+  const [charge, setCharge] = useState(false);
+  const options = kind === "bot"
+    ? bots.map((b) => ({ id: b.id, name: b.name, min: b.minInvestment ?? 0 }))
+    : kind === "signal"
+      ? signals.map((s) => ({ id: s.id, name: s.name, min: s.price ?? 0 }))
+      : traders.map((t) => ({ id: t.id, name: t.name, min: 100 }));
   const selected = options.some((o) => o.id === productId) ? productId : options[0]?.id ?? "";
+  const current = options.find((o) => o.id === selected);
+  const minimum = current?.min ?? 0;
+  const chargeAmount = kind === "signal" ? minimum : amount;
+  const balance = wallets[userId]?.balance ?? 0;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button size="sm" variant="outline"><Plug className="mr-1 h-3.5 w-3.5" />Connect product</Button></DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Connect a product instantly</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div>
@@ -337,9 +385,20 @@ function AssignProductDialog({ userId }: { userId: string }) {
               <SelectContent>{options.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}</SelectContent>
             </Select>
           </div>
+          <div className="flex items-center justify-between rounded-lg border border-border/50 bg-muted/20 p-3 text-sm">
+            <span className="text-muted-foreground">{kind === "signal" ? "Monthly price" : "Minimum investment"}</span>
+            <span className="font-semibold">{fmtUsd(minimum)}</span>
+          </div>
           {kind !== "signal" && <div><Label>Invested amount (USD)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>}
+          <label className="flex items-center justify-between gap-3 rounded-lg border border-border/50 p-3 text-sm">
+            <span>
+              <span className="font-medium">Charge the user</span>
+              <span className="block text-xs text-muted-foreground">Deducts {fmtUsd(chargeAmount)} from their {fmtUsd(balance)} balance</span>
+            </span>
+            <Switch checked={charge} onCheckedChange={setCharge} />
+          </label>
           <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
-            const r = adminAssignProduct(userId, kind, selected, amount);
+            const r = adminAssignProduct(userId, kind, selected, kind === "signal" ? minimum : amount, charge);
             if (!r.ok) { toast.error(r.error!); return; }
             toast.success("Product connected and active"); setOpen(false);
           }}>Activate now</Button>
@@ -349,19 +408,132 @@ function AssignProductDialog({ userId }: { userId: string }) {
   );
 }
 
-function AdjustDialog({ userId, onAdjust }: { userId: string; onAdjust: (id: string, d: number, n: string) => void }) {
+function AdjustDialog({ userId }: { userId: string }) {
+  const adjustBalance = useStore((s) => s.adjustBalance);
   const [open, setOpen] = useState(false);
   const [amt, setAmt] = useState(0);
-  const [note, setNote] = useState("Manual adjustment");
+  const [note, setNote] = useState("Balance updated by support");
+  const [txType, setTxType] = useState("deposit");
+  const [source, setSource] = useState<string>(PROFIT_SOURCES[0]);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button size="sm" variant="outline">Adjust Balance</Button></DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Adjust Balance</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div><Label>Amount (positive credits, negative debits)</Label><Input type="number" value={amt} onChange={(e) => setAmt(Number(e.target.value))} /></div>
+          <TxTypeSelect value={txType} onChange={setTxType} />
+          <SourceSelect value={source} onChange={setSource} />
           <div><Label>Note</Label><Input value={note} onChange={(e) => setNote(e.target.value)} /></div>
-          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => { onAdjust(userId, amt, note); toast.success("Balance updated"); setOpen(false); }}>Apply</Button>
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => { adjustBalance(userId, amt, note, txType, source); toast.success("Balance updated"); setOpen(false); }}>Apply</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Approve / reject / restatus / delete controls shared by the money tabs. */
+function TxControls({ id, status }: { id: string; status: "pending" | "approved" | "rejected" }) {
+  const setTxStatus = useStore((s) => s.setTxStatus);
+  const deleteTx = useStore((s) => s.deleteTx);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select value={status} onValueChange={(v) => { setTxStatus(id, v as typeof status); toast.success(`Marked as ${v}`); }}>
+        <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="pending">Pending</SelectItem>
+          <SelectItem value="approved">Approved</SelectItem>
+          <SelectItem value="rejected">Rejected</SelectItem>
+        </SelectContent>
+      </Select>
+      {status === "pending" && (
+        <Button size="sm" className="h-8 gradient-primary text-primary-foreground" onClick={() => { setTxStatus(id, "approved"); toast.success("Approved"); }}>Approve</Button>
+      )}
+      <Button size="sm" variant="outline" className="h-8 text-destructive" onClick={() => { deleteTx(id); toast.success("Transaction deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+    </div>
+  );
+}
+
+function GenerateTxDialog() {
+  const users = useStore((s) => s.users);
+  const generate = useStore((s) => s.generateTransactions);
+  const types = useStore((s) => s.settings.txTypes) ?? [...DEFAULT_TX_TYPES];
+  const [open, setOpen] = useState(false);
+  const [userId, setUserId] = useState(users[0]?.id ?? "");
+  const [mode, setMode] = useState<"year" | "month" | "day" | "range">("month");
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useState(new Date().getMonth() + 1);
+  const [day, setDay] = useState(new Date().toISOString().slice(0, 10));
+  const [from, setFrom] = useState(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10));
+  const [to, setTo] = useState(new Date().toISOString().slice(0, 10));
+  const [count, setCount] = useState(10);
+  const [min, setMin] = useState(50);
+  const [max, setMax] = useState(500);
+  const [source, setSource] = useState<string>(PROFIT_SOURCES[0]);
+  const [type, setType] = useState("profit");
+  const [credit, setCredit] = useState(true);
+
+  const range = () => {
+    if (mode === "year") return { from: `${year}-01-01`, to: `${year}-12-31` };
+    if (mode === "month") { const m = String(month).padStart(2, "0"); const last = new Date(year, month, 0).getDate(); return { from: `${year}-${m}-01`, to: `${year}-${m}-${last}` }; }
+    if (mode === "day") return { from: day, to: day };
+    return { from, to };
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild><Button size="sm" className="gradient-primary text-primary-foreground"><Sparkles className="mr-1 h-3.5 w-3.5" />Generate transactions</Button></DialogTrigger>
+      <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
+        <DialogHeader><DialogTitle>Generate transaction history</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <Label>User</Label>
+            <Select value={userId} onValueChange={setUserId}>
+              <SelectTrigger><SelectValue placeholder="Select user" /></SelectTrigger>
+              <SelectContent>{users.map((u) => <SelectItem key={u.id} value={u.id}>{u.fullName} — {u.email}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Period</Label>
+            <Select value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="year">By year</SelectItem>
+                <SelectItem value="month">By month</SelectItem>
+                <SelectItem value="day">By single date</SelectItem>
+                <SelectItem value="range">By date range</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(mode === "year" || mode === "month") && <div><Label>Year</Label><Input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} /></div>}
+            {mode === "month" && <div><Label>Month</Label><Input type="number" min={1} max={12} value={month} onChange={(e) => setMonth(Number(e.target.value))} /></div>}
+            {mode === "day" && <div className="sm:col-span-2"><Label>Date</Label><Input type="date" value={day} onChange={(e) => setDay(e.target.value)} /></div>}
+            {mode === "range" && <><div><Label>From</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div><div><Label>To</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div></>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div><Label>How many</Label><Input type="number" min={1} value={count} onChange={(e) => setCount(Number(e.target.value))} /></div>
+            <div><Label>Min amount</Label><Input type="number" value={min} onChange={(e) => setMin(Number(e.target.value))} /></div>
+            <div><Label>Max amount</Label><Input type="number" value={max} onChange={(e) => setMax(Number(e.target.value))} /></div>
+          </div>
+          <SourceSelect value={source} onChange={setSource} />
+          <div>
+            <Label>Transaction type</Label>
+            <Select value={type} onValueChange={setType}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{types.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <label className="flex items-center justify-between gap-3 rounded-lg border border-border/50 p-3 text-sm">
+            <span>Apply the total to the user's wallet balance</span>
+            <Switch checked={credit} onCheckedChange={setCredit} />
+          </label>
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
+            const r = generate({ userId, count, ...range(), minAmount: min, maxAmount: max, source, type, credit });
+            if (!r.ok) { toast.error(r.error!); return; }
+            toast.success(`${r.created} transactions generated · ${fmtUsd(r.total ?? 0)}`);
+            setOpen(false);
+          }}>Generate</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -371,21 +543,46 @@ function AdjustDialog({ userId, onAdjust }: { userId: string; onAdjust: (id: str
 function TxsTab() {
   const txs = useStore((s) => s.transactions);
   const users = useStore((s) => s.users);
-  const approveTx = useStore((s) => s.approveTx);
-  const rejectTx = useStore((s) => s.rejectTx);
+  const types = useStore((s) => s.settings.txTypes) ?? [...DEFAULT_TX_TYPES];
+  const [userFilter, setUserFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+
+  const list = txs.filter((t) =>
+    (userFilter === "all" || t.userId === userFilter) &&
+    (typeFilter === "all" || t.type === typeFilter) &&
+    (statusFilter === "all" || t.status === statusFilter));
+
   return (
     <Card className="glass-card p-4">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <GenerateTxDialog />
+        <Select value={userFilter} onValueChange={setUserFilter}>
+          <SelectTrigger className="h-9 w-[190px] text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="all">All users</SelectItem>{users.map((u) => <SelectItem key={u.id} value={u.id}>{u.email}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <SelectTrigger className="h-9 w-[150px] text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="all">All types</SelectItem>{types.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="h-9 w-[140px] text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="pending">Pending</SelectItem><SelectItem value="approved">Approved</SelectItem><SelectItem value="rejected">Rejected</SelectItem></SelectContent>
+        </Select>
+        <span className="ml-auto text-xs text-muted-foreground">{list.length} record{list.length === 1 ? "" : "s"}</span>
+      </div>
       <div className="space-y-2">
-        {txs.length === 0 && <div className="py-8 text-center text-sm text-muted-foreground">No transactions</div>}
-        {txs.map((t) => { const u = users.find((x) => x.id === t.userId); return (
+        {list.length === 0 && <div className="py-8 text-center text-sm text-muted-foreground">No transactions</div>}
+        {list.map((t) => { const u = users.find((x) => x.id === t.userId); return (
           <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-            <div><div className="font-medium capitalize">{t.type} · {fmtUsd(t.amount)}</div><div className="text-xs text-muted-foreground">{u?.email} · {new Date(t.createdAt).toLocaleString()}</div></div>
-            <div className="flex items-center gap-2">
+            <div className="min-w-[200px]">
+              <div className="font-medium capitalize">{t.type} · {fmtUsd(t.amount)}</div>
+              <div className="text-xs text-muted-foreground">{u?.email} · {new Date(t.createdAt).toLocaleString()}</div>
+              {t.source && <div className="text-xs text-muted-foreground">Source: {t.source}</div>}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className={t.status === "approved" ? "text-success" : t.status === "rejected" ? "text-destructive" : "text-warning"}>{t.status}</Badge>
-              {t.status === "pending" && (<>
-                <Button size="sm" onClick={() => { approveTx(t.id); toast.success("Approved"); }}>Approve</Button>
-                <Button size="sm" variant="outline" onClick={() => { rejectTx(t.id); toast.success("Rejected"); }}>Reject</Button>
-              </>)}
+              <TxControls id={t.id} status={t.status} />
             </div>
           </div>
         );})}
@@ -401,8 +598,6 @@ function BotsTab() {
 function FundsTab() {
   const txs = useStore((s) => s.transactions);
   const users = useStore((s) => s.users);
-  const approveTx = useStore((s) => s.approveTx);
-  const rejectTx = useStore((s) => s.rejectTx);
   const funds = txs.filter((t) => t.type === "deposit" || t.type === "withdrawal");
   const pending = funds.filter((t) => t.status === "pending");
   const settled = funds.filter((t) => t.status !== "pending");
@@ -415,14 +610,12 @@ function FundsTab() {
         <div className="min-w-[200px]">
           <div className="font-medium capitalize">{t.type} · {fmtUsd(t.amount)}</div>
           <div className="text-xs text-muted-foreground">{u?.fullName} · {u?.email}</div>
-          <div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString()}</div>
+          <div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString()}{t.method ? ` · ${t.method}` : ""}</div>
+          {t.details && <div className="break-all text-xs text-muted-foreground">{t.details}</div>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className={t.status === "approved" ? "text-success" : t.status === "rejected" ? "text-destructive" : "text-warning"}>{t.status}</Badge>
-          {t.status === "pending" && (<>
-            <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => { approveTx(t.id); toast.success(`${t.type} accepted`); }}>Accept</Button>
-            <Button size="sm" variant="outline" className="text-destructive" onClick={() => { rejectTx(t.id); toast.success(`${t.type} declined`); }}>Decline</Button>
-          </>)}
+          <TxControls id={t.id} status={t.status} />
         </div>
       </div>
     );
@@ -449,6 +642,7 @@ function FundsTab() {
     </div>
   );
 }
+
 
 function PlansTab() {
   const plans = useStore((s) => s.investmentPlans);
@@ -1055,6 +1249,8 @@ function KycTab() {
   const users = useStore((s) => s.users);
   const kyc = useStore((s) => s.kyc);
   const setKycStatus = useStore((s) => s.setKycStatus);
+  const deleteKyc = useStore((s) => s.deleteKyc);
+
   const [filter, setFilter] = useState<"all" | "pending" | "verified" | "declined" | "none">("all");
 
   const entries = users
@@ -1069,33 +1265,81 @@ function KycTab() {
           <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} className="capitalize" onClick={() => setFilter(f)}>{f}</Button>
         ))}
       </div>
-      <Card className="glass-card p-6">
+      <Card className="glass-card p-4 md:p-6">
         <div className="mb-3 font-semibold">KYC Verification Queue</div>
-        <div className="space-y-2">
+        <div className="space-y-3">
           {entries.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No submissions in this queue.</div>}
-          {entries.map((e) => (
-            <div key={e.user.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-              <div className="min-w-[240px] flex-1">
-                <div className="font-medium">{e.user.fullName}</div>
-                <div className="font-mono text-xs text-muted-foreground">{e.user.email} · {e.user.phone ?? "no phone"}</div>
-                {e.submission?.submittedAt && <div className="text-xs text-muted-foreground">Submitted {new Date(e.submission.submittedAt).toLocaleDateString()}</div>}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge className={e.submission?.status === "verified" ? "bg-success/20 text-success" : e.submission?.status === "pending" ? "bg-warning/20 text-warning" : e.submission?.status === "declined" ? "bg-destructive/20 text-destructive" : "bg-muted text-muted-foreground"}>{e.submission?.status ?? "none"}</Badge>
-                {e.submission?.status === "pending" && (
-                  <>
-                    <Button size="sm" className="bg-success/20 text-success hover:bg-success/30" onClick={() => { setKycStatus(e.user.id, "verified"); toast.success("KYC approved"); }}>Verify</Button>
-                    <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setKycStatus(e.user.id, "declined"); toast.success("KYC declined"); }}>Decline</Button>
-                  </>
+          {entries.map((e) => {
+            const s = e.submission;
+            const fullName = [s?.firstName, s?.middleName, s?.lastName].filter(Boolean).join(" ");
+            return (
+              <div key={e.user.id} className="space-y-3 rounded-lg border border-border/40 p-3 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-[240px] flex-1">
+                    <div className="font-medium">{e.user.fullName}</div>
+                    <div className="font-mono text-xs text-muted-foreground">{e.user.email} · {e.user.phone ?? "no phone"}</div>
+                    {s?.submittedAt && <div className="text-xs text-muted-foreground">Submitted {new Date(s.submittedAt).toLocaleString()}</div>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge className={s?.status === "verified" ? "bg-success/20 text-success" : s?.status === "pending" ? "bg-warning/20 text-warning" : s?.status === "declined" ? "bg-destructive/20 text-destructive" : "bg-muted text-muted-foreground"}>{s?.status ?? "none"}</Badge>
+                    {s && s.status !== "none" && (
+                      <>
+                        {s.status !== "verified" && <Button size="sm" className="bg-success/20 text-success hover:bg-success/30" onClick={() => { setKycStatus(e.user.id, "verified"); toast.success("KYC approved"); }}>Approve</Button>}
+                        {s.status !== "declined" && <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setKycStatus(e.user.id, "declined"); toast.success("KYC declined"); }}>Decline</Button>}
+                        <Button size="sm" variant="outline" className="text-destructive" onClick={() => { deleteKyc(e.user.id); toast.success("Submission deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {s && s.status !== "none" && (
+                  <div className="grid gap-4 border-t border-border/40 pt-3 md:grid-cols-2">
+                    <dl className="space-y-1 text-xs">
+                      <Field label="Legal name" value={fullName || "—"} />
+                      <Field label="Email" value={s.email ?? "—"} />
+                      <Field label="Phone" value={s.phone ?? "—"} />
+                      <Field label="Address" value={s.address ?? "—"} />
+                      {s.autoNote && <Field label="Review note" value={s.autoNote} />}
+                    </dl>
+                    <div className="grid grid-cols-2 gap-3">
+                      <DocPreview label="ID document" src={s.idImage} />
+                      <DocPreview label="Selfie" src={s.selfie} />
+                    </div>
+                  </div>
                 )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </Card>
     </div>
   );
 }
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex gap-2">
+      <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words font-medium">{value}</dd>
+    </div>
+  );
+}
+
+function DocPreview({ label, src }: { label: string; src?: string }) {
+  return (
+    <div className="space-y-1">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      {src ? (
+        <a href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-border/50">
+          <img src={src} alt={label} className="h-32 w-full object-cover transition hover:opacity-80" />
+        </a>
+      ) : (
+        <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-border/60 text-xs text-muted-foreground">Not provided</div>
+      )}
+    </div>
+  );
+}
+
 
 function SpinTab() {
   const wins = useStore((s) => s.spinWins);

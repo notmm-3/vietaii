@@ -41,7 +41,7 @@ export function TopBar() {
       <div className="ml-auto flex items-center gap-2 md:ml-3">
         <ThemeToggle />
         <PanelSwitch />
-        <Button size="sm" className="gradient-primary text-primary-foreground hover:opacity-90" onClick={() => navigate({ to: "/dashboard" })}>
+        <Button size="sm" className="gradient-primary text-primary-foreground hover:opacity-90" onClick={() => navigate({ to: "/live-markets" })}>
           <Zap className="mr-1.5 h-4 w-4" />Quick Trade
         </Button>
         <DropdownMenu>

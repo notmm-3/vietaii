@@ -90,7 +90,7 @@ function SignalCard({ signal: s, subId, onSubscribe, onUnsub }: { signal: any; s
           { label: "Billing cycle", value: "Monthly, cancel anytime" },
           { label: "Charged today", value: fmtUsd(amt, 0) },
         ]}
-        confirmLabel="Complete Subscription"
+        confirmLabel="Continue"
         onConfirm={() => {
           const r = onSubscribe(s.id);
           if (!r.ok) { toast.error(r.error!); return; }

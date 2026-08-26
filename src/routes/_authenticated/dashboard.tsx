@@ -188,8 +188,8 @@ function Dashboard() {
           <div className="mb-3 flex items-center justify-between"><div className="font-semibold">Referrals</div><Link to="/referrals" className="text-xs text-primary hover:underline">Learn More</Link></div>
           <p className="text-xs text-muted-foreground">Invite friends and earn 5% commission on their trades.</p>
           <div className="mt-3 space-y-1"><Label>Personal Referral Link</Label>
-            <div className="flex gap-2"><Input readOnly value={`https://vietai.app/ref/${user.referralCode}`} />
-              <Button className="gradient-primary text-primary-foreground" onClick={() => { navigator.clipboard.writeText(`https://vietai.app/ref/${user.referralCode}`); toast.success("Copied to clipboard"); }}>Copy</Button>
+            <div className="flex gap-2"><Input readOnly value={`https://vietai.dev/ref/${user.referralCode}`} />
+              <Button className="gradient-primary text-primary-foreground" onClick={() => { navigator.clipboard.writeText(`https://vietai.dev/ref/${user.referralCode}`); toast.success("Copied to clipboard"); }}>Copy</Button>
             </div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">

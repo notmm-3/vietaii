@@ -68,7 +68,7 @@ function Page() {
           {txs.length === 0 && <div className="py-8 text-center text-sm text-muted-foreground">No transactions yet</div>}
           {txs.map((t) => (
             <div key={t.id} className="flex items-center justify-between rounded-lg border border-border/40 p-3 text-sm">
-              <div><div className="font-medium capitalize">{t.type}</div><div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString()}</div></div>
+              <div><div className="font-medium capitalize">{t.type}</div><div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString()}{t.source ? ` · ${t.source}` : ""}</div></div>
               <div className="text-right"><div className="font-semibold">{fmtUsd(t.amount)}</div><Badge variant="outline" className={t.status === "approved" ? "text-success" : t.status === "rejected" ? "text-destructive" : "text-warning"}>{t.status}</Badge></div>
             </div>
           ))}
@@ -228,7 +228,6 @@ function WithdrawPanel() {
         setValues({});
         toast.success("Withdrawal request submitted");
       }}>Request Withdrawal</Button>
-      <p className="text-xs text-muted-foreground">Withdrawals are reviewed by our payments team before payout.</p>
     </div>
   );
 }
