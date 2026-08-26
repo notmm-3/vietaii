@@ -228,7 +228,6 @@ function WithdrawPanel() {
         setValues({});
         toast.success("Withdrawal request submitted");
       }}>Request Withdrawal</Button>
-      <p className="text-xs text-muted-foreground">Withdrawals are reviewed by our payments team before payout.</p>
     </div>
   );
 }
