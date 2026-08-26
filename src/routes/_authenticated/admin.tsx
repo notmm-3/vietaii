@@ -1249,6 +1249,8 @@ function KycTab() {
   const users = useStore((s) => s.users);
   const kyc = useStore((s) => s.kyc);
   const setKycStatus = useStore((s) => s.setKycStatus);
+  const deleteKyc = useStore((s) => s.deleteKyc);
+
   const [filter, setFilter] = useState<"all" | "pending" | "verified" | "declined" | "none">("all");
 
   const entries = users
