@@ -45,6 +45,8 @@ function Page() {
   const [showAll, setShowAll] = useState(false);
   const visibleCoins = showAll ? [...COINS] : COINS.slice(0, 6);
   const [action, setAction] = useState<Action | null>(null);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [connected, setConnected] = useState<string | null>(null);
 
   if (!enabled) return null;
 
