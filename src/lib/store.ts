@@ -829,7 +829,9 @@ export const useStore = create<AppState>()(
         txTypes: [...DEFAULT_TX_TYPES],
 
       },
+      addressLocks: {},
       spinPrizes: seedSpinPrizes,
+
       spinWins: [],
       loans: [],
       cryptoWallets: { [demoId]: { BTC: 0.42, ETH: 3.1, USDT: 1250 } },
