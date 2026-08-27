@@ -49,9 +49,17 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
 
     const adminIds = new Set((roles ?? []).filter((r) => r.role === "admin").map((r) => r.user_id));
 
+    const { data: featureRow } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "user_features")
+      .maybeSingle();
+    const features = (featureRow?.value ?? {}) as Record<string, { cryptoWallet?: boolean; spin?: boolean }>;
+
     return {
       userId,
       isAdmin,
+      features,
       users: (profiles ?? []).map((p) => ({
         id: p.id,
         fullName: p.full_name ?? p.email,
@@ -320,6 +328,31 @@ export const cloudDeleteUser = createServerFn({ method: "POST" })
     await supabaseAdmin.from("transactions").delete().eq("user_id", data.userId);
     await supabaseAdmin.from("wallets").delete().eq("user_id", data.userId);
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Admin: enable or disable a per-user feature (crypto wallet / spin & win). */
+export const cloudSetUserFeature = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({ userId: z.string().uuid(), feature: z.enum(["cryptoWallet", "spin"]), enabled: z.boolean() })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "user_features")
+      .maybeSingle();
+    const current = (row?.value ?? {}) as Record<string, { cryptoWallet?: boolean; spin?: boolean }>;
+    const next = { ...current, [data.userId]: { ...(current[data.userId] ?? {}), [data.feature]: data.enabled } };
+    const { error } = await supabaseAdmin
+      .from("site_settings")
+      .upsert({ key: "user_features", value: next, updated_at: new Date().toISOString() }, { onConflict: "key" });
     if (error) throw new Error(error.message);
     return { ok: true };
   });

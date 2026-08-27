@@ -46,6 +46,24 @@ const pairs: Pair[] = [
 function Page() {
   const prices = useLiveRates(COIN_RATES);
   const [sel, setSel] = useState(pairs[0]!);
+
+  /** Keeps the order ticket on whatever market the chart is showing. */
+  const syncFromChart = (tvSymbol: string) => {
+    const clean = tvSymbol.toUpperCase();
+    const base = (clean.includes(":") ? clean.split(":")[1]! : clean).replace(/\.P$/, "");
+    if (!base) return;
+    const known = pairs.find((p) => p.tv.toUpperCase() === clean || p.label.replace("/", "") === base);
+    const quote = ["USDT", "USD", "USDC", "BTC", "ETH"].find((q) => base.endsWith(q)) ?? "";
+    const coin = quote ? base.slice(0, -quote.length) : base;
+    const next: Pair = known ?? {
+      id: coin,
+      label: quote ? `${coin}/${quote}` : coin,
+      tv: clean.includes(":") ? clean : `BINANCE:${base}`,
+    };
+    if (!next.id) return;
+    // never re-set the same market — that would remount the widget in a loop
+    setSel((prev) => (prev.label === next.label ? prev : next));
+  };
   const [showAll, setShowAll] = useState(false);
   const visiblePairs = showAll ? pairs : pairs.slice(0, 4);
   const user = useStore((s) => s.currentUser())!;
@@ -99,7 +117,7 @@ function Page() {
           </div>
           <div className="text-sm text-muted-foreground">Balance: <span className="font-semibold text-foreground">{fmtUsd(wallet?.balance ?? 0)}</span></div>
         </div>
-        <div className="h-[520px]"><TradingViewChart symbol={sel.tv} /></div>
+        <div className="h-[520px]"><TradingViewChart symbol={sel.tv} onSymbolChange={syncFromChart} /></div>
       </Card>
 
       <Card className="glass-card p-5">
