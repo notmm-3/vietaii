@@ -575,6 +575,7 @@ type AppState = {
 
   submitKyc: (data: { firstName: string; middleName?: string; lastName: string; email: string; phone: string; address: string; selfie?: string; idImage?: string }) => { ok: boolean; error?: string; auto?: boolean; note?: string };
   setKycStatus: (userId: string, status: "verified" | "declined" | "pending") => void;
+  revokeKyc: (userId: string) => void;
   deleteKyc: (userId: string) => void;
 
 
