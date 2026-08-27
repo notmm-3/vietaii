@@ -14,7 +14,6 @@ import { Logo } from "./logo";
 import { useStore } from "@/lib/store";
 import { cloudSignOut } from "@/lib/cloud";
 import { toast } from "sonner";
-import { useState } from "react";
 
 type RoutePath =
   | "/dashboard"

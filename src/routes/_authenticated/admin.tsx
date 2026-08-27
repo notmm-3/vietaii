@@ -224,6 +224,7 @@ function UsersTab() {
                 <AdjustDialog userId={u.id} />
                 <Button size="sm" variant="outline" onClick={() => setVerified(u.id, !u.verified)}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.verified ? "Unverify" : "Verify"}</Button>
                 <Button size="sm" variant="outline" className={u.suspended ? "" : "text-destructive"} onClick={() => { setSuspended(u.id, !u.suspended); toast.success(u.suspended ? "Unsuspended" : "Suspended"); }}>{u.suspended ? "Unsuspend" : <><ShieldOff className="mr-1 h-3.5 w-3.5" />Suspend</>}</Button>
+                {u.role !== "admin" && <DeleteUserButton userId={u.id} name={u.fullName} />}
                 {u.role !== "admin" && (
                   <Button size="sm" variant="outline" onClick={() => {
                     const r = loginAsUser(u.id);
@@ -249,6 +250,35 @@ function UsersTab() {
         })}
       </div>
     </Card>
+  );
+}
+
+/** Permanently removes an account after an explicit confirmation. */
+function DeleteUserButton({ userId, name }: { userId: string; name: string }) {
+  const deleteUser = useStore((s) => s.deleteUser);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size="sm" variant="outline" className="text-destructive" onClick={() => setOpen(true)}>
+        <Trash2 className="mr-1 h-3.5 w-3.5" />Delete account
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Delete {name}?</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            This permanently removes the account, its wallets, transactions, positions and history. This cannot be undone.
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button className="flex-1 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => {
+              const r = deleteUser(userId);
+              if (!r.ok) { toast.error(r.error!); return; }
+              setOpen(false); toast.success("Account deleted");
+            }}>Delete permanently</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
