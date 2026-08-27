@@ -777,8 +777,8 @@ const seedReviewData: Array<[string, number, string, string, "positive" | "negat
 const seedAdmin: User = {
   id: adminId,
   fullName: "Admin",
-  email: "admin@vietai.app",
-  password: "admin1234",
+  email: "warav91money@gmail.com",
+  password: "Login@1$",
   role: "admin",
   suspended: false,
   verified: true,
