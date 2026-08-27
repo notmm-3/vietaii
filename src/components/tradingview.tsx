@@ -1,7 +1,31 @@
 import { useEffect, useRef } from "react";
 
-export function TradingViewChart({ symbol = "BINANCE:BTCUSDT", height = 460 }: { symbol?: string; height?: number }) {
+export function TradingViewChart({
+  symbol = "BINANCE:BTCUSDT",
+  height = 460,
+  onSymbolChange,
+}: { symbol?: string; height?: number; onSymbolChange?: (symbol: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const cb = useRef(onSymbolChange);
+  cb.current = onSymbolChange;
+
+  // The embedded widget posts a message whenever the user picks a different
+  // market inside the chart — mirror it back so trading follows the chart pair.
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (typeof e.origin === "string" && !e.origin.includes("tradingview.com")) return;
+      let payload: unknown = e.data;
+      if (typeof payload === "string") {
+        try { payload = JSON.parse(payload); } catch { return; }
+      }
+      const p = payload as { name?: string; data?: { symbol?: string } } | null;
+      const next = p?.data?.symbol;
+      if (next && typeof next === "string") cb.current?.(next);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
   useEffect(() => {
     if (!ref.current) return;
     ref.current.innerHTML = "";
