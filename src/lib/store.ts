@@ -1352,6 +1352,36 @@ export const useStore = create<AppState>()(
         return { ok: true };
       },
       deleteReview: (id) => set({ reviews: get().reviews.filter((r) => r.id !== id) }),
+      deleteAllReviews: () => set({ reviews: [] }),
+      deleteUser: (userId) => {
+        const s = get();
+        const u = s.users.find((x) => x.id === userId);
+        if (!u) return { ok: false, error: "User not found" };
+        if (u.role === "admin") return { ok: false, error: "Admin accounts cannot be deleted" };
+        cloudMirror.deleteUser?.(userId);
+        const wallets = { ...s.wallets }; delete wallets[userId];
+        const cryptoWallets = { ...s.cryptoWallets }; delete cryptoWallets[userId];
+        const kyc = { ...s.kyc }; delete kyc[userId];
+        set({
+          users: s.users.filter((x) => x.id !== userId),
+          wallets, cryptoWallets, kyc,
+          transactions: s.transactions.filter((t) => t.userId !== userId),
+          cryptoTxs: s.cryptoTxs.filter((t) => t.userId !== userId),
+          trades: s.trades.filter((t) => t.userId !== userId),
+          botActivations: s.botActivations.filter((t) => t.userId !== userId),
+          signalSubs: s.signalSubs.filter((t) => t.userId !== userId),
+          copyPositions: s.copyPositions.filter((t) => t.userId !== userId),
+          miningContracts: s.miningContracts.filter((t) => t.userId !== userId),
+          investments: s.investments.filter((t) => t.userId !== userId),
+          loans: s.loans.filter((t) => t.userId !== userId),
+          spinWins: s.spinWins.filter((t) => t.userId !== userId),
+          notifications: s.notifications.filter((t) => t.userId !== userId),
+          supportMessages: s.supportMessages.filter((t) => t.userId !== userId),
+          currentUserId: s.currentUserId === userId ? null : s.currentUserId,
+        });
+        return { ok: true };
+      },
+
       toggleReviewPublished: (id) => set({ reviews: get().reviews.map((r) => r.id === id ? { ...r, published: !r.published } : r) }),
       generateReviews: (count, sentiment, fromYear, toYear) => {
         const s = get();
