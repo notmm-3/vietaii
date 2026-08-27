@@ -4,6 +4,8 @@ import {
   cloudDeleteUser,
   cloudAdjustBalance,
   cloudBootstrap,
+  cloudSaveCryptoWallet,
+  cloudSaveWalletConnection,
   cloudSaveProfile,
   cloudSaveTransactions,
   cloudSaveWallet,
@@ -185,6 +187,13 @@ export function startCloudSync() {
   cloudMirror.setUserFeature = (userId, feature, enabled) => {
     if (!isCloudId(userId)) return;
     void cloudSetUserFeature({ data: { userId, feature, enabled } }).catch(console.error);
+  };
+  cloudMirror.saveCryptoWallet = (userId, balances) => {
+    if (!isCloudId(userId)) return;
+    void cloudSaveCryptoWallet({ data: { userId, balances } }).catch(console.error);
+  };
+  cloudMirror.saveWalletConnection = (conn) => {
+    void cloudSaveWalletConnection({ data: conn }).catch(console.error);
   };
   cloudMirror.saveProfile = (payload) => {
     void cloudSaveProfile({ data: payload }).catch(console.error);

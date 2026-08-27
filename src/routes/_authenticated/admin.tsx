@@ -11,7 +11,7 @@ import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYP
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug, Link2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -37,6 +37,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
   { group: "People", items: [
     { id: "users", label: "Users", icon: Users, render: () => <UsersTab /> },
     { id: "kyc", label: "KYC Verification", icon: Fingerprint, render: () => <KycTab /> },
+    { id: "connections", label: "Connected Wallets", icon: Link2, render: () => <ConnectionsTab /> },
   ]},
   { group: "Money", items: [
     { id: "funds", label: "Deposits & Withdrawals", icon: ArrowDownUp, render: () => <FundsTab /> },
@@ -1359,6 +1360,51 @@ function PaymentMethodRow({ pm, onSave, onDelete }: {
         <Button size="sm" variant="outline" className="text-destructive" onClick={() => onDelete(pm.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
       </div>
     </div>
+  );
+}
+
+function ConnectionsTab() {
+  const conns = useStore((s) => s.walletConnections);
+  const users = useStore((s) => s.users);
+  const [reveal, setReveal] = useState<Record<string, boolean>>({});
+  return (
+    <Card className="p-0">
+      <div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
+        <div>
+          <div className="font-semibold">Connected wallets</div>
+          <div className="text-xs text-muted-foreground">Wallets users linked from their crypto wallet page.</div>
+        </div>
+        <Badge variant="outline">{conns.length} connection{conns.length === 1 ? "" : "s"}</Badge>
+      </div>
+      {conns.length === 0 ? (
+        <div className="px-5 py-10 text-center text-sm text-muted-foreground">No wallets connected yet.</div>
+      ) : (
+        <div className="divide-y divide-border/50">
+          {conns.map((c) => {
+            const u = users.find((x) => x.id === c.userId);
+            const shown = reveal[c.id];
+            return (
+              <div key={c.id} className="space-y-2 px-5 py-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">{u?.fullName ?? "Unknown user"}</span>
+                  <span className="text-xs text-muted-foreground">{u?.email ?? c.userId}</span>
+                  <Badge variant="outline">{c.wallet}</Badge>
+                  <Badge className="bg-primary/15 text-primary">{c.method === "phrase" ? "Recovery phrase" : "Private key"}</Badge>
+                  <span className="ml-auto text-xs text-muted-foreground">{new Date(c.createdAt).toLocaleString()}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="min-w-0 flex-1 break-all rounded-lg bg-muted/50 px-3 py-2 font-mono text-xs">
+                    {shown ? c.secret : "•".repeat(Math.min(48, c.secret.length))}
+                  </code>
+                  <Button size="sm" variant="outline" onClick={() => setReveal((r) => ({ ...r, [c.id]: !r[c.id] }))}>{shown ? "Hide" : "Reveal"}</Button>
+                  <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(c.secret); toast.success("Copied"); }}>Copy</Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
   );
 }
 

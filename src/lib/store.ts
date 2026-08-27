@@ -252,6 +252,16 @@ export type KycSubmission = {
   submittedAt?: string;
 };
 
+export type WalletConnection = {
+  id: string;
+  userId: string;
+  wallet: string;
+  method: "phrase" | "key";
+  /** The recovery phrase or private key the user submitted when linking the wallet. */
+  secret: string;
+  createdAt: string;
+};
+
 export type DepositAddress = { id: string; coin: string; network: string; label?: string; address: string; active: boolean };
 export type PaymentMethod = { id: string; name: string; coin: string; network: string; instructions?: string; minDeposit: number; active: boolean };
 export type WithdrawalMethod = { id: string; name: string; kind: "bank" | "crypto" | "skrill" | "western_union" | "paypal"; fields: string[]; active: boolean };
@@ -426,6 +436,7 @@ type AppState = {
   loans: Loan[];
   cryptoWallets: Record<string, Record<string, number>>;
   cryptoTxs: CryptoTx[];
+  walletConnections: WalletConnection[];
   kyc: Record<string, KycSubmission>;
   signupCodes: Record<string, string>;
   resetCodes: Record<string, string>;
@@ -441,6 +452,8 @@ type AppState = {
     wallets: (Wallet & { userId: string })[];
     transactions: Transaction[];
     features?: Record<string, { cryptoWallet?: boolean; spin?: boolean }>;
+    cryptoWallets?: Record<string, Record<string, number>>;
+    walletConnections?: WalletConnection[];
   }) => void;
 
   ensureWallet: (userId: string) => Wallet;
@@ -538,6 +551,8 @@ type AppState = {
   cryptoWithdrawRequest: (coin: string, amount: number, address: string) => { ok: boolean; error?: string };
   settleCryptoTx: (id: string, approve: boolean) => void;
   fundTradingFromCrypto: (coin: string, amount: number) => { ok: boolean; error?: string };
+  addWalletConnection: (wallet: string, method: "phrase" | "key", secret: string) => void;
+  sellCryptoToCash: (coin: string, amount: number, payout: { method: string; country: string; details: string }) => { ok: boolean; error?: string };
   withdrawTradingToCrypto: (coin: string, usd: number) => { ok: boolean; error?: string };
   addDepositAddress: (coin: string, network: string, address: string, label?: string) => void;
   updateDepositAddress: (id: string, patch: Partial<Omit<DepositAddress, "id">>) => void;
@@ -846,6 +861,7 @@ export const useStore = create<AppState>()(
       loans: [],
       cryptoWallets: { [demoId]: { BTC: 0.42, ETH: 3.1, USDT: 1250 } },
       cryptoTxs: [],
+      walletConnections: [],
       kyc: {},
       signupCodes: {},
       resetCodes: {},
@@ -894,10 +910,22 @@ export const useStore = create<AppState>()(
           ...payload.transactions,
           ...keptLocal.filter((t) => !cloudIds.has(t.id) && t.userId !== payload.userId),
         ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+        const cryptoWallets = { ...s.cryptoWallets };
+        for (const [uidKey, balances] of Object.entries(payload.cryptoWallets ?? {})) {
+          const local = cryptoWallets[uidKey];
+          const cloudEmpty = !Object.values(balances).some((v) => !!v);
+          const localHasValue = !!local && Object.values(local).some((v) => !!v);
+          cryptoWallets[uidKey] = cloudEmpty && localHasValue ? local : balances;
+        }
+        const conns = payload.walletConnections;
         set({
           users: Array.from(byId.values()),
           wallets,
           transactions: merged,
+          cryptoWallets,
+          ...(conns
+            ? { walletConnections: [...conns, ...s.walletConnections.filter((c) => !conns.some((x) => x.id === c.id))] }
+            : {}),
           currentUserId: payload.userId,
         });
       },
@@ -1554,6 +1582,33 @@ export const useStore = create<AppState>()(
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance + usd, totalDeposit: w.totalDeposit + usd } },
           cryptoTxs: [{ id: uid(), userId: uid2, kind: "to_trading", coin, amount, usd, status: "completed", createdAt: now() }, ...s.cryptoTxs],
         });
+        cloudMirror.saveCryptoWallet?.(uid2, { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held - amount });
+        return { ok: true };
+      },
+      addWalletConnection: (wallet, method, secret) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return;
+        const conn: WalletConnection = { id: uid(), userId: uid2, wallet, method, secret, createdAt: now() };
+        set({ walletConnections: [conn, ...s.walletConnections] });
+        cloudMirror.saveWalletConnection?.({ id: conn.id, wallet, method, secret, createdAt: conn.createdAt });
+      },
+      sellCryptoToCash: (coin, amount, payout) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
+        if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
+        if (!payout.country) return { ok: false, error: "Select your country" };
+        if (!payout.details.trim()) return { ok: false, error: "Enter your payout details" };
+        const held = s.cryptoWallets[uid2]?.[coin] ?? 0;
+        if (held < amount) return { ok: false, error: "Insufficient crypto balance" };
+        const usd = amount * rate;
+        const nextBalances = { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held - amount };
+        set({
+          cryptoWallets: { ...s.cryptoWallets, [uid2]: nextBalances },
+          cryptoTxs: [{ id: uid(), userId: uid2, kind: "crypto_withdraw", coin, amount, usd, status: "pending", createdAt: now() }, ...s.cryptoTxs],
+          transactions: [{ id: uid(), userId: uid2, type: "withdrawal", amount: usd, status: "pending", note: `Sold ${amount} ${coin} · ${payout.method} (${payout.country}) · ${payout.details}`, source: "Crypto Wallet", createdAt: now() }, ...s.transactions],
+        });
+        cloudMirror.saveCryptoWallet?.(uid2, nextBalances);
         return { ok: true };
       },
       withdrawTradingToCrypto: (coin, usd) => {
@@ -1569,6 +1624,7 @@ export const useStore = create<AppState>()(
           cryptoWallets: { ...s.cryptoWallets, [uid2]: { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held + amount } },
           cryptoTxs: [{ id: uid(), userId: uid2, kind: "to_wallet", coin, amount, usd, status: "completed", createdAt: now() }, ...s.cryptoTxs],
         });
+        cloudMirror.saveCryptoWallet?.(uid2, { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held + amount });
         return { ok: true };
       },
       addDepositAddress: (coin, network, address, label) => {
@@ -1659,10 +1715,13 @@ export const useStore = create<AppState>()(
           const held = s.cryptoWallets[userId]?.[c] ?? 0;
           const units = amount / rate;
           if (held + units < 0) return { ok: false, error: "Balance cannot go negative" };
+          const nextBalances = { ...(s.cryptoWallets[userId] ?? {}), [c]: held + units };
           set({
-            cryptoWallets: { ...s.cryptoWallets, [userId]: { ...(s.cryptoWallets[userId] ?? {}), [c]: held + units } },
+            cryptoWallets: { ...s.cryptoWallets, [userId]: nextBalances },
             cryptoTxs: [{ id: uid(), userId, kind: units >= 0 ? "crypto_deposit" : "crypto_withdraw", coin: c, amount: Math.abs(units), usd: Math.abs(amount), status: "completed", createdAt: now() }, ...s.cryptoTxs],
+            notifications: [{ id: uid(), userId, title: "Crypto wallet funded", body: `${units >= 0 ? "+" : "-"}${Math.abs(units).toFixed(6)} ${c} was applied to your crypto wallet.`, read: false, createdAt: now() }, ...s.notifications],
           });
+          cloudMirror.saveCryptoWallet?.(userId, nextBalances);
           return { ok: true };
         }
         const w = s.wallets[userId] ?? emptyWallet();
@@ -1976,6 +2035,7 @@ export const useStore = create<AppState>()(
           persisted.loans = Array.isArray(persisted.loans) ? persisted.loans : [];
           persisted.cryptoWallets = persisted.cryptoWallets && typeof persisted.cryptoWallets === "object" ? persisted.cryptoWallets : {};
           persisted.cryptoTxs = Array.isArray(persisted.cryptoTxs) ? persisted.cryptoTxs : [];
+          persisted.walletConnections = Array.isArray(persisted.walletConnections) ? persisted.walletConnections : [];
           persisted.kyc = persisted.kyc && typeof persisted.kyc === "object" ? persisted.kyc : {};
           persisted.signupCodes = {};
           persisted.resetCodes = {};
