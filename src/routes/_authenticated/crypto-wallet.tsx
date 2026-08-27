@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CoinIcon } from "@/components/coin-icon";
-import { useStore, COINS, COIN_RATES } from "@/lib/store";
+import { useStore, COINS, COIN_RATES, NETWORKS } from "@/lib/store";
 import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
 import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity } from "lucide-react";
@@ -237,7 +237,8 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
   const [usd, setUsd] = useState(500);
   const [amount, setAmount] = useState(0.01);
   const [address, setAddress] = useState("");
-  const [generated, setGenerated] = useState<{ address: string; amount: number } | null>(null);
+  const [generated, setGenerated] = useState<{ address: string; amount: number; network?: string } | null>(null);
+  const [network, setNetwork] = useState<string>(NETWORKS[coin]?.[0] ?? "");
 
   return (
     <div className="space-y-4 rounded-xl border border-border/60 bg-background/60 p-4">
