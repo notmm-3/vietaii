@@ -28,6 +28,24 @@ export const Route = createFileRoute("/_authenticated/crypto-wallet")({
 
 type Action = "receive" | "send" | "convert" | "sell";
 
+const COUNTRIES = [
+  "United States","United Kingdom","Canada","Australia","Germany","France","Spain","Italy","Netherlands","Ireland",
+  "Portugal","Switzerland","Sweden","Norway","Denmark","Poland","Turkey","United Arab Emirates","Saudi Arabia","Qatar",
+  "South Africa","Nigeria","Ghana","Kenya","Egypt","Morocco","Brazil","Mexico","Argentina","Colombia","Chile",
+  "India","Pakistan","Bangladesh","Philippines","Indonesia","Malaysia","Singapore","Thailand","Vietnam","China",
+  "Japan","South Korea","New Zealand","Other",
+];
+
+const PAYOUT_METHODS: { id: string; label: string; fields: string[]; usOnly?: boolean }[] = [
+  { id: "Bank transfer", label: "Bank transfer", fields: ["Bank name", "Account holder", "Account / IBAN number", "SWIFT / routing"] },
+  { id: "Western Union", label: "Western Union", fields: ["Receiver full name", "City", "Phone number"] },
+  { id: "MoneyGram", label: "MoneyGram", fields: ["Receiver full name", "City", "Phone number"] },
+  { id: "Skrill", label: "Skrill", fields: ["Skrill email"] },
+  { id: "PayPal", label: "PayPal", fields: ["PayPal email"] },
+  { id: "Zelle", label: "Zelle", fields: ["Zelle email or phone", "Account holder"], usOnly: true },
+  { id: "Venmo", label: "Venmo", fields: ["Venmo username", "Account holder"], usOnly: true },
+];
+
 function Page() {
   const user = useStore((s) => s.currentUser())!;
   const cryptoWallets = useStore((s) => s.cryptoWallets);
@@ -246,12 +264,19 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
   const cryptoWithdrawRequest = useStore((s) => s.cryptoWithdrawRequest);
   const fundTradingFromCrypto = useStore((s) => s.fundTradingFromCrypto);
   const withdrawTradingToCrypto = useStore((s) => s.withdrawTradingToCrypto);
+  const sellCryptoToCash = useStore((s) => s.sellCryptoToCash);
 
   const [usd, setUsd] = useState(500);
   const [amount, setAmount] = useState(0.01);
   const [address, setAddress] = useState("");
   const [generated, setGenerated] = useState<{ address: string; amount: number; network?: string } | null>(null);
   const [network, setNetwork] = useState<string>(NETWORKS[coin]?.[0] ?? "");
+  const [dest, setDest] = useState<"trading" | "cash">("trading");
+  const [country, setCountry] = useState("");
+  const [payoutId, setPayoutId] = useState("Bank transfer");
+  const [payoutFields, setPayoutFields] = useState<Record<string, string>>({});
+  const availablePayouts = PAYOUT_METHODS.filter((m) => !m.usOnly || country === "United States");
+  const payout = availablePayouts.find((m) => m.id === payoutId);
 
   return (
     <div className="space-y-4 rounded-xl border border-border/60 bg-background/60 p-4">
@@ -330,11 +355,63 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
             <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{fmtUsd(amount * price)}</span></div>
             <div className="flex justify-between"><span className="text-muted-foreground">Live rate</span><span>{fmtUsd(price, price < 1 ? 4 : 2)} / {coin}</span></div>
           </div>
+
+          <div className="space-y-1.5">
+            <Label>Sell to</Label>
+            <Select value={dest} onValueChange={(v) => setDest(v as "trading" | "cash")}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="trading">Trading balance</SelectItem>
+                <SelectItem value="cash">Bank account / cash payout</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {dest === "cash" && (
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Label>Country</Label>
+                <Select value={country} onValueChange={(v) => { setCountry(v); if (v !== "United States" && (payoutId === "Zelle" || payoutId === "Venmo")) setPayoutId("Bank transfer"); }}>
+                  <SelectTrigger><SelectValue placeholder="Select your country" /></SelectTrigger>
+                  <SelectContent className="max-h-64">{COUNTRIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Payout method</Label>
+                <Select value={payoutId} onValueChange={(v) => { setPayoutId(v); setPayoutFields({}); }} disabled={!country}>
+                  <SelectTrigger><SelectValue placeholder={country ? "Select a payout method" : "Select your country first"} /></SelectTrigger>
+                  <SelectContent>
+                    {availablePayouts.map((m) => <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                {country === "United States" && <p className="text-[11px] text-muted-foreground">Zelle and Venmo are available for US accounts.</p>}
+              </div>
+              {payout?.fields.map((f) => (
+                <div key={f} className="space-y-1.5">
+                  <Label>{f}</Label>
+                  <Input value={payoutFields[f] ?? ""} onChange={(e) => setPayoutFields({ ...payoutFields, [f]: e.target.value })} placeholder={f} />
+                </div>
+              ))}
+            </div>
+          )}
+
           <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
-            const r = fundTradingFromCrypto(coin, amount);
+            if (dest === "trading") {
+              const r = fundTradingFromCrypto(coin, amount);
+              if (!r.ok) { toast.error(r.error!); return; }
+              toast.success(`Sold ${amount} ${coin} to your trading balance`); onDone();
+              return;
+            }
+            if (!payout) { toast.error("Select a payout method"); return; }
+            const missing = payout.fields.filter((f) => !(payoutFields[f] ?? "").trim());
+            if (missing.length) { toast.error(`Please fill in: ${missing.join(", ")}`); return; }
+            const details = payout.fields.map((f) => `${f}: ${payoutFields[f]}`).join(" • ");
+            const r = sellCryptoToCash(coin, amount, { method: payout.id, country, details });
             if (!r.ok) { toast.error(r.error!); return; }
-            toast.success(`Sold ${amount} ${coin} to your trading balance`); onDone();
-          }}>Sell {coin}</Button>
+            setPayoutFields({});
+            toast.success(`Sale submitted — ${fmtUsd(amount * price)} will be paid out via ${payout.label}`);
+            onDone();
+          }}>{dest === "cash" ? "Sell & request payout" : `Sell ${coin}`}</Button>
         </>
       )}
     </div>
