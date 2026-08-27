@@ -1,0 +1,136 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useStore } from "@/lib/store";
+import { fmtUsd } from "@/lib/prices";
+import { Bot, Copy, Cpu, Gem, Radio, Zap, CircleDollarSign, PieChart, TrendingUp } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/earnings")({
+  head: () => ({ meta: [
+    { title: "Earnings History — VIET AI" },
+    { name: "description", content: "Track every dollar you have earned from AI bots, copy trading, mining, gold mining, signals, live trades, loans and investment plans." },
+    { property: "og:title", content: "Earnings History — VIET AI" },
+    { property: "og:description", content: "A single ledger of your VIET AI performance across every product." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ]}),
+  component: Page,
+});
+
+type Row = {
+  id: string;
+  group: string;
+  title: string;
+  invested: number;
+  earned: number;
+  status: string;
+  date: string;
+};
+
+const GROUPS = ["All", "AI Bots", "Copy Trading", "Mining", "Gold Mining", "Premium Signals", "Live Trades", "Investment Plans", "Loans"] as const;
+
+const ICONS: Record<string, typeof Bot> = {
+  "AI Bots": Bot,
+  "Copy Trading": Copy,
+  "Mining": Cpu,
+  "Gold Mining": Gem,
+  "Premium Signals": Zap,
+  "Live Trades": Radio,
+  "Investment Plans": PieChart,
+  "Loans": CircleDollarSign,
+};
+
+function Page() {
+  const user = useStore((s) => s.currentUser())!;
+  const s = useStore();
+  const [group, setGroup] = useState<string>("All");
+
+  const rows = useMemo<Row[]>(() => {
+    const mine = <T extends { userId: string }>(list: T[]) => list.filter((x) => x.userId === user.id);
+    const out: Row[] = [];
+
+    for (const a of mine(s.botActivations)) {
+      const bot = s.bots.find((b) => b.id === a.botId);
+      out.push({ id: a.id, group: "AI Bots", title: bot?.name ?? "AI Bot", invested: a.invested, earned: a.earnings, status: a.active ? "running" : "stopped", date: a.activatedAt });
+    }
+    for (const p of mine(s.copyPositions)) {
+      const tr = s.traders.find((t) => t.id === p.traderId);
+      out.push({ id: p.id, group: "Copy Trading", title: tr?.name ?? "Trader", invested: p.invested, earned: p.currentValue - p.invested, status: p.active ? "copying" : "closed", date: p.startedAt });
+    }
+    for (const c of mine(s.miningContracts)) {
+      const plan = s.miningPlans.find((m) => m.id === c.planId);
+      const isGold = plan?.kind === "gold";
+      out.push({ id: c.id, group: isGold ? "Gold Mining" : "Mining", title: plan?.name ?? "Mining contract", invested: c.invested, earned: c.mined, status: c.active ? "mining" : "ended", date: c.startedAt });
+    }
+    for (const sub of mine(s.signalSubs)) {
+      const sig = s.signals.find((x) => x.id === sub.signalId);
+      out.push({ id: sub.id, group: "Premium Signals", title: sig?.name ?? "Signal plan", invested: sig?.price ?? 0, earned: 0, status: sub.active ? "active" : "expired", date: sub.startedAt });
+    }
+    for (const t of mine(s.trades)) {
+      out.push({ id: t.id, group: "Live Trades", title: `${t.asset} ${t.side.toUpperCase()} ×${t.leverage}`, invested: t.amount, earned: t.pnl, status: t.status, date: t.createdAt });
+    }
+    for (const inv of mine(s.investments)) {
+      const plan = s.investmentPlans.find((p) => p.id === inv.planId);
+      out.push({ id: inv.id, group: "Investment Plans", title: plan?.name ?? "Investment plan", invested: inv.amount, earned: inv.earnings, status: inv.active ? "active" : "matured", date: inv.startedAt });
+    }
+    for (const l of mine(s.loans)) {
+      out.push({ id: l.id, group: "Loans", title: `Loan · ${l.days} days`, invested: l.amount, earned: -(l.fee + l.interest), status: l.status, date: l.createdAt });
+    }
+    return out.sort((a, b) => (a.date < b.date ? 1 : -1));
+  }, [s, user.id]);
+
+  const filtered = group === "All" ? rows : rows.filter((r) => r.group === group);
+  const totalEarned = filtered.reduce((n, r) => n + r.earned, 0);
+  const totalInvested = filtered.reduce((n, r) => n + r.invested, 0);
+  const roi = totalInvested > 0 ? (totalEarned / totalInvested) * 100 : 0;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Earnings History</h1>
+        <p className="text-sm text-muted-foreground">Every product you use, what it cost and what it returned.</p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Total invested</div><div className="mt-1 text-2xl font-bold">{fmtUsd(totalInvested)}</div></Card>
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Total earned</div><div className={`mt-1 text-2xl font-bold ${totalEarned >= 0 ? "text-success" : "text-destructive"}`}>{fmtUsd(totalEarned)}</div></Card>
+        <Card className="glass-card p-4"><div className="flex items-center gap-1 text-xs text-muted-foreground"><TrendingUp className="h-3.5 w-3.5" /> Return on investment</div><div className="mt-1 text-2xl font-bold gradient-text">{roi.toFixed(2)}%</div></Card>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {GROUPS.map((g) => (
+          <Button key={g} size="sm" variant={group === g ? "default" : "outline"} className={group === g ? "gradient-primary text-primary-foreground" : ""} onClick={() => setGroup(g)}>{g}</Button>
+        ))}
+      </div>
+
+      <Card className="glass-card p-0">
+        <div className="divide-y divide-border/50">
+          {filtered.length === 0 && <div className="py-12 text-center text-sm text-muted-foreground">No activity in this category yet.</div>}
+          {filtered.map((r) => {
+            const Icon = ICONS[r.group] ?? TrendingUp;
+            return (
+              <div key={`${r.group}-${r.id}`} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm md:px-5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></div>
+                <div className="min-w-[160px] flex-1">
+                  <div className="font-medium">{r.title}</div>
+                  <div className="text-xs text-muted-foreground">{r.group} · {new Date(r.date).toLocaleDateString()}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs text-muted-foreground">Invested</div>
+                  <div className="font-medium">{fmtUsd(r.invested)}</div>
+                </div>
+                <div className="w-28 text-right">
+                  <div className="text-xs text-muted-foreground">Earned</div>
+                  <div className={`font-semibold ${r.earned >= 0 ? "text-success" : "text-destructive"}`}>{fmtUsd(r.earned)}</div>
+                </div>
+                <Badge variant="outline" className="capitalize">{r.status}</Badge>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}

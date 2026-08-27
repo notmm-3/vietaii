@@ -18,7 +18,9 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedWithdrawRouteImport } from './routes/_authenticated/withdraw'
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
+import { Route as AuthenticatedTransferRouteImport } from './routes/_authenticated/transfer'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
 import { Route as AuthenticatedSpinRouteImport } from './routes/_authenticated/spin'
 import { Route as AuthenticatedSignalsRouteImport } from './routes/_authenticated/signals'
@@ -32,6 +34,8 @@ import { Route as AuthenticatedLiveMarketsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedKycRouteImport } from './routes/_authenticated/kyc'
 import { Route as AuthenticatedInvestmentPlansRouteImport } from './routes/_authenticated/investment-plans'
 import { Route as AuthenticatedGoldMiningRouteImport } from './routes/_authenticated/gold-mining'
+import { Route as AuthenticatedEarningsRouteImport } from './routes/_authenticated/earnings'
+import { Route as AuthenticatedDepositRouteImport } from './routes/_authenticated/deposit'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCryptoWalletRouteImport } from './routes/_authenticated/crypto-wallet'
 import { Route as AuthenticatedCopyTradingRouteImport } from './routes/_authenticated/copy-trading'
@@ -82,9 +86,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedWithdrawRoute = AuthenticatedWithdrawRouteImport.update({
+  id: '/withdraw',
+  path: '/withdraw',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedWalletRoute = AuthenticatedWalletRouteImport.update({
   id: '/wallet',
   path: '/wallet',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedTransferRoute = AuthenticatedTransferRouteImport.update({
+  id: '/transfer',
+  path: '/transfer',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedSupportRoute = AuthenticatedSupportRouteImport.update({
@@ -155,6 +169,16 @@ const AuthenticatedGoldMiningRoute = AuthenticatedGoldMiningRouteImport.update({
   path: '/gold-mining',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedEarningsRoute = AuthenticatedEarningsRouteImport.update({
+  id: '/earnings',
+  path: '/earnings',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedDepositRoute = AuthenticatedDepositRouteImport.update({
+  id: '/deposit',
+  path: '/deposit',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -197,6 +221,8 @@ export interface FileRoutesByFullPath {
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/deposit': typeof AuthenticatedDepositRoute
+  '/earnings': typeof AuthenticatedEarningsRoute
   '/gold-mining': typeof AuthenticatedGoldMiningRoute
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/kyc': typeof AuthenticatedKycRoute
@@ -210,7 +236,9 @@ export interface FileRoutesByFullPath {
   '/signals': typeof AuthenticatedSignalsRoute
   '/spin': typeof AuthenticatedSpinRoute
   '/support': typeof AuthenticatedSupportRoute
+  '/transfer': typeof AuthenticatedTransferRoute
   '/wallet': typeof AuthenticatedWalletRoute
+  '/withdraw': typeof AuthenticatedWithdrawRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -226,6 +254,8 @@ export interface FileRoutesByTo {
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/deposit': typeof AuthenticatedDepositRoute
+  '/earnings': typeof AuthenticatedEarningsRoute
   '/gold-mining': typeof AuthenticatedGoldMiningRoute
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/kyc': typeof AuthenticatedKycRoute
@@ -239,7 +269,9 @@ export interface FileRoutesByTo {
   '/signals': typeof AuthenticatedSignalsRoute
   '/spin': typeof AuthenticatedSpinRoute
   '/support': typeof AuthenticatedSupportRoute
+  '/transfer': typeof AuthenticatedTransferRoute
   '/wallet': typeof AuthenticatedWalletRoute
+  '/withdraw': typeof AuthenticatedWithdrawRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -257,6 +289,8 @@ export interface FileRoutesById {
   '/_authenticated/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/_authenticated/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/deposit': typeof AuthenticatedDepositRoute
+  '/_authenticated/earnings': typeof AuthenticatedEarningsRoute
   '/_authenticated/gold-mining': typeof AuthenticatedGoldMiningRoute
   '/_authenticated/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/_authenticated/kyc': typeof AuthenticatedKycRoute
@@ -270,7 +304,9 @@ export interface FileRoutesById {
   '/_authenticated/signals': typeof AuthenticatedSignalsRoute
   '/_authenticated/spin': typeof AuthenticatedSpinRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
+  '/_authenticated/transfer': typeof AuthenticatedTransferRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
+  '/_authenticated/withdraw': typeof AuthenticatedWithdrawRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -288,6 +324,8 @@ export interface FileRouteTypes {
     | '/copy-trading'
     | '/crypto-wallet'
     | '/dashboard'
+    | '/deposit'
+    | '/earnings'
     | '/gold-mining'
     | '/investment-plans'
     | '/kyc'
@@ -301,7 +339,9 @@ export interface FileRouteTypes {
     | '/signals'
     | '/spin'
     | '/support'
+    | '/transfer'
     | '/wallet'
+    | '/withdraw'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -317,6 +357,8 @@ export interface FileRouteTypes {
     | '/copy-trading'
     | '/crypto-wallet'
     | '/dashboard'
+    | '/deposit'
+    | '/earnings'
     | '/gold-mining'
     | '/investment-plans'
     | '/kyc'
@@ -330,7 +372,9 @@ export interface FileRouteTypes {
     | '/signals'
     | '/spin'
     | '/support'
+    | '/transfer'
     | '/wallet'
+    | '/withdraw'
   id:
     | '__root__'
     | '/'
@@ -347,6 +391,8 @@ export interface FileRouteTypes {
     | '/_authenticated/copy-trading'
     | '/_authenticated/crypto-wallet'
     | '/_authenticated/dashboard'
+    | '/_authenticated/deposit'
+    | '/_authenticated/earnings'
     | '/_authenticated/gold-mining'
     | '/_authenticated/investment-plans'
     | '/_authenticated/kyc'
@@ -360,7 +406,9 @@ export interface FileRouteTypes {
     | '/_authenticated/signals'
     | '/_authenticated/spin'
     | '/_authenticated/support'
+    | '/_authenticated/transfer'
     | '/_authenticated/wallet'
+    | '/_authenticated/withdraw'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -440,11 +488,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/withdraw': {
+      id: '/_authenticated/withdraw'
+      path: '/withdraw'
+      fullPath: '/withdraw'
+      preLoaderRoute: typeof AuthenticatedWithdrawRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/wallet': {
       id: '/_authenticated/wallet'
       path: '/wallet'
       fullPath: '/wallet'
       preLoaderRoute: typeof AuthenticatedWalletRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/transfer': {
+      id: '/_authenticated/transfer'
+      path: '/transfer'
+      fullPath: '/transfer'
+      preLoaderRoute: typeof AuthenticatedTransferRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/support': {
@@ -538,6 +600,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGoldMiningRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/earnings': {
+      id: '/_authenticated/earnings'
+      path: '/earnings'
+      fullPath: '/earnings'
+      preLoaderRoute: typeof AuthenticatedEarningsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/deposit': {
+      id: '/_authenticated/deposit'
+      path: '/deposit'
+      fullPath: '/deposit'
+      preLoaderRoute: typeof AuthenticatedDepositRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -582,6 +658,8 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCopyTradingRoute: typeof AuthenticatedCopyTradingRoute
   AuthenticatedCryptoWalletRoute: typeof AuthenticatedCryptoWalletRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDepositRoute: typeof AuthenticatedDepositRoute
+  AuthenticatedEarningsRoute: typeof AuthenticatedEarningsRoute
   AuthenticatedGoldMiningRoute: typeof AuthenticatedGoldMiningRoute
   AuthenticatedInvestmentPlansRoute: typeof AuthenticatedInvestmentPlansRoute
   AuthenticatedKycRoute: typeof AuthenticatedKycRoute
@@ -595,7 +673,9 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSignalsRoute: typeof AuthenticatedSignalsRoute
   AuthenticatedSpinRoute: typeof AuthenticatedSpinRoute
   AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
+  AuthenticatedTransferRoute: typeof AuthenticatedTransferRoute
   AuthenticatedWalletRoute: typeof AuthenticatedWalletRoute
+  AuthenticatedWithdrawRoute: typeof AuthenticatedWithdrawRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -604,6 +684,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCopyTradingRoute: AuthenticatedCopyTradingRoute,
   AuthenticatedCryptoWalletRoute: AuthenticatedCryptoWalletRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDepositRoute: AuthenticatedDepositRoute,
+  AuthenticatedEarningsRoute: AuthenticatedEarningsRoute,
   AuthenticatedGoldMiningRoute: AuthenticatedGoldMiningRoute,
   AuthenticatedInvestmentPlansRoute: AuthenticatedInvestmentPlansRoute,
   AuthenticatedKycRoute: AuthenticatedKycRoute,
@@ -617,7 +699,9 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSignalsRoute: AuthenticatedSignalsRoute,
   AuthenticatedSpinRoute: AuthenticatedSpinRoute,
   AuthenticatedSupportRoute: AuthenticatedSupportRoute,
+  AuthenticatedTransferRoute: AuthenticatedTransferRoute,
   AuthenticatedWalletRoute: AuthenticatedWalletRoute,
+  AuthenticatedWithdrawRoute: AuthenticatedWithdrawRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

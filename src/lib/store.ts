@@ -418,7 +418,10 @@ type AppState = {
     txTypes?: string[];
 
   };
+  /** Rotating deposit-address locks: addressId -> { userId, until (epoch ms) }. */
+  addressLocks: Record<string, { userId: string; until: number }>;
   spinPrizes: SpinPrize[];
+
   spinWins: SpinWin[];
   loans: Loan[];
   cryptoWallets: Record<string, Record<string, number>>;
@@ -508,6 +511,12 @@ type AppState = {
 
   addReview: (data: { name: string; rating: number; title: string; body: string }) => { ok: boolean; error?: string };
   deleteReview: (id: string) => void;
+  deleteAllReviews: () => void;
+  deleteUser: (userId: string) => { ok: boolean; error?: string };
+  assignPoolAddress: (pool: "deposit" | "crypto", coin: string, network?: string, userId?: string) => DepositAddress | null;
+  releasePoolAddress: (id: string) => void;
+  resetAddressRotation: () => void;
+
   toggleReviewPublished: (id: string) => void;
   generateReviews: (count: number, sentiment: "positive" | "negative", fromYear?: number, toYear?: number) => number;
 
@@ -524,7 +533,7 @@ type AppState = {
   setLoanFees: (pct: number, flat: number, daily: number) => void;
 
   nextDepositAddress: (coin: string) => string | null;
-  cryptoDepositRequest: (coin: string, usd: number) => { ok: boolean; error?: string; address?: string | null; amount?: number };
+  cryptoDepositRequest: (coin: string, usd: number, network?: string) => { ok: boolean; error?: string; address?: string | null; amount?: number; network?: string };
   cryptoWithdrawRequest: (coin: string, amount: number, address: string) => { ok: boolean; error?: string };
   settleCryptoTx: (id: string, approve: boolean) => void;
   fundTradingFromCrypto: (coin: string, amount: number) => { ok: boolean; error?: string };
@@ -578,6 +587,8 @@ type AppState = {
   tick: () => void;
 };
 
+/** How long a rotating deposit address stays locked to one user. */
+const ADDRESS_LOCK_MS = 30 * 60 * 1000;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
 const botPrefix = ["Quantum", "Neural", "Hyper", "Atlas", "Vertex", "Orion", "Nova", "Cipher", "Titan", "Delta", "Helix", "Zenith"] as const;
@@ -826,7 +837,9 @@ export const useStore = create<AppState>()(
         txTypes: [...DEFAULT_TX_TYPES],
 
       },
+      addressLocks: {},
       spinPrizes: seedSpinPrizes,
+
       spinWins: [],
       loans: [],
       cryptoWallets: { [demoId]: { BTC: 0.42, ETH: 3.1, USDT: 1250 } },
@@ -917,7 +930,6 @@ export const useStore = create<AppState>()(
       logout: () => set({ currentUserId: null }),
 
       adjustBalance: (userId, delta, note, type, source) => {
-        cloudMirror.adjustBalance?.(userId, delta, note);
         const s = get();
         const w = s.wallets[userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
         const nw = { ...w, balance: w.balance + delta };
@@ -926,10 +938,9 @@ export const useStore = create<AppState>()(
         if (txType === "profit") nw.totalProfit = w.totalProfit + Math.max(0, delta);
         if (txType === "deposit") nw.totalDeposit = w.totalDeposit + Math.max(0, delta);
         if (txType === "withdrawal") nw.totalWithdrawal = w.totalWithdrawal + Math.abs(Math.min(0, delta));
-        set({
-          wallets: { ...s.wallets, [userId]: nw },
-          transactions: [{ id: uid(), userId, type: txType, amount: Math.abs(delta), status: "approved", note, source, createdAt: now() }, ...s.transactions],
-        });
+        const row: Transaction = { id: uid(), userId, type: txType, amount: Math.abs(delta), status: "approved", note, source, createdAt: now() };
+        set({ wallets: { ...s.wallets, [userId]: nw }, transactions: [row, ...s.transactions] });
+        cloudMirror.adminWrite?.(userId, nw, [row]);
       },
 
 
@@ -1117,6 +1128,7 @@ export const useStore = create<AppState>()(
           wallets = { ...s.wallets, [userId]: nw };
         }
         set({ wallets, transactions: [...rows, ...s.transactions] });
+        cloudMirror.adminWrite?.(userId, wallets[userId] ?? emptyWallet(), rows);
         return { ok: true, created: rows.length, total };
       },
 
@@ -1341,6 +1353,36 @@ export const useStore = create<AppState>()(
         return { ok: true };
       },
       deleteReview: (id) => set({ reviews: get().reviews.filter((r) => r.id !== id) }),
+      deleteAllReviews: () => set({ reviews: [] }),
+      deleteUser: (userId) => {
+        const s = get();
+        const u = s.users.find((x) => x.id === userId);
+        if (!u) return { ok: false, error: "User not found" };
+        if (u.role === "admin") return { ok: false, error: "Admin accounts cannot be deleted" };
+        cloudMirror.deleteUser?.(userId);
+        const wallets = { ...s.wallets }; delete wallets[userId];
+        const cryptoWallets = { ...s.cryptoWallets }; delete cryptoWallets[userId];
+        const kyc = { ...s.kyc }; delete kyc[userId];
+        set({
+          users: s.users.filter((x) => x.id !== userId),
+          wallets, cryptoWallets, kyc,
+          transactions: s.transactions.filter((t) => t.userId !== userId),
+          cryptoTxs: s.cryptoTxs.filter((t) => t.userId !== userId),
+          trades: s.trades.filter((t) => t.userId !== userId),
+          botActivations: s.botActivations.filter((t) => t.userId !== userId),
+          signalSubs: s.signalSubs.filter((t) => t.userId !== userId),
+          copyPositions: s.copyPositions.filter((t) => t.userId !== userId),
+          miningContracts: s.miningContracts.filter((t) => t.userId !== userId),
+          investments: s.investments.filter((t) => t.userId !== userId),
+          loans: s.loans.filter((t) => t.userId !== userId),
+          spinWins: s.spinWins.filter((t) => t.userId !== userId),
+          notifications: s.notifications.filter((t) => t.userId !== userId),
+          supportMessages: s.supportMessages.filter((t) => t.userId !== userId),
+          currentUserId: s.currentUserId === userId ? null : s.currentUserId,
+        });
+        return { ok: true };
+      },
+
       toggleReviewPublished: (id) => set({ reviews: get().reviews.map((r) => r.id === id ? { ...r, published: !r.published } : r) }),
       generateReviews: (count, sentiment, fromYear, toYear) => {
         const s = get();
@@ -1452,15 +1494,16 @@ export const useStore = create<AppState>()(
         set({ settings: { ...s.settings, addressCursor: s.settings.addressCursor + 1 } });
         return addr;
       },
-      cryptoDepositRequest: (coin, usd) => {
+      cryptoDepositRequest: (coin, usd, network) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
         const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
         if (!(usd > 0)) return { ok: false, error: "Enter a valid amount" };
         const amount = usd / rate;
-        const address = get().randomCryptoWalletAddress(coin)?.address ?? null;
+        const picked = get().randomCryptoWalletAddress(coin, network);
+        const address = picked?.address ?? null;
         set({ cryptoTxs: [{ id: uid(), userId: uid2, kind: "crypto_deposit", coin, amount, usd, status: "pending", address: address ?? undefined, createdAt: now() }, ...s.cryptoTxs] });
-        return { ok: true, address, amount };
+        return { ok: true, address, amount, network: picked?.network };
       },
       cryptoWithdrawRequest: (coin, amount, address) => {
         const s = get();
@@ -1524,11 +1567,53 @@ export const useStore = create<AppState>()(
       updateDepositAddress: (id, patch) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.map((a) => a.id === id ? { ...a, ...patch, address: (patch.address ?? a.address).trim() } : a) } }),
       removeDepositAddress: (id) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.filter((a) => a.id !== id) } }),
       toggleDepositAddress: (id) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.map((a) => a.id === id ? { ...a, active: !a.active } : a) } }),
-      randomDepositAddress: (coin, network) => {
-        const pool = get().settings.depositAddresses.filter((a) => a.active && a.coin === coin && (!network || a.network === network));
-        if (!pool.length) return null;
-        return pool[Math.floor(Math.random() * pool.length)]!;
+      randomDepositAddress: (coin, network) => get().assignPoolAddress("deposit", coin, network),
+      /**
+       * Round-robin address assignment with a short exclusive lock so two users
+       * never see the same address at the same time.
+       */
+      assignPoolAddress: (pool, coin, network, userId) => {
+        const s = get();
+        const who = userId ?? s.currentUserId ?? "guest";
+        const t = Date.now();
+        const locks: Record<string, { userId: string; until: number }> = {};
+        for (const [id, l] of Object.entries(s.addressLocks ?? {})) if (l.until > t) locks[id] = l;
+
+        const list = pool === "deposit" ? s.settings.depositAddresses : s.settings.cryptoWalletAddresses;
+        const cands = list.filter((a) => a.active && a.coin === coin && (!network || a.network === network));
+        if (!cands.length) { set({ addressLocks: locks }); return null; }
+
+        // keep the same address while the user's lock is still valid
+        const mine = cands.find((a) => locks[a.id]?.userId === who);
+        if (mine) {
+          set({ addressLocks: { ...locks, [mine.id]: { userId: who, until: t + ADDRESS_LOCK_MS } } });
+          return mine;
+        }
+
+        const cursor = s.settings.addressCursor ?? 0;
+        let idx = -1;
+        for (let i = 0; i < cands.length; i++) {
+          const j = (cursor + i) % cands.length;
+          if (!locks[cands[j]!.id]) { idx = j; break; }
+        }
+        if (idx === -1) {
+          // every address is busy — hand out the one whose lock expires first
+          idx = cands.reduce((best, a, i) => ((locks[a.id]?.until ?? 0) < (locks[cands[best]!.id]?.until ?? 0) ? i : best), 0);
+        }
+        const chosen = cands[idx]!;
+        set({
+          addressLocks: { ...locks, [chosen.id]: { userId: who, until: t + ADDRESS_LOCK_MS } },
+          settings: { ...s.settings, addressCursor: (cursor + idx + 1) % Math.max(1, cands.length) },
+        });
+        return chosen;
       },
+      releasePoolAddress: (id) => {
+        const locks = { ...(get().addressLocks ?? {}) };
+        delete locks[id];
+        set({ addressLocks: locks });
+      },
+      resetAddressRotation: () => set({ addressLocks: {}, settings: { ...get().settings, addressCursor: 0 } }),
+
       upsertPaymentMethod: (m) => {
         const list = get().settings.paymentMethods;
         set({ settings: { ...get().settings, paymentMethods: list.some((x) => x.id === m.id) ? list.map((x) => x.id === m.id ? m : x) : [...list, m] } });
@@ -1551,11 +1636,7 @@ export const useStore = create<AppState>()(
       updateCryptoWalletAddress: (id, patch) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.map((a) => a.id === id ? { ...a, ...patch, address: (patch.address ?? a.address).trim() } : a) } }),
       removeCryptoWalletAddress: (id) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.filter((a) => a.id !== id) } }),
       toggleCryptoWalletAddress: (id) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.map((a) => a.id === id ? { ...a, active: !a.active } : a) } }),
-      randomCryptoWalletAddress: (coin, network) => {
-        const pool = get().settings.cryptoWalletAddresses.filter((a) => a.active && a.coin === coin && (!network || a.network === network));
-        if (!pool.length) return null;
-        return pool[Math.floor(Math.random() * pool.length)]!;
-      },
+      randomCryptoWalletAddress: (coin, network) => get().assignPoolAddress("crypto", coin, network),
 
       adminFund: (userId, target, amount, note, coin, txType, source) => {
         const s = get();
@@ -1581,11 +1662,13 @@ export const useStore = create<AppState>()(
         if (target === "deposit") { nw.totalDeposit = w.totalDeposit + amount; nw.balance = w.balance + amount; }
         // admin picks how it reads on the user's statement — never "adjustment" by default
         const type = txType ?? (target === "profit" ? "profit" : target === "bonus" ? "bonus" : target === "deposit" ? "deposit" : amount >= 0 ? "deposit" : "withdrawal");
+        const row: Transaction = { id: uid(), userId, type, amount: Math.abs(amount), status: "approved", note, source, createdAt: now() };
         set({
           wallets: { ...s.wallets, [userId]: nw },
-          transactions: [{ id: uid(), userId, type, amount: Math.abs(amount), status: "approved", note, source, createdAt: now() }, ...s.transactions],
+          transactions: [row, ...s.transactions],
           notifications: [{ id: uid(), userId, title: target === "profit" ? "Profit credited" : "Account funded", body: `${amount >= 0 ? "+" : ""}$${amount.toLocaleString()} was applied to your ${target} balance.`, read: false, createdAt: now() }, ...s.notifications],
         });
+        cloudMirror.adminWrite?.(userId, nw, [row]);
         return { ok: true };
       },
       adminAssignProduct: (userId, kind, productId, amount, charge) => {

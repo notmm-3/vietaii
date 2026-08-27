@@ -6,6 +6,13 @@ export type CloudMirror = {
   settleTx?: (id: string, approve: boolean) => void;
   adjustBalance?: (userId: string, delta: number, note: string) => void;
   setUserFlags?: (userId: string, flags: { suspended?: boolean; verified?: boolean }) => void;
+  /** Admin: persist an absolute wallet snapshot + freshly created rows for any user. */
+  adminWrite?: (
+    userId: string,
+    wallet: { balance: number; totalProfit: number; totalDeposit: number; totalWithdrawal: number; bonus: number },
+    txs: { id: string; type: string; amount: number; status: string; note?: string; source?: string; createdAt: string }[],
+  ) => void;
+  deleteUser?: (userId: string) => void;
   saveProfile?: (data: { fullName?: string; phone?: string; avatarUrl?: string; twoFA?: boolean }) => void;
 };
 

@@ -3,7 +3,7 @@ import {
   LayoutDashboard, FileText, PieChart, BarChart3, Activity,
   Radio, Copy, Bot, Zap, ArrowDownToLine, ArrowUpFromLine,
   ArrowLeftRight, User, Users, LifeBuoy, LogOut, Shield,
-  Cpu, Gem, Fingerprint, TicketPercent, CircleDollarSign, Menu, X, Bitcoin,
+  Cpu, Gem, Wallet as WalletIcon, TrendingUp, Fingerprint, TicketPercent, CircleDollarSign, Menu, X, Bitcoin,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -14,7 +14,6 @@ import { Logo } from "./logo";
 import { useStore } from "@/lib/store";
 import { cloudSignOut } from "@/lib/cloud";
 import { toast } from "sonner";
-import { useState } from "react";
 
 type RoutePath =
   | "/dashboard"
@@ -22,6 +21,10 @@ type RoutePath =
   | "/investment-plans"
   | "/portfolio"
   | "/live-markets"
+  | "/deposit"
+  | "/withdraw"
+  | "/transfer"
+  | "/earnings"
   | "/copy-trading"
   | "/ai-bots"
   | "/mining"
@@ -50,6 +53,7 @@ const groups: { label: string; items: Item[] }[] = [
     { title: "Investment Plans", url: "/investment-plans", icon: PieChart },
     { title: "My Portfolio", url: "/portfolio", icon: BarChart3 },
     { title: "Performance History", url: "/performance", icon: Activity },
+    { title: "Earnings History", url: "/earnings", icon: TrendingUp },
   ]},
   { label: "Trading & Markets", items: [
     { title: "Live Markets", url: "/live-markets", icon: Radio, badge: "Live" },
@@ -62,9 +66,10 @@ const groups: { label: string; items: Item[] }[] = [
     { title: "Premium Signals", url: "/signals", icon: Zap, badge: "Premium" },
   ]},
   { label: "Wallet & Funds", items: [
-    { title: "Deposit Funds", url: "/wallet", icon: ArrowDownToLine },
-    { title: "Withdraw Funds", url: "/wallet", icon: ArrowUpFromLine },
-    { title: "Internal Transfer", url: "/wallet", icon: ArrowLeftRight },
+    { title: "Wallet Overview", url: "/wallet", icon: WalletIcon },
+    { title: "Deposit Funds", url: "/deposit", icon: ArrowDownToLine },
+    { title: "Withdraw Funds", url: "/withdraw", icon: ArrowUpFromLine },
+    { title: "Internal Transfer", url: "/transfer", icon: ArrowLeftRight },
     { title: "Crypto Wallet", url: "/crypto-wallet", icon: Bitcoin, badge: "Web3", feature: "cryptoWallet" },
   ]},
   { label: "Credit & Financing", items: [
@@ -84,7 +89,7 @@ const groups: { label: string; items: Item[] }[] = [
 ];
 
 export function AppSidebar() {
-  const { state } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
@@ -92,6 +97,8 @@ export function AppSidebar() {
   const featureEnabled = useStore((s) => s.featureEnabled);
   const user = currentUser();
   const isAdmin = user?.role === "admin";
+  /** Navigate and, on phones, close the drawer so the chosen page is visible immediately. */
+  const go = (to: RoutePath) => { navigate({ to }); if (isMobile) setOpenMobile(false); };
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
@@ -117,7 +124,7 @@ export function AppSidebar() {
                       <SidebarMenuButton
                         isActive={active}
                         title={item.title}
-                        onClick={() => navigate({ to: item.url })}
+                        onClick={() => go(item.url)}
                       >
                         <item.icon className="h-4 w-4" />
                         {!collapsed && <span className="flex-1">{item.title}</span>}
@@ -142,7 +149,7 @@ export function AppSidebar() {
                   <SidebarMenuButton
                     isActive={pathname.startsWith("/admin")}
                     title="Admin Panel"
-                    onClick={() => navigate({ to: "/admin" })}
+                    onClick={() => go("/admin")}
                   >
                     <Shield className="h-4 w-4" />
                     {!collapsed && <span>Admin Panel</span>}
@@ -156,7 +163,7 @@ export function AppSidebar() {
       <SidebarFooter className="p-3">
         {isAdmin && (
           <SidebarMenuButton
-            onClick={() => navigate({ to: "/admin" })}
+            onClick={() => go("/admin")}
             className="bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"
             title="Switch to Admin Panel"
           >
@@ -165,7 +172,7 @@ export function AppSidebar() {
           </SidebarMenuButton>
         )}
         <SidebarMenuButton
-          onClick={() => { void cloudSignOut(); logout(); toast.success("Signed out"); navigate({ to: "/auth" }); }}
+          onClick={() => { void cloudSignOut(); logout(); toast.success("Signed out"); go("/auth"); }}
           className="text-destructive hover:bg-destructive/10 hover:text-destructive"
           title="Sign Out"
         >

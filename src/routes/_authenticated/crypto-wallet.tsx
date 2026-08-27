@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CoinIcon } from "@/components/coin-icon";
-import { useStore, COINS, COIN_RATES } from "@/lib/store";
+import { useStore, COINS, COIN_RATES, NETWORKS } from "@/lib/store";
 import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
 import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity } from "lucide-react";
@@ -237,33 +237,44 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
   const [usd, setUsd] = useState(500);
   const [amount, setAmount] = useState(0.01);
   const [address, setAddress] = useState("");
-  const [generated, setGenerated] = useState<{ address: string; amount: number } | null>(null);
+  const [generated, setGenerated] = useState<{ address: string; amount: number; network?: string } | null>(null);
+  const [network, setNetwork] = useState<string>(NETWORKS[coin]?.[0] ?? "");
 
   return (
     <div className="space-y-4 rounded-xl border border-border/60 bg-background/60 p-4">
       {action === "receive" && (
         <>
+          <div className="space-y-1.5">
+            <Label>Network</Label>
+            <Select value={network} onValueChange={(v) => { setNetwork(v); setGenerated(null); }}>
+              <SelectTrigger><SelectValue placeholder="Select a network" /></SelectTrigger>
+              <SelectContent>{(NETWORKS[coin] ?? []).map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
           <div className="space-y-1.5"><Label>Amount (USD)</Label><Input type="number" value={usd} onChange={(e) => setUsd(Number(e.target.value))} /></div>
           <div className="text-xs text-muted-foreground">≈ {(price > 0 ? usd / price : 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {coin} at the current market price</div>
           <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
-            const r = cryptoDepositRequest(coin, usd);
+            const r = cryptoDepositRequest(coin, usd, network || undefined);
             if (!r.ok) { toast.error(r.error!); return; }
-            if (!r.address) { toast.error("No wallet address is available for this coin yet."); return; }
-            setGenerated({ address: r.address, amount: r.amount ?? 0 });
-            toast.success("Wallet address generated");
+            if (!r.address) { toast.error("No wallet address is available for this coin and network yet."); return; }
+            setGenerated({ address: r.address, amount: r.amount ?? 0, network: r.network ?? network });
+            toast.success("Wallet address assigned to you");
           }}>Generate {coin} address</Button>
           {generated && (
             <div className="space-y-3 rounded-lg bg-muted/30 p-4 text-sm">
+              <div className="flex justify-between"><span className="text-muted-foreground">Coin / network</span><span className="font-semibold">{coin} · {generated.network || "—"}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Send exactly</span><span className="font-semibold">{generated.amount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {coin}</span></div>
               <div className="flex justify-center rounded-lg bg-white p-3"><QRCodeSVG value={generated.address} size={148} /></div>
               <div className="break-all rounded bg-background/60 p-2 text-center font-mono text-xs">{generated.address}</div>
               <Button variant="outline" size="sm" className="w-full" onClick={() => { void navigator.clipboard.writeText(generated.address); toast.success("Address copied"); }}>
                 <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy address
               </Button>
+              <p className="text-xs text-muted-foreground">Send only {coin} using the {generated.network || "selected"} network to this address. It stays reserved for you for 30 minutes.</p>
             </div>
           )}
         </>
       )}
+
 
       {action === "send" && (
         <>
