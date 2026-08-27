@@ -899,6 +899,8 @@ function ReviewsTab() {
   const reviews = useStore((s) => s.reviews);
   const generateReviews = useStore((s) => s.generateReviews);
   const deleteReview = useStore((s) => s.deleteReview);
+  const deleteAllReviews = useStore((s) => s.deleteAllReviews);
+  const [confirmWipe, setConfirmWipe] = useState(false);
   const togglePublished = useStore((s) => s.toggleReviewPublished);
   const [count, setCount] = useState(10);
   const [sentiment, setSentiment] = useState<"positive" | "negative">("positive");
@@ -922,6 +924,22 @@ function ReviewsTab() {
         <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Positive</div><div className="mt-1 text-2xl font-bold text-success">{reviews.filter((r) => r.sentiment === "positive").length}</div></Card>
         <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Negative</div><div className="mt-1 text-2xl font-bold text-destructive">{reviews.filter((r) => r.sentiment === "negative").length}</div></Card>
       </div>
+
+      <div className="flex justify-end">
+        <Button variant="outline" className="text-destructive" onClick={() => setConfirmWipe(true)} disabled={reviews.length === 0}>
+          <Trash2 className="mr-1.5 h-4 w-4" /> Delete all reviews
+        </Button>
+      </div>
+      <Dialog open={confirmWipe} onOpenChange={setConfirmWipe}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Delete all {reviews.length} reviews?</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Every review disappears from the website immediately. This cannot be undone.</p>
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setConfirmWipe(false)}>Cancel</Button>
+            <Button className="flex-1 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { deleteAllReviews(); setConfirmWipe(false); toast.success("All reviews deleted"); }}>Delete all</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Card className="glass-card space-y-3 p-4">
         <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" />Generate Reviews</div>
@@ -1156,15 +1174,36 @@ function AddressPoolCard({ title, blurb, addresses, onAdd, onUpdate, onToggle, o
   onRemove: (id: string) => void;
 }) {
   const [a, setA] = useState({ coin: "BTC", network: "Bitcoin", address: "", label: "" });
+  const locks = useStore((s) => s.addressLocks);
+  const users = useStore((s) => s.users);
+  const resetRotation = useStore((s) => s.resetAddressRotation);
+  const busy = Object.entries(locks ?? {}).filter(([, l]) => l.until > Date.now());
   return (
     <Card className="glass-card p-6">
-      <div className="mb-1 flex items-center gap-2 font-semibold"><QrCode className="h-4 w-4 text-primary" /> {title}</div>
-      <p className="mb-4 text-xs text-muted-foreground">{blurb}</p>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 font-semibold"><QrCode className="h-4 w-4 text-primary" /> {title}</div>
+        <Button size="sm" variant="outline" onClick={() => { resetRotation(); toast.success("Rotation reset — every address is back in the pool"); }}>
+          <Power className="mr-1.5 h-3.5 w-3.5" /> Reset rotation
+        </Button>
+      </div>
+      <p className="mb-4 text-xs text-muted-foreground">{blurb} Addresses rotate round-robin and stay locked to one user for 30 minutes. Currently in use: {busy.length}.</p>
       <div className="space-y-2">
         {addresses.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No addresses in this pool yet</div>}
-        {addresses.map((d) => (
-          <AddressRow key={d.id} d={d} onUpdate={onUpdate} onToggle={onToggle} onRemove={onRemove} />
-        ))}
+        {addresses.map((d) => {
+          const lock = locks?.[d.id];
+          const held = lock && lock.until > Date.now() ? lock : null;
+          const holder = held ? users.find((u) => u.id === held.userId) : null;
+          return (
+            <div key={d.id} className="space-y-1">
+              <AddressRow d={d} onUpdate={onUpdate} onToggle={onToggle} onRemove={onRemove} />
+              {held && (
+                <div className="pl-3 text-[11px] text-warning">
+                  In use by {holder ? `${holder.fullName} (${holder.email})` : held.userId} · frees up {new Date(held.until).toLocaleTimeString()}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
       <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
         <CoinNetworkPicker coin={a.coin} network={a.network} onChange={(coin, network) => setA({ ...a, coin, network })} />
