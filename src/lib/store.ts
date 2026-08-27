@@ -533,7 +533,7 @@ type AppState = {
   setLoanFees: (pct: number, flat: number, daily: number) => void;
 
   nextDepositAddress: (coin: string) => string | null;
-  cryptoDepositRequest: (coin: string, usd: number) => { ok: boolean; error?: string; address?: string | null; amount?: number };
+  cryptoDepositRequest: (coin: string, usd: number, network?: string) => { ok: boolean; error?: string; address?: string | null; amount?: number; network?: string };
   cryptoWithdrawRequest: (coin: string, amount: number, address: string) => { ok: boolean; error?: string };
   settleCryptoTx: (id: string, approve: boolean) => void;
   fundTradingFromCrypto: (coin: string, amount: number) => { ok: boolean; error?: string };
@@ -1494,15 +1494,16 @@ export const useStore = create<AppState>()(
         set({ settings: { ...s.settings, addressCursor: s.settings.addressCursor + 1 } });
         return addr;
       },
-      cryptoDepositRequest: (coin, usd) => {
+      cryptoDepositRequest: (coin, usd, network) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
         const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
         if (!(usd > 0)) return { ok: false, error: "Enter a valid amount" };
         const amount = usd / rate;
-        const address = get().randomCryptoWalletAddress(coin)?.address ?? null;
+        const picked = get().randomCryptoWalletAddress(coin, network);
+        const address = picked?.address ?? null;
         set({ cryptoTxs: [{ id: uid(), userId: uid2, kind: "crypto_deposit", coin, amount, usd, status: "pending", address: address ?? undefined, createdAt: now() }, ...s.cryptoTxs] });
-        return { ok: true, address, amount };
+        return { ok: true, address, amount, network: picked?.network };
       },
       cryptoWithdrawRequest: (coin, amount, address) => {
         const s = get();
