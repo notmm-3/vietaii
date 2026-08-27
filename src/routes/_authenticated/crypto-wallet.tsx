@@ -11,7 +11,8 @@ import { CoinIcon } from "@/components/coin-icon";
 import { useStore, COINS, COIN_RATES, NETWORKS } from "@/lib/store";
 import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
-import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity } from "lucide-react";
+import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity, Link2 } from "lucide-react";
+import { ConnectWalletDialog } from "@/components/connect-wallet-dialog";
 
 export const Route = createFileRoute("/_authenticated/crypto-wallet")({
   head: () => ({ meta: [
@@ -45,6 +46,8 @@ function Page() {
   const [showAll, setShowAll] = useState(false);
   const visibleCoins = showAll ? [...COINS] : COINS.slice(0, 6);
   const [action, setAction] = useState<Action | null>(null);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [connected, setConnected] = useState<string | null>(null);
 
   if (!enabled) return null;
 
@@ -61,10 +64,20 @@ function Page() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Crypto Wallet</h1>
-        <p className="text-sm text-muted-foreground">Select a coin to open its full page.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Crypto Wallet</h1>
+          <p className="text-sm text-muted-foreground">Select a coin to open its full page.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {connected && <Badge className="bg-success/20 text-success">{connected} connected</Badge>}
+          <Button className="gradient-primary text-primary-foreground" onClick={() => setConnectOpen(true)}>
+            <Link2 className="mr-1.5 h-4 w-4" /> {connected ? "Connect another wallet" : "Connect Wallet"}
+          </Button>
+        </div>
       </div>
+      <ConnectWalletDialog open={connectOpen} onOpenChange={setConnectOpen} onConnected={setConnected} />
+
 
       <Card className="relative overflow-hidden border-primary/20 p-6">
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/20 blur-3xl" />

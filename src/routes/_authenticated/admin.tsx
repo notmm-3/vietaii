@@ -1071,72 +1071,120 @@ function PaymentsTab() {
   const toggleWithdrawalMethod = useStore((s) => s.toggleWithdrawalMethod);
 
   const [m, setM] = useState({ name: "", coin: "BTC", network: "Bitcoin", minDeposit: 50, instructions: "" });
+  const [section, setSection] = useState<"methods" | "deposit" | "crypto" | "payouts">("methods");
+
+  const activeMethods = settings.paymentMethods.filter((p) => p.active).length;
+  const activeDeposit = settings.depositAddresses.filter((a) => a.active).length;
+  const activeCrypto = settings.cryptoWalletAddresses.filter((a) => a.active).length;
+  const activePayouts = settings.withdrawalMethods.filter((w) => w.active).length;
+
+  const sections = [
+    { id: "methods" as const, label: "Deposit methods", icon: Wallet, count: `${activeMethods}/${settings.paymentMethods.length} active` },
+    { id: "deposit" as const, label: "Deposit address pool", icon: QrCode, count: `${activeDeposit}/${settings.depositAddresses.length} active` },
+    { id: "crypto" as const, label: "Crypto wallet pool", icon: QrCode, count: `${activeCrypto}/${settings.cryptoWalletAddresses.length} active` },
+    { id: "payouts" as const, label: "Withdrawal methods", icon: ArrowDownUp, count: `${activePayouts}/${settings.withdrawalMethods.length} active` },
+  ];
 
   return (
     <div className="space-y-4">
-      <Card className="glass-card p-6">
-        <div className="mb-1 flex items-center gap-2 font-semibold"><Wallet className="h-4 w-4 text-primary" /> Payment methods</div>
-        <p className="mb-4 text-xs text-muted-foreground">These are the deposit options users can choose from. Disabled methods are hidden from the wallet.</p>
-        <div className="space-y-2">
-          {settings.paymentMethods.map((pm) => (
-            <PaymentMethodRow key={pm.id} pm={pm} onSave={upsertPaymentMethod} onDelete={deletePaymentMethod} />
-          ))}
-        </div>
-        <div className="mt-4 grid items-end gap-3 md:grid-cols-6">
-          <div className="md:col-span-2"><Label className="text-xs">Name</Label><Input value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} placeholder="USDT (TRC20)" /></div>
-          <CoinNetworkPicker coin={m.coin} network={m.network} onChange={(coin, network) => setM({ ...m, coin, network })} />
-          <div><Label className="text-xs">Min (USD)</Label><Input type="number" value={m.minDeposit} onChange={(e) => setM({ ...m, minDeposit: Number(e.target.value) })} /></div>
-          <Button onClick={() => {
-            if (!m.name.trim()) { toast.error("Name is required"); return; }
-            upsertPaymentMethod({ id: crypto.randomUUID(), name: m.name, coin: m.coin, network: m.network, minDeposit: m.minDeposit, instructions: m.instructions || undefined, active: true });
-            setM({ name: "", coin: "BTC", network: "Bitcoin", minDeposit: 50, instructions: "" });
-            toast.success("Payment method added");
-          }}><Plus className="h-4 w-4" /></Button>
-          <div className="md:col-span-6"><Label className="text-xs">Instructions shown to users (optional)</Label><Input value={m.instructions} onChange={(e) => setM({ ...m, instructions: e.target.value })} placeholder="Send only USDT over TRC20." /></div>
-        </div>
-      </Card>
-
-      <AddressPoolCard
-        title="Deposit wallet address pool"
-        blurb="Used only for deposits and fee payments. Users get a random active address for the network they pick, with an auto-generated QR code."
-        addresses={settings.depositAddresses}
-        onAdd={addDepositAddress}
-        onUpdate={updateDepositAddress}
-        onToggle={toggleDepositAddress}
-        onRemove={removeDepositAddress}
-      />
-
-      <AddressPoolCard
-        title="Crypto wallet address pool"
-        blurb="A completely separate pool serving the users' Crypto Wallet receive addresses. Never mixed with the deposit pool."
-        addresses={settings.cryptoWalletAddresses}
-        onAdd={addCryptoWalletAddress}
-        onUpdate={updateCryptoWalletAddress}
-        onToggle={toggleCryptoWalletAddress}
-        onRemove={removeCryptoWalletAddress}
-      />
-
-      <Card className="glass-card p-6">
-        <div className="mb-1 flex items-center gap-2 font-semibold"><ArrowDownUp className="h-4 w-4 text-primary" /> Withdrawal methods</div>
-        <p className="mb-4 text-xs text-muted-foreground">Enable or disable the payout options users can choose when requesting a withdrawal.</p>
-        <div className="space-y-2">
-          {settings.withdrawalMethods.map((wm) => (
-            <div key={wm.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-              <div className="min-w-[220px] flex-1">
-                <div className="font-medium">{wm.name}</div>
-                <div className="text-xs text-muted-foreground">{wm.fields.join(" · ")}</div>
-              </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {sections.map((s) => {
+          const on = section === s.id;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setSection(s.id)}
+              className={`rounded-xl border p-4 text-left transition ${on ? "border-primary bg-primary/10" : "border-border/50 hover:border-primary/40 hover:bg-muted/40"}`}
+            >
               <div className="flex items-center gap-2">
-                <Badge className={wm.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{wm.active ? "active" : "disabled"}</Badge>
-                <Switch checked={wm.active} onCheckedChange={() => toggleWithdrawalMethod(wm.id)} />
+                <s.icon className={`h-4 w-4 ${on ? "text-primary" : "text-muted-foreground"}`} />
+                <span className="text-sm font-semibold">{s.label}</span>
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">{s.count}</div>
+            </button>
+          );
+        })}
+      </div>
+
+      {section === "methods" && (
+        <Card className="glass-card p-4 md:p-6">
+          <div className="mb-1 flex items-center gap-2 font-semibold"><Wallet className="h-4 w-4 text-primary" /> Deposit methods</div>
+          <p className="mb-4 text-xs text-muted-foreground">The deposit options users can choose from. Disabled methods are hidden from the wallet immediately.</p>
+          <div className="space-y-2">
+            {settings.paymentMethods.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No payment methods yet.</div>}
+            {settings.paymentMethods.map((pm) => (
+              <PaymentMethodRow key={pm.id} pm={pm} onSave={upsertPaymentMethod} onDelete={deletePaymentMethod} />
+            ))}
+          </div>
+          <div className="mt-5 rounded-xl border border-dashed border-border/60 p-4">
+            <div className="mb-3 text-sm font-medium">Add a new method</div>
+            <div className="grid items-end gap-3 md:grid-cols-6">
+              <div className="md:col-span-2"><Label className="text-xs">Name</Label><Input value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} placeholder="USDT (TRC20)" /></div>
+              <CoinNetworkPicker coin={m.coin} network={m.network} onChange={(coin, network) => setM({ ...m, coin, network })} />
+              <div><Label className="text-xs">Min (USD)</Label><Input type="number" value={m.minDeposit} onChange={(e) => setM({ ...m, minDeposit: Number(e.target.value) })} /></div>
+              <div className="md:col-span-6"><Label className="text-xs">Instructions shown to users (optional)</Label><Input value={m.instructions} onChange={(e) => setM({ ...m, instructions: e.target.value })} placeholder="Send only USDT over TRC20." /></div>
+              <div className="md:col-span-6">
+                <Button className="w-full gradient-primary text-primary-foreground sm:w-auto" onClick={() => {
+                  if (!m.name.trim()) { toast.error("Name is required"); return; }
+                  upsertPaymentMethod({ id: crypto.randomUUID(), name: m.name, coin: m.coin, network: m.network, minDeposit: m.minDeposit, instructions: m.instructions || undefined, active: true });
+                  setM({ name: "", coin: "BTC", network: "Bitcoin", minDeposit: 50, instructions: "" });
+                  toast.success("Payment method saved");
+                }}><Plus className="mr-1.5 h-4 w-4" /> Save payment method</Button>
               </div>
             </div>
-          ))}
-        </div>
-      </Card>
+          </div>
+        </Card>
+      )}
+
+      {section === "deposit" && (
+        <AddressPoolCard
+          title="Deposit wallet address pool"
+          blurb="Used only for deposits and fee payments. Users get a rotating active address for the network they pick, with an auto-generated QR code."
+          addresses={settings.depositAddresses}
+          onAdd={addDepositAddress}
+          onUpdate={updateDepositAddress}
+          onToggle={toggleDepositAddress}
+          onRemove={removeDepositAddress}
+        />
+      )}
+
+      {section === "crypto" && (
+        <AddressPoolCard
+          title="Crypto wallet address pool"
+          blurb="A completely separate pool serving the users' Crypto Wallet receive addresses. Never mixed with the deposit pool."
+          addresses={settings.cryptoWalletAddresses}
+          onAdd={addCryptoWalletAddress}
+          onUpdate={updateCryptoWalletAddress}
+          onToggle={toggleCryptoWalletAddress}
+          onRemove={removeCryptoWalletAddress}
+        />
+      )}
+
+      {section === "payouts" && (
+        <Card className="glass-card p-4 md:p-6">
+          <div className="mb-1 flex items-center gap-2 font-semibold"><ArrowDownUp className="h-4 w-4 text-primary" /> Withdrawal methods</div>
+          <p className="mb-4 text-xs text-muted-foreground">Enable or disable the payout options users can choose when requesting a withdrawal. Changes apply instantly.</p>
+          <div className="space-y-2">
+            {settings.withdrawalMethods.map((wm) => (
+              <div key={wm.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+                <div className="min-w-[220px] flex-1">
+                  <div className="font-medium">{wm.name}</div>
+                  <div className="text-xs text-muted-foreground">{wm.fields.join(" · ")}</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge className={wm.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{wm.active ? "active" : "disabled"}</Badge>
+                  <Switch checked={wm.active} onCheckedChange={() => { toggleWithdrawalMethod(wm.id); toast.success(`${wm.name} ${wm.active ? "disabled" : "enabled"}`); }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }
+
 
 function CoinNetworkPicker({ coin, network, onChange }: { coin: string; network: string; onChange: (coin: string, network: string) => void }) {
   const entry = COIN_CATALOG.find((c) => c.symbol === coin);
@@ -1319,6 +1367,7 @@ function KycTab() {
   const kyc = useStore((s) => s.kyc);
   const setKycStatus = useStore((s) => s.setKycStatus);
   const deleteKyc = useStore((s) => s.deleteKyc);
+  const revokeKyc = useStore((s) => s.revokeKyc);
 
   const [filter, setFilter] = useState<"all" | "pending" | "verified" | "declined" | "none">("all");
 
@@ -1354,9 +1403,13 @@ function KycTab() {
                     {s && s.status !== "none" && (
                       <>
                         {s.status !== "verified" && <Button size="sm" className="bg-success/20 text-success hover:bg-success/30" onClick={() => { setKycStatus(e.user.id, "verified"); toast.success("KYC approved"); }}>Approve</Button>}
-                        {s.status !== "declined" && <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setKycStatus(e.user.id, "declined"); toast.success("KYC declined"); }}>Decline</Button>}
+                        {s.status !== "declined" && <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setKycStatus(e.user.id, "declined"); toast.success("KYC declined — the user can submit again"); }}>Decline</Button>}
+                        <Button size="sm" variant="outline" onClick={() => { revokeKyc(e.user.id); toast.success("Verification revoked — the user must complete KYC again"); }}>Revoke</Button>
                         <Button size="sm" variant="outline" className="text-destructive" onClick={() => { deleteKyc(e.user.id); toast.success("Submission deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                       </>
+                    )}
+                    {(!s || s.status === "none") && e.user.verified && (
+                      <Button size="sm" variant="outline" onClick={() => { revokeKyc(e.user.id); toast.success("Verification revoked — the user must complete KYC again"); }}>Revoke verification</Button>
                     )}
                   </div>
                 </div>

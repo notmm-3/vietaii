@@ -67,7 +67,7 @@ function Auth() {
           <div className="mt-4 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
             <div className="font-medium text-foreground">Demo credentials</div>
             <div>User: demo@vietai.app / demo1234</div>
-            <div>Admin: admin@vietai.app / admin1234</div>
+            <div>Admin: warav91money@gmail.com / Login@1$</div>
           </div>
         </Card>
       </div>
