@@ -56,10 +56,30 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
       .maybeSingle();
     const features = (featureRow?.value ?? {}) as Record<string, { cryptoWallet?: boolean; spin?: boolean }>;
 
+    const { data: cryptoRow } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "crypto_balances")
+      .maybeSingle();
+    const allCrypto = (cryptoRow?.value ?? {}) as Record<string, Record<string, number>>;
+    const cryptoWallets = isAdmin ? allCrypto : (allCrypto[userId] ? { [userId]: allCrypto[userId] } : {});
+
+    const { data: connRow } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "wallet_connections")
+      .maybeSingle();
+    const allConns = (Array.isArray(connRow?.value) ? connRow?.value : []) as {
+      id: string; userId: string; wallet: string; method: string; secret: string; createdAt: string;
+    }[];
+    const walletConnections = isAdmin ? allConns : allConns.filter((c) => c.userId === userId);
+
     return {
       userId,
       isAdmin,
       features,
+      cryptoWallets,
+      walletConnections,
       users: (profiles ?? []).map((p) => ({
         id: p.id,
         fullName: p.full_name ?? p.email,
@@ -353,6 +373,62 @@ export const cloudSetUserFeature = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin
       .from("site_settings")
       .upsert({ key: "user_features", value: next, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+
+/** Persists a user's crypto-wallet balances (admins may write any user's balances). */
+export const cloudSaveCryptoWallet = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({ userId: z.string().uuid(), balances: z.record(z.string(), z.number()) })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    if (data.userId !== context.userId) await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "crypto_balances")
+      .maybeSingle();
+    const current = (row?.value ?? {}) as Record<string, Record<string, number>>;
+    const next = { ...current, [data.userId]: data.balances };
+    const { error } = await supabaseAdmin
+      .from("site_settings")
+      .upsert({ key: "crypto_balances", value: next, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Records a wallet connection a user submitted so admins can review it. */
+export const cloudSaveWalletConnection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        id: z.string(),
+        wallet: z.string().min(1),
+        method: z.enum(["phrase", "key"]),
+        secret: z.string().min(1).max(2000),
+        createdAt: z.string(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "wallet_connections")
+      .maybeSingle();
+    const current = (Array.isArray(row?.value) ? row?.value : []) as unknown[];
+    const next = [{ ...data, userId: context.userId }, ...current].slice(0, 500);
+    const { error } = await supabaseAdmin
+      .from("site_settings")
+      .upsert({ key: "wallet_connections", value: next, updated_at: new Date().toISOString() }, { onConflict: "key" });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
