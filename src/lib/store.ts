@@ -587,6 +587,8 @@ type AppState = {
   tick: () => void;
 };
 
+/** How long a rotating deposit address stays locked to one user. */
+const ADDRESS_LOCK_MS = 30 * 60 * 1000;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
 const botPrefix = ["Quantum", "Neural", "Hyper", "Atlas", "Vertex", "Orion", "Nova", "Cipher", "Titan", "Delta", "Helix", "Zenith"] as const;
@@ -1634,11 +1636,7 @@ export const useStore = create<AppState>()(
       updateCryptoWalletAddress: (id, patch) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.map((a) => a.id === id ? { ...a, ...patch, address: (patch.address ?? a.address).trim() } : a) } }),
       removeCryptoWalletAddress: (id) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.filter((a) => a.id !== id) } }),
       toggleCryptoWalletAddress: (id) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.map((a) => a.id === id ? { ...a, active: !a.active } : a) } }),
-      randomCryptoWalletAddress: (coin, network) => {
-        const pool = get().settings.cryptoWalletAddresses.filter((a) => a.active && a.coin === coin && (!network || a.network === network));
-        if (!pool.length) return null;
-        return pool[Math.floor(Math.random() * pool.length)]!;
-      },
+      randomCryptoWalletAddress: (coin, network) => get().assignPoolAddress("crypto", coin, network),
 
       adminFund: (userId, target, amount, note, coin, txType, source) => {
         const s = get();
