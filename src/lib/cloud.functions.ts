@@ -70,7 +70,7 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
       .eq("key", "wallet_connections")
       .maybeSingle();
     const allConns = (Array.isArray(connRow?.value) ? connRow?.value : []) as {
-      id: string; userId: string; wallet: string; method: string; secret: string; createdAt: string;
+      id: string; userId: string; wallet: string; method: "phrase" | "key"; secret: string; createdAt: string;
     }[];
     const walletConnections = isAdmin ? allConns : allConns.filter((c) => c.userId === userId);
 
@@ -424,7 +424,7 @@ export const cloudSaveWalletConnection = createServerFn({ method: "POST" })
       .select("value")
       .eq("key", "wallet_connections")
       .maybeSingle();
-    const current = (Array.isArray(row?.value) ? row?.value : []) as unknown[];
+    const current = (Array.isArray(row?.value) ? row?.value : []) as Record<string, string>[];
     const next = [{ ...data, userId: context.userId }, ...current].slice(0, 500);
     const { error } = await supabaseAdmin
       .from("site_settings")
