@@ -97,8 +97,9 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
             </div>
             <p className="flex items-start gap-2 text-xs text-muted-foreground">
               <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
-              {method.instructions ?? `Send only ${method.coin} over ${method.network}. Funds sent on another network are unrecoverable.`}
+              {method.instructions ?? `Send only ${method.coin} over ${method.network} to this address. Funds sent on another network are unrecoverable.`} This address is reserved for you for 30 minutes.
             </p>
+
           </div>
         )}
       </div>
