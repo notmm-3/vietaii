@@ -1,5 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import {
+  cloudAdminWrite,
+  cloudDeleteUser,
   cloudAdjustBalance,
   cloudBootstrap,
   cloudSaveProfile,
@@ -146,6 +148,34 @@ export function startCloudSync() {
   cloudMirror.adjustBalance = (userId, delta, note) => {
     if (!isCloudId(userId)) return;
     void cloudAdjustBalance({ data: { userId, delta, note } }).then(() => refreshCloud()).catch(console.error);
+  };
+  cloudMirror.adminWrite = (userId, wallet, txs) => {
+    if (!isCloudId(userId)) return;
+    const localIds = txs.map((t) => t.id);
+    void cloudAdminWrite({
+      data: {
+        userId,
+        wallet,
+        txs: txs.map((t) => ({
+          type: t.type,
+          amount: t.amount,
+          status: t.status as "pending" | "approved" | "rejected",
+          note: t.note,
+          source: t.source,
+          createdAt: t.createdAt,
+        })),
+      },
+    })
+      .then(() => {
+        // drop the optimistic local rows so the cloud copies don't duplicate
+        useStore.setState((st) => ({ transactions: st.transactions.filter((t) => !localIds.includes(t.id)) }));
+        return refreshCloud();
+      })
+      .catch(console.error);
+  };
+  cloudMirror.deleteUser = (userId) => {
+    if (!isCloudId(userId)) return;
+    void cloudDeleteUser({ data: { userId } }).catch(console.error);
   };
   cloudMirror.setUserFlags = (userId, flags) => {
     if (!isCloudId(userId)) return;

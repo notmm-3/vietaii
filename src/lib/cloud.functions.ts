@@ -81,6 +81,7 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
         amount: Number(t.amount),
         status: t.status as "pending" | "approved" | "rejected",
         note: t.note ?? undefined,
+        source: (t.metadata as { source?: string } | null)?.source ?? undefined,
         createdAt: t.created_at ?? new Date().toISOString(),
       })),
     };
@@ -244,6 +245,81 @@ export const cloudSetUserFlags = createServerFn({ method: "POST" })
     };
     if (Object.keys(patch).length === 0) return { ok: true };
     const { error } = await supabaseAdmin.from("profiles").update(patch).eq("id", data.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+
+/** Admin: persist a wallet snapshot and new statement rows for any user. */
+export const cloudAdminWrite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        userId: z.string().uuid(),
+        wallet: walletSchema,
+        txs: z
+          .array(
+            z.object({
+              type: z.string().min(1),
+              amount: z.number(),
+              status: z.enum(["pending", "approved", "rejected"]),
+              note: z.string().optional(),
+              source: z.string().optional(),
+              createdAt: z.string().optional(),
+            }),
+          )
+          .max(200)
+          .default([]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { error: wErr } = await supabaseAdmin.from("wallets").upsert(
+      {
+        user_id: data.userId,
+        balance: data.wallet.balance,
+        total_profit: data.wallet.totalProfit,
+        total_deposit: data.wallet.totalDeposit,
+        total_withdrawal: data.wallet.totalWithdrawal,
+        bonus: data.wallet.bonus,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
+    if (wErr) throw new Error(wErr.message);
+
+    if (data.txs.length > 0) {
+      const { error } = await supabaseAdmin.from("transactions").insert(
+        data.txs.map((t) => ({
+          user_id: data.userId,
+          type: t.type,
+          amount: t.amount,
+          status: t.status,
+          note: t.note ?? null,
+          metadata: t.source ? { source: t.source } : null,
+          ...(t.createdAt ? { created_at: t.createdAt } : {}),
+        })),
+      );
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+/** Admin: permanently delete a user account and all of its rows. */
+export const cloudDeleteUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    if (data.userId === context.userId) return { ok: false, error: "You cannot delete your own account" };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("transactions").delete().eq("user_id", data.userId);
+    await supabaseAdmin.from("wallets").delete().eq("user_id", data.userId);
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
