@@ -8,6 +8,7 @@ import {
   cloudSaveTransactions,
   cloudSaveWallet,
   cloudSetUserFlags,
+  cloudSetUserFeature,
   cloudSettleTransaction,
 } from "./cloud.functions";
 import { cloudMirror, isCloudId } from "./cloud-bridge";
@@ -180,6 +181,10 @@ export function startCloudSync() {
   cloudMirror.setUserFlags = (userId, flags) => {
     if (!isCloudId(userId)) return;
     void cloudSetUserFlags({ data: { userId, ...flags } }).catch(console.error);
+  };
+  cloudMirror.setUserFeature = (userId, feature, enabled) => {
+    if (!isCloudId(userId)) return;
+    void cloudSetUserFeature({ data: { userId, feature, enabled } }).catch(console.error);
   };
   cloudMirror.saveProfile = (payload) => {
     void cloudSaveProfile({ data: payload }).catch(console.error);

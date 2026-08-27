@@ -440,6 +440,7 @@ type AppState = {
     users: (Omit<User, "password"> & { password?: string })[];
     wallets: (Wallet & { userId: string })[];
     transactions: Transaction[];
+    features?: Record<string, { cryptoWallet?: boolean; spin?: boolean }>;
   }) => void;
 
   ensureWallet: (userId: string) => Wallet;
@@ -865,7 +866,16 @@ export const useStore = create<AppState>()(
       hydrateCloud: (payload) => {
         const s = get();
         const byId = new Map(s.users.map((u) => [u.id, u] as const));
-        for (const u of payload.users) byId.set(u.id, { ...byId.get(u.id), ...u, password: byId.get(u.id)?.password ?? "" });
+        for (const u of payload.users) {
+          const flags = payload.features?.[u.id];
+          byId.set(u.id, {
+            ...byId.get(u.id),
+            ...u,
+            password: byId.get(u.id)?.password ?? "",
+            ...(flags?.cryptoWallet !== undefined ? { cryptoWalletEnabled: flags.cryptoWallet } : {}),
+            ...(flags?.spin !== undefined ? { spinEnabled: flags.spin } : {}),
+          });
+        }
         const wallets = { ...s.wallets };
         for (const w of payload.wallets) {
           const { userId, ...rest } = w;
@@ -1718,6 +1728,7 @@ export const useStore = create<AppState>()(
       setUserFeature: (userId, feature, enabled) => {
         const key = feature === "spin" ? "spinEnabled" : "cryptoWalletEnabled";
         set({ users: get().users.map((u) => u.id === userId ? { ...u, [key]: enabled } : u) });
+        cloudMirror.setUserFeature?.(userId, feature, enabled);
       },
       setGlobalFeature: (feature, enabled) => set({ settings: { ...get().settings, features: { ...get().settings.features, [feature]: enabled } } }),
       featureEnabled: (feature, userId) => {

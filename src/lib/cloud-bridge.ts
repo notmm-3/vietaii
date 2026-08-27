@@ -13,6 +13,7 @@ export type CloudMirror = {
     txs: { id: string; type: string; amount: number; status: string; note?: string; source?: string; createdAt: string }[],
   ) => void;
   deleteUser?: (userId: string) => void;
+  setUserFeature?: (userId: string, feature: "cryptoWallet" | "spin", enabled: boolean) => void;
   saveProfile?: (data: { fullName?: string; phone?: string; avatarUrl?: string; twoFA?: boolean }) => void;
 };
 
