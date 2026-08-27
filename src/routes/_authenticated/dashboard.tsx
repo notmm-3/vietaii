@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
+import { ConnectWalletDialog } from "@/components/connect-wallet-dialog";
 import {
   ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Wallet as WalletIcon, X,
   DollarSign, TrendingUp, TrendingDown, Award, Zap, Newspaper, ArrowUpRight,
@@ -28,6 +29,7 @@ function Dashboard() {
   const wallet = useStore((s) => s.wallets[user.id]);
   const allTrades = useStore((s) => s.trades);
   const placeTrade = useStore((s) => s.placeTrade);
+  const [connectOpen, setConnectOpen] = useState(false);
   const [asset, setAsset] = useState("BTCUSDT");
   const [amount, setAmount] = useState("100");
   const [leverage, setLeverage] = useState("10");
@@ -44,13 +46,14 @@ function Dashboard() {
 
   return (
     <div className="space-y-4">
+      <ConnectWalletDialog open={connectOpen} onOpenChange={setConnectOpen} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold md:text-3xl">Welcome back, {user.fullName.split(" ")[0]}!</h1>
           <p className="text-sm text-muted-foreground">Your investment dashboard overview</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => toast.info("Web3 wallet integration coming soon.")}><WalletIcon className="mr-2 h-4 w-4" />Connect Wallet</Button>
+          <Button variant="outline" onClick={() => setConnectOpen(true)}><WalletIcon className="mr-2 h-4 w-4" />Connect Wallet</Button>
           <Button asChild className="bg-success text-success-foreground hover:bg-success/90"><Link to="/investment-plans"><ArrowUpRight className="mr-2 h-4 w-4" />Invest Now</Link></Button>
         </div>
       </div>
@@ -102,7 +105,7 @@ function Dashboard() {
               <div className="text-xs text-muted-foreground">Unlock daily earning opportunities of up to $100 per day.</div>
             </div>
           </div>
-          <Button className="mt-3 gradient-primary text-primary-foreground" onClick={() => toast.info("Web3 wallet integration coming soon.")}>+ Connect Wallet Now</Button>
+          <Button className="mt-3 gradient-primary text-primary-foreground" onClick={() => setConnectOpen(true)}>+ Connect Wallet Now</Button>
         </Card>
       )}
 
