@@ -32,6 +32,7 @@ import { Route as AuthenticatedLiveMarketsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedKycRouteImport } from './routes/_authenticated/kyc'
 import { Route as AuthenticatedInvestmentPlansRouteImport } from './routes/_authenticated/investment-plans'
 import { Route as AuthenticatedGoldMiningRouteImport } from './routes/_authenticated/gold-mining'
+import { Route as AuthenticatedDepositRouteImport } from './routes/_authenticated/deposit'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCryptoWalletRouteImport } from './routes/_authenticated/crypto-wallet'
 import { Route as AuthenticatedCopyTradingRouteImport } from './routes/_authenticated/copy-trading'
@@ -155,6 +156,11 @@ const AuthenticatedGoldMiningRoute = AuthenticatedGoldMiningRouteImport.update({
   path: '/gold-mining',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedDepositRoute = AuthenticatedDepositRouteImport.update({
+  id: '/deposit',
+  path: '/deposit',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -197,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/deposit': typeof AuthenticatedDepositRoute
   '/gold-mining': typeof AuthenticatedGoldMiningRoute
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/kyc': typeof AuthenticatedKycRoute
@@ -226,6 +233,7 @@ export interface FileRoutesByTo {
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/deposit': typeof AuthenticatedDepositRoute
   '/gold-mining': typeof AuthenticatedGoldMiningRoute
   '/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/kyc': typeof AuthenticatedKycRoute
@@ -257,6 +265,7 @@ export interface FileRoutesById {
   '/_authenticated/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/_authenticated/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/deposit': typeof AuthenticatedDepositRoute
   '/_authenticated/gold-mining': typeof AuthenticatedGoldMiningRoute
   '/_authenticated/investment-plans': typeof AuthenticatedInvestmentPlansRoute
   '/_authenticated/kyc': typeof AuthenticatedKycRoute
@@ -288,6 +297,7 @@ export interface FileRouteTypes {
     | '/copy-trading'
     | '/crypto-wallet'
     | '/dashboard'
+    | '/deposit'
     | '/gold-mining'
     | '/investment-plans'
     | '/kyc'
@@ -317,6 +327,7 @@ export interface FileRouteTypes {
     | '/copy-trading'
     | '/crypto-wallet'
     | '/dashboard'
+    | '/deposit'
     | '/gold-mining'
     | '/investment-plans'
     | '/kyc'
@@ -347,6 +358,7 @@ export interface FileRouteTypes {
     | '/_authenticated/copy-trading'
     | '/_authenticated/crypto-wallet'
     | '/_authenticated/dashboard'
+    | '/_authenticated/deposit'
     | '/_authenticated/gold-mining'
     | '/_authenticated/investment-plans'
     | '/_authenticated/kyc'
@@ -538,6 +550,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGoldMiningRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/deposit': {
+      id: '/_authenticated/deposit'
+      path: '/deposit'
+      fullPath: '/deposit'
+      preLoaderRoute: typeof AuthenticatedDepositRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -582,6 +601,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCopyTradingRoute: typeof AuthenticatedCopyTradingRoute
   AuthenticatedCryptoWalletRoute: typeof AuthenticatedCryptoWalletRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDepositRoute: typeof AuthenticatedDepositRoute
   AuthenticatedGoldMiningRoute: typeof AuthenticatedGoldMiningRoute
   AuthenticatedInvestmentPlansRoute: typeof AuthenticatedInvestmentPlansRoute
   AuthenticatedKycRoute: typeof AuthenticatedKycRoute
@@ -604,6 +624,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCopyTradingRoute: AuthenticatedCopyTradingRoute,
   AuthenticatedCryptoWalletRoute: AuthenticatedCryptoWalletRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDepositRoute: AuthenticatedDepositRoute,
   AuthenticatedGoldMiningRoute: AuthenticatedGoldMiningRoute,
   AuthenticatedInvestmentPlansRoute: AuthenticatedInvestmentPlansRoute,
   AuthenticatedKycRoute: AuthenticatedKycRoute,
