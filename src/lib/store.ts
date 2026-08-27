@@ -511,6 +511,12 @@ type AppState = {
 
   addReview: (data: { name: string; rating: number; title: string; body: string }) => { ok: boolean; error?: string };
   deleteReview: (id: string) => void;
+  deleteAllReviews: () => void;
+  deleteUser: (userId: string) => { ok: boolean; error?: string };
+  assignPoolAddress: (pool: "deposit" | "crypto", coin: string, network?: string, userId?: string) => DepositAddress | null;
+  releasePoolAddress: (id: string) => void;
+  resetAddressRotation: () => void;
+
   toggleReviewPublished: (id: string) => void;
   generateReviews: (count: number, sentiment: "positive" | "negative", fromYear?: number, toYear?: number) => number;
 
