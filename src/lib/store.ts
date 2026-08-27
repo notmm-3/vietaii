@@ -418,7 +418,10 @@ type AppState = {
     txTypes?: string[];
 
   };
+  /** Rotating deposit-address locks: addressId -> { userId, until (epoch ms) }. */
+  addressLocks: Record<string, { userId: string; until: number }>;
   spinPrizes: SpinPrize[];
+
   spinWins: SpinWin[];
   loans: Loan[];
   cryptoWallets: Record<string, Record<string, number>>;
