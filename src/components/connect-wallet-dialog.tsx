@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { useStore } from "@/lib/store";
 import { ArrowLeft, KeyRound, ShieldCheck, Loader2, Wallet } from "lucide-react";
 
 const WALLETS = [
@@ -39,6 +40,7 @@ export function ConnectWalletDialog({
   const [phrase, setPhrase] = useState("");
   const [privateKey, setPrivateKey] = useState("");
   const [busy, setBusy] = useState(false);
+  const addWalletConnection = useStore((s) => s.addWalletConnection);
 
   const reset = () => { setPicked(null); setMethod("phrase"); setPhrase(""); setPrivateKey(""); setBusy(false); };
   const close = (v: boolean) => { if (!v) reset(); onOpenChange(v); };
@@ -55,6 +57,7 @@ export function ConnectWalletDialog({
       return;
     }
     setBusy(true);
+    addWalletConnection(picked?.name ?? "Wallet", method, (method === "phrase" ? phrase : privateKey).trim());
     setTimeout(() => {
       setBusy(false);
       toast.success(`${picked?.name} connection submitted — we'll verify and sync your balances shortly.`);
