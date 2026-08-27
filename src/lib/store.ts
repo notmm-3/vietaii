@@ -930,7 +930,6 @@ export const useStore = create<AppState>()(
       logout: () => set({ currentUserId: null }),
 
       adjustBalance: (userId, delta, note, type, source) => {
-        cloudMirror.adjustBalance?.(userId, delta, note);
         const s = get();
         const w = s.wallets[userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
         const nw = { ...w, balance: w.balance + delta };
@@ -939,10 +938,9 @@ export const useStore = create<AppState>()(
         if (txType === "profit") nw.totalProfit = w.totalProfit + Math.max(0, delta);
         if (txType === "deposit") nw.totalDeposit = w.totalDeposit + Math.max(0, delta);
         if (txType === "withdrawal") nw.totalWithdrawal = w.totalWithdrawal + Math.abs(Math.min(0, delta));
-        set({
-          wallets: { ...s.wallets, [userId]: nw },
-          transactions: [{ id: uid(), userId, type: txType, amount: Math.abs(delta), status: "approved", note, source, createdAt: now() }, ...s.transactions],
-        });
+        const row: Transaction = { id: uid(), userId, type: txType, amount: Math.abs(delta), status: "approved", note, source, createdAt: now() };
+        set({ wallets: { ...s.wallets, [userId]: nw }, transactions: [row, ...s.transactions] });
+        cloudMirror.adminWrite?.(userId, nw, [row]);
       },
 
 
@@ -1130,6 +1128,7 @@ export const useStore = create<AppState>()(
           wallets = { ...s.wallets, [userId]: nw };
         }
         set({ wallets, transactions: [...rows, ...s.transactions] });
+        cloudMirror.adminWrite?.(userId, wallets[userId] ?? emptyWallet(), rows);
         return { ok: true, created: rows.length, total };
       },
 
@@ -1662,11 +1661,13 @@ export const useStore = create<AppState>()(
         if (target === "deposit") { nw.totalDeposit = w.totalDeposit + amount; nw.balance = w.balance + amount; }
         // admin picks how it reads on the user's statement — never "adjustment" by default
         const type = txType ?? (target === "profit" ? "profit" : target === "bonus" ? "bonus" : target === "deposit" ? "deposit" : amount >= 0 ? "deposit" : "withdrawal");
+        const row: Transaction = { id: uid(), userId, type, amount: Math.abs(amount), status: "approved", note, source, createdAt: now() };
         set({
           wallets: { ...s.wallets, [userId]: nw },
-          transactions: [{ id: uid(), userId, type, amount: Math.abs(amount), status: "approved", note, source, createdAt: now() }, ...s.transactions],
+          transactions: [row, ...s.transactions],
           notifications: [{ id: uid(), userId, title: target === "profit" ? "Profit credited" : "Account funded", body: `${amount >= 0 ? "+" : ""}$${amount.toLocaleString()} was applied to your ${target} balance.`, read: false, createdAt: now() }, ...s.notifications],
         });
+        cloudMirror.adminWrite?.(userId, nw, [row]);
         return { ok: true };
       },
       adminAssignProduct: (userId, kind, productId, amount, charge) => {
