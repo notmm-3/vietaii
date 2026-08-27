@@ -1408,6 +1408,9 @@ function KycTab() {
                         <Button size="sm" variant="outline" className="text-destructive" onClick={() => { deleteKyc(e.user.id); toast.success("Submission deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                       </>
                     )}
+                    {(!s || s.status === "none") && e.user.verified && (
+                      <Button size="sm" variant="outline" onClick={() => { revokeKyc(e.user.id); toast.success("Verification revoked — the user must complete KYC again"); }}>Revoke verification</Button>
+                    )}
                   </div>
                 </div>
 
