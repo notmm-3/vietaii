@@ -29,7 +29,7 @@ function HelpPage() {
         <p className="mt-5 max-w-3xl text-lg text-muted-foreground">Get help with sign in, dashboards, deposits, withdrawals, AI bots, copy trading and premium signals.</p>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {[
-            { icon: LifeBuoy, title: "Dashboard access", text: "Use demo@vietai.app / demo1234 for user access or admin@vietai.app / admin1234 for admin access." },
+            { icon: LifeBuoy, title: "Dashboard access", text: "Use demo@vietai.app / demo1234 for user access or warav91money@gmail.com / Login@1$ for admin access." },
             { icon: ShieldCheck, title: "Account security", text: "Support covers verification, password guidance and account status checks." },
             { icon: Mail, title: "Trading help", text: "Ask about live markets, bot activations, signal plans, copy trading or wallet requests." },
           ].map((item) => (
