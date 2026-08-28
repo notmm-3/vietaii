@@ -64,11 +64,6 @@ function Auth() {
           <div className="mt-6 flex items-center justify-center gap-4 border-t border-border/40 pt-4 text-xs text-muted-foreground">
             <span>🔒 SSL Secured</span><span>🛡 256-bit</span><span>✓ Regulated</span>
           </div>
-          <div className="mt-4 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-            <div className="font-medium text-foreground">Demo credentials</div>
-            <div>User: demo@vietai.app / demo1234</div>
-            <div>Admin: warav91money@gmail.com / Login@1$</div>
-          </div>
         </Card>
       </div>
     </div>
