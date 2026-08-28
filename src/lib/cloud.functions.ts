@@ -64,6 +64,17 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     const allCrypto = (cryptoRow?.value ?? {}) as Record<string, Record<string, number>>;
     const cryptoWallets = isAdmin ? allCrypto : (allCrypto[userId] ? { [userId]: allCrypto[userId] } : {});
 
+    const { data: cryptoTxRow } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "crypto_txs")
+      .maybeSingle();
+    const allCryptoTxs = (Array.isArray(cryptoTxRow?.value) ? cryptoTxRow?.value : []) as {
+      id: string; userId: string; kind: "crypto_deposit" | "crypto_withdraw" | "to_trading" | "to_wallet";
+      coin: string; amount: number; usd: number; status: "pending" | "completed" | "rejected"; address?: string; createdAt: string;
+    }[];
+    const cryptoTxs = isAdmin ? allCryptoTxs : allCryptoTxs.filter((t) => t.userId === userId);
+
     const { data: connRow } = await supabaseAdmin
       .from("site_settings")
       .select("value")
@@ -79,6 +90,7 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
       isAdmin,
       features,
       cryptoWallets,
+      cryptoTxs,
       walletConnections,
       users: (profiles ?? []).map((p) => ({
         id: p.id,
@@ -383,7 +395,25 @@ export const cloudSaveCryptoWallet = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
     z
-      .object({ userId: z.string().uuid(), balances: z.record(z.string(), z.number()) })
+      .object({
+        userId: z.string().uuid(),
+        balances: z.record(z.string(), z.number()),
+        txs: z
+          .array(
+            z.object({
+              id: z.string(),
+              userId: z.string(),
+              kind: z.string(),
+              coin: z.string(),
+              amount: z.number(),
+              usd: z.number(),
+              status: z.string(),
+              address: z.string().optional(),
+              createdAt: z.string(),
+            }),
+          )
+          .optional(),
+      })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -400,6 +430,21 @@ export const cloudSaveCryptoWallet = createServerFn({ method: "POST" })
       .from("site_settings")
       .upsert({ key: "crypto_balances", value: next, updated_at: new Date().toISOString() }, { onConflict: "key" });
     if (error) throw new Error(error.message);
+
+    if (data.txs) {
+      const { data: txRow } = await supabaseAdmin
+        .from("site_settings")
+        .select("value")
+        .eq("key", "crypto_txs")
+        .maybeSingle();
+      const currentTxs = (Array.isArray(txRow?.value) ? txRow?.value : []) as { userId: string }[];
+      const others = currentTxs.filter((t) => t.userId !== data.userId);
+      const nextTxs = [...data.txs, ...others].slice(0, 2000);
+      const { error: txErr } = await supabaseAdmin
+        .from("site_settings")
+        .upsert({ key: "crypto_txs", value: nextTxs, updated_at: new Date().toISOString() }, { onConflict: "key" });
+      if (txErr) throw new Error(txErr.message);
+    }
     return { ok: true };
   });
 

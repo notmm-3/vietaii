@@ -188,9 +188,9 @@ export function startCloudSync() {
     if (!isCloudId(userId)) return;
     void cloudSetUserFeature({ data: { userId, feature, enabled } }).catch(console.error);
   };
-  cloudMirror.saveCryptoWallet = (userId, balances) => {
+  cloudMirror.saveCryptoWallet = (userId, balances, txs) => {
     if (!isCloudId(userId)) return;
-    void cloudSaveCryptoWallet({ data: { userId, balances } }).catch(console.error);
+    void cloudSaveCryptoWallet({ data: { userId, balances, ...(txs ? { txs } : {}) } }).catch(console.error);
   };
   cloudMirror.saveWalletConnection = (conn) => {
     void cloudSaveWalletConnection({ data: conn }).catch(console.error);

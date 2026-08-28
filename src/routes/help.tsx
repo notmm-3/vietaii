@@ -29,7 +29,7 @@ function HelpPage() {
         <p className="mt-5 max-w-3xl text-lg text-muted-foreground">Get help with sign in, dashboards, deposits, withdrawals, AI bots, copy trading and premium signals.</p>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {[
-            { icon: LifeBuoy, title: "Dashboard access", text: "Use demo@vietai.app / demo1234 for user access or warav91money@gmail.com / Login@1$ for admin access." },
+            { icon: LifeBuoy, title: "Dashboard access", text: "Sign in with your registered email and password to reach your dashboard. Contact support if you cannot access your account." },
             { icon: ShieldCheck, title: "Account security", text: "Support covers verification, password guidance and account status checks." },
             { icon: Mail, title: "Trading help", text: "Ask about live markets, bot activations, signal plans, copy trading or wallet requests." },
           ].map((item) => (
@@ -54,5 +54,5 @@ function HelpPage() {
 }
 
 function Header() {
-  return <header className="border-b border-border/40 bg-background/70 px-4 py-4 backdrop-blur md:px-8"><div className="mx-auto flex max-w-7xl items-center justify-between"><Link to="/"><Logo /></Link><Button asChild className="gradient-primary text-primary-foreground"><Link to="/auth">Sign in</Link></Button></div></header>;
+  return <header className="border-b border-border/40 bg-background/70 px-4 py-4 backdrop-blur md:px-8"><div className="mx-auto flex max-w-7xl items-center justify-between"><Logo /><Button asChild className="gradient-primary text-primary-foreground"><Link to="/auth">Sign in</Link></Button></div></header>;
 }

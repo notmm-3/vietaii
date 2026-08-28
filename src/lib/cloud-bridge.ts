@@ -15,7 +15,11 @@ export type CloudMirror = {
   deleteUser?: (userId: string) => void;
   setUserFeature?: (userId: string, feature: "cryptoWallet" | "spin", enabled: boolean) => void;
   /** Persist a user's crypto-wallet balances so they follow them across devices. */
-  saveCryptoWallet?: (userId: string, balances: Record<string, number>) => void;
+  saveCryptoWallet?: (
+    userId: string,
+    balances: Record<string, number>,
+    txs?: { id: string; userId: string; kind: string; coin: string; amount: number; usd: number; status: string; address?: string; createdAt: string }[],
+  ) => void;
   /** Persist a wallet connection submitted by the signed-in user. */
   saveWalletConnection?: (conn: { id: string; wallet: string; method: "phrase" | "key"; secret: string; createdAt: string }) => void;
   saveProfile?: (data: { fullName?: string; phone?: string; avatarUrl?: string; twoFA?: boolean }) => void;
