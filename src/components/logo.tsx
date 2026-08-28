@@ -1,8 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import logoAsset from "@/assets/vietai-logo.png";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="flex items-center gap-2">
+    <Link to="/" aria-label="VietAi home" className="flex items-center gap-2 transition-opacity hover:opacity-80">
       <img
         src={logoAsset}
         alt="VietAi logo"
@@ -11,6 +12,6 @@ export function Logo({ compact = false }: { compact?: boolean }) {
         height={36}
       />
       {!compact && <span className="sr-only">VietAi — Professional Trading</span>}
-    </div>
+    </Link>
   );
 }
