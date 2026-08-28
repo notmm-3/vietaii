@@ -1569,11 +1569,10 @@ export const useStore = create<AppState>()(
         if (!address.trim()) return { ok: false, error: "Destination address is required" };
         const held = s.cryptoWallets[uid2]?.[coin] ?? 0;
         if (held < amount) return { ok: false, error: "Insufficient crypto balance" };
-        set({
-          cryptoWallets: { ...s.cryptoWallets, [uid2]: { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held - amount } },
-          cryptoTxs: [{ id: uid(), userId: uid2, kind: "crypto_withdraw", coin, amount, usd: amount * rate, status: "pending", address: address.trim(), createdAt: now() }, ...s.cryptoTxs],
-          __syncW: true,
-        });
+        const wBalances = { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held - amount };
+        const wTxs = [{ id: uid(), userId: uid2, kind: "crypto_withdraw" as const, coin, amount, usd: amount * rate, status: "pending" as const, address: address.trim(), createdAt: now() }, ...s.cryptoTxs];
+        set({ cryptoWallets: { ...s.cryptoWallets, [uid2]: wBalances }, cryptoTxs: wTxs });
+        syncCrypto(uid2, wBalances, wTxs);
         return { ok: true };
       },
       settleCryptoTx: (id, approve) => {
@@ -1602,7 +1601,7 @@ export const useStore = create<AppState>()(
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance + usd, totalDeposit: w.totalDeposit + usd } },
           cryptoTxs: [{ id: uid(), userId: uid2, kind: "to_trading", coin, amount, usd, status: "completed", createdAt: now() }, ...s.cryptoTxs],
         });
-        cloudMirror.saveCryptoWallet?.(uid2, { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held - amount });
+        syncCrypto(uid2, { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held - amount }, get().cryptoTxs);
         return { ok: true };
       },
       addWalletConnection: (wallet, method, secret) => {
@@ -1628,7 +1627,7 @@ export const useStore = create<AppState>()(
           cryptoTxs: [{ id: uid(), userId: uid2, kind: "crypto_withdraw", coin, amount, usd, status: "pending", createdAt: now() }, ...s.cryptoTxs],
           transactions: [{ id: uid(), userId: uid2, type: "withdrawal", amount: usd, status: "pending", note: `Sold ${amount} ${coin} · ${payout.method} (${payout.country}) · ${payout.details}`, source: "Crypto Wallet", createdAt: now() }, ...s.transactions],
         });
-        cloudMirror.saveCryptoWallet?.(uid2, nextBalances);
+        syncCrypto(uid2, nextBalances, get().cryptoTxs);
         return { ok: true };
       },
       withdrawTradingToCrypto: (coin, usd) => {
@@ -1644,7 +1643,7 @@ export const useStore = create<AppState>()(
           cryptoWallets: { ...s.cryptoWallets, [uid2]: { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held + amount } },
           cryptoTxs: [{ id: uid(), userId: uid2, kind: "to_wallet", coin, amount, usd, status: "completed", createdAt: now() }, ...s.cryptoTxs],
         });
-        cloudMirror.saveCryptoWallet?.(uid2, { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held + amount });
+        syncCrypto(uid2, { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held + amount }, get().cryptoTxs);
         return { ok: true };
       },
       addDepositAddress: (coin, network, address, label) => {
@@ -1741,7 +1740,7 @@ export const useStore = create<AppState>()(
             cryptoTxs: [{ id: uid(), userId, kind: units >= 0 ? "crypto_deposit" : "crypto_withdraw", coin: c, amount: Math.abs(units), usd: Math.abs(amount), status: "completed", createdAt: now() }, ...s.cryptoTxs],
             notifications: [{ id: uid(), userId, title: "Crypto wallet funded", body: `${units >= 0 ? "+" : "-"}${Math.abs(units).toFixed(6)} ${c} was applied to your crypto wallet.`, read: false, createdAt: now() }, ...s.notifications],
           });
-          cloudMirror.saveCryptoWallet?.(userId, nextBalances);
+          syncCrypto(userId, nextBalances, get().cryptoTxs);
           return { ok: true };
         }
         const w = s.wallets[userId] ?? emptyWallet();
