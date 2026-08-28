@@ -43,5 +43,5 @@ function CareersPage() {
 }
 
 function Header() {
-  return <header className="border-b border-border/40 bg-background/70 px-4 py-4 backdrop-blur md:px-8"><div className="mx-auto flex max-w-7xl items-center justify-between"><Link to="/"><Logo /></Link><Button asChild className="gradient-primary text-primary-foreground"><Link to="/help">Contact Support</Link></Button></div></header>;
+  return <header className="border-b border-border/40 bg-background/70 px-4 py-4 backdrop-blur md:px-8"><div className="mx-auto flex max-w-7xl items-center justify-between"><Logo /><Button asChild className="gradient-primary text-primary-foreground"><Link to="/help">Contact Support</Link></Button></div></header>;
 }

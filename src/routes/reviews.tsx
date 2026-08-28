@@ -53,7 +53,7 @@ function ReviewsPage() {
     <main className="min-h-screen bg-background">
       <header className="border-b border-border/40 bg-background/70 px-4 py-4 backdrop-blur md:px-8">
         <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <Link to="/"><Logo /></Link>
+          <Logo />
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Button asChild className="gradient-primary text-primary-foreground"><Link to="/auth">Sign in</Link></Button>
