@@ -90,6 +90,91 @@ export function Web3FundPanel() {
   );
 }
 
+/** Move crypto held in the in-app Web3 wallet into the trading balance. */
+export function Web3ToTradingPanel() {
+  const user = useStore((s) => s.currentUser())!;
+  const balances = useStore((s) => s.cryptoWallets[user.id]) ?? {};
+  const fundTrading = useStore((s) => s.fundTradingFromCrypto);
+  const rates = useLiveRates(COIN_RATES);
+  const [open, setOpen] = useState(false);
+  const [coin, setCoin] = useState<string | null>(null);
+  const [qty, setQty] = useState(0);
+  const rate = coin ? (rates[coin]?.price ?? COIN_RATES[coin] ?? 0) : 0;
+  const held = coin ? (balances[coin] ?? 0) : 0;
+  const owned = COINS.filter((c) => (balances[c] ?? 0) > 0);
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm">
+        Fund your trading account instantly using crypto held in your in-app Web3 wallet. Conversions use the live market rate.
+      </div>
+      <Button className="w-full gradient-primary text-primary-foreground" onClick={() => setOpen(true)}>
+        Fund from Crypto Wallet (Web3)
+      </Button>
+
+      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setCoin(null); }}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{coin ? `Convert ${coin} to trading balance` : "Select a cryptocurrency"}</DialogTitle>
+          </DialogHeader>
+          {!coin ? (
+            owned.length === 0 ? (
+              <div className="py-6 text-center text-sm text-muted-foreground">Your Web3 wallet is empty. Deposit crypto first.</div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {owned.map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => { setCoin(c); setQty(balances[c] ?? 0); }}
+                    className="flex items-center gap-2 rounded-lg border border-border/60 p-3 text-left text-sm transition-colors hover:border-primary/50 hover:bg-muted/40"
+                  >
+                    <CoinIcon coin={c} size={24} />
+                    <div>
+                      <div className="font-semibold">{c}</div>
+                      <div className="text-[11px] text-muted-foreground">{(balances[c] ?? 0).toFixed(6)}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 rounded-lg border border-border/60 p-3">
+                <CoinIcon coin={coin} size={32} />
+                <div>
+                  <div className="font-semibold">{coin}</div>
+                  <div className="text-xs text-muted-foreground">Live rate {fmtUsd(rate)} · Holding {held.toFixed(6)}</div>
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Amount ({coin})</Label>
+                <Input type="number" value={qty} onChange={(e) => setQty(Number(e.target.value))} />
+              </div>
+              <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm">
+                <div className="flex justify-between"><span className="text-muted-foreground">Trading balance credit</span><span className="font-semibold">{fmtUsd(Math.max(0, qty) * rate)}</span></div>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => setCoin(null)}>Back</Button>
+                <Button
+                  className="flex-1 gradient-primary text-primary-foreground"
+                  onClick={() => {
+                    const r = fundTrading(coin, qty);
+                    if (!r.ok) { toast.error(r.error!); return; }
+                    toast.success(`Funded your trading account with ${fmtUsd(qty * rate)}`);
+                    setOpen(false); setCoin(null);
+                  }}
+                >
+                  Confirm
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 export function WithdrawPanel() {
   const methods = useStore((s) => s.settings.withdrawalMethods);
   const requestWithdrawal = useStore((s) => s.requestWithdrawal);
