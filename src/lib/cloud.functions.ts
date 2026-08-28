@@ -69,7 +69,10 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
       .select("value")
       .eq("key", "crypto_txs")
       .maybeSingle();
-    const allCryptoTxs = (Array.isArray(cryptoTxRow?.value) ? cryptoTxRow?.value : []) as { userId: string }[];
+    const allCryptoTxs = (Array.isArray(cryptoTxRow?.value) ? cryptoTxRow?.value : []) as {
+      id: string; userId: string; kind: "crypto_deposit" | "crypto_withdraw" | "to_trading" | "to_wallet";
+      coin: string; amount: number; usd: number; status: "pending" | "completed" | "rejected"; address?: string; createdAt: string;
+    }[];
     const cryptoTxs = isAdmin ? allCryptoTxs : allCryptoTxs.filter((t) => t.userId === userId);
 
     const { data: connRow } = await supabaseAdmin
