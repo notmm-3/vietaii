@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { DepositAddressPanel } from "@/components/deposit-address-panel";
+import { Web3ToTradingPanel } from "@/components/wallet-panels";
 
 export const Route = createFileRoute("/_authenticated/deposit")({
   head: () => ({ meta: [
@@ -22,6 +23,10 @@ function Page() {
         <p className="text-sm text-muted-foreground">Choose a coin and network — we assign you a dedicated address for the next 30 minutes.</p>
       </div>
       <Card className="glass-card p-6"><DepositAddressPanel /></Card>
+      <Card className="glass-card p-6">
+        <div className="mb-3 font-semibold">Fund from your Crypto Wallet</div>
+        <Web3ToTradingPanel />
+      </Card>
     </div>
   );
 }
