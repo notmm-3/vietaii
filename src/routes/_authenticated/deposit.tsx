@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { DepositAddressPanel } from "@/components/deposit-address-panel";
+import { Web3ToTradingPanel } from "@/components/wallet-panels";
 
 export const Route = createFileRoute("/_authenticated/deposit")({
   head: () => ({ meta: [
