@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as CompanyRouteImport } from './routes/company'
@@ -43,6 +44,11 @@ import { Route as AuthenticatedCopyTradingRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAiBotsRouteImport } from './routes/_authenticated/ai-bots'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReviewsRoute = ReviewsRouteImport.update({
   id: '/reviews',
   path: '/reviews',
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/company': typeof CompanyRoute
   '/help': typeof HelpRoute
   '/reviews': typeof ReviewsRoute
+  '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/ai-bots': typeof AuthenticatedAiBotsRoute
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
@@ -256,6 +263,7 @@ export interface FileRoutesByTo {
   '/company': typeof CompanyRoute
   '/help': typeof HelpRoute
   '/reviews': typeof ReviewsRoute
+  '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/ai-bots': typeof AuthenticatedAiBotsRoute
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/company': typeof CompanyRoute
   '/help': typeof HelpRoute
   '/reviews': typeof ReviewsRoute
+  '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/ai-bots': typeof AuthenticatedAiBotsRoute
   '/_authenticated/copy-trading': typeof AuthenticatedCopyTradingRoute
@@ -328,6 +337,7 @@ export interface FileRouteTypes {
     | '/company'
     | '/help'
     | '/reviews'
+    | '/terms'
     | '/admin'
     | '/ai-bots'
     | '/copy-trading'
@@ -362,6 +372,7 @@ export interface FileRouteTypes {
     | '/company'
     | '/help'
     | '/reviews'
+    | '/terms'
     | '/admin'
     | '/ai-bots'
     | '/copy-trading'
@@ -397,6 +408,7 @@ export interface FileRouteTypes {
     | '/company'
     | '/help'
     | '/reviews'
+    | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/ai-bots'
     | '/_authenticated/copy-trading'
@@ -433,11 +445,19 @@ export interface RootRouteChildren {
   CompanyRoute: typeof CompanyRoute
   HelpRoute: typeof HelpRoute
   ReviewsRoute: typeof ReviewsRoute
+  TermsRoute: typeof TermsRoute
   PlatformSlugRoute: typeof PlatformSlugRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reviews': {
       id: '/reviews'
       path: '/reviews'
@@ -738,6 +758,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompanyRoute: CompanyRoute,
   HelpRoute: HelpRoute,
   ReviewsRoute: ReviewsRoute,
+  TermsRoute: TermsRoute,
   PlatformSlugRoute: PlatformSlugRoute,
 }
 export const routeTree = rootRouteImport

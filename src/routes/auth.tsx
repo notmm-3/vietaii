@@ -144,7 +144,7 @@ function RegisterForm() {
     <form onSubmit={submit} className="space-y-4">
       <div className="text-center">
         <h1 className="font-[Space_Grotesk] text-2xl font-bold">Create Account</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Get a $50 welcome bonus</p>
+        <p className="mt-1 text-sm text-muted-foreground">Join VietAi in less than a minute</p>
       </div>
       <div className="space-y-2"><Label>Full name</Label>
         <div className="relative"><User className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -156,7 +156,7 @@ function RegisterForm() {
           <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="pl-9" required />
         </div>
       </div>
-      <div className="space-y-2"><Label>Phone (optional)</Label>
+      <div className="space-y-2"><Label>Phone</Label>
         <div className="relative"><Phone className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="pl-9" />
         </div>
