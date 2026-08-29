@@ -438,12 +438,12 @@ function Landing() {
           <div>
             <div className="mb-3 text-sm font-semibold">Platform</div>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/live-markets" className="hover:text-foreground">Live Markets</Link></li>
-              <li><Link to="/ai-bots" className="hover:text-foreground">AI Bots</Link></li>
-            <li><Link to="/mining" className="hover:text-foreground">Mining</Link></li>
-            <li><Link to="/gold-mining" className="hover:text-foreground">Gold Mining</Link></li>
-              <li><Link to="/copy-trading" className="hover:text-foreground">Copy Trading</Link></li>
-              <li><Link to="/signals" className="hover:text-foreground">Premium Signals</Link></li>
+              <li><Link to="/platform/$slug" params={{ slug: "live-markets" }} className="hover:text-foreground">Live Markets</Link></li>
+              <li><Link to="/platform/$slug" params={{ slug: "ai-bots" }} className="hover:text-foreground">AI Bots</Link></li>
+            <li><Link to="/platform/$slug" params={{ slug: "mining" }} className="hover:text-foreground">Mining</Link></li>
+            <li><Link to="/platform/$slug" params={{ slug: "gold-mining" }} className="hover:text-foreground">Gold Mining</Link></li>
+              <li><Link to="/platform/$slug" params={{ slug: "copy-trading" }} className="hover:text-foreground">Copy Trading</Link></li>
+              <li><Link to="/platform/$slug" params={{ slug: "premium-signals" }} className="hover:text-foreground">Premium Signals</Link></li>
             </ul>
           </div>
           <div>
