@@ -415,6 +415,7 @@ type AppState = {
   miningContracts: MiningContract[];
   reviews: Review[];
   supportMessages: SupportMessage[];
+  sentEmails: SentEmail[];
   investmentPlans: InvestmentPlan[];
   investments: Investment[];
   settings: {
