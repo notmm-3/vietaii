@@ -6,7 +6,8 @@ import {
   useRouter,
   HeadContent,
   Scripts,
-  ,useRouterState } from "@tanstack/react-router";
+  useRouterState,
+} from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -14,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { startCloudSync } from "@/lib/cloud";
 import { LiveChat } from "@/components/live-chat";
+import { useStore } from "@/lib/store";
 
 function NotFoundComponent() {
   return (
