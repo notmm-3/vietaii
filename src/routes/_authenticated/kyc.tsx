@@ -101,7 +101,6 @@ function AddressAutocomplete({ value, onChange }: { value: string; onChange: (v:
           ))}
         </div>
       )}
-      <p className="mt-1 text-xs text-muted-foreground">Worldwide address lookup — pick a suggestion for faster approval.</p>
     </div>
   );
 }

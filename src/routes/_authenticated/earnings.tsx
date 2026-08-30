@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
-import { Bot, Copy, Cpu, Gem, Radio, Zap, CircleDollarSign, PieChart, TrendingUp } from "lucide-react";
+import { Bot, Copy, Cpu, Gem, Radio, Zap, CircleDollarSign, PieChart, TrendingUp, Receipt } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/earnings")({
   head: () => ({ meta: [
@@ -29,7 +29,7 @@ type Row = {
   date: string;
 };
 
-const GROUPS = ["All", "AI Bots", "Copy Trading", "Mining", "Gold Mining", "Premium Signals", "Live Trades", "Investment Plans", "Loans"] as const;
+const GROUPS = ["All", "AI Bots", "Copy Trading", "Mining", "Gold Mining", "Premium Signals", "Live Trades", "Investment Plans", "Loans", "Account Statement"] as const;
 
 const ICONS: Record<string, typeof Bot> = {
   "AI Bots": Bot,
@@ -40,6 +40,13 @@ const ICONS: Record<string, typeof Bot> = {
   "Live Trades": Radio,
   "Investment Plans": PieChart,
   "Loans": CircleDollarSign,
+  "Account Statement": Receipt,
+};
+
+/** Map a transaction source onto one of the product groups, or the statement group. */
+const sourceGroup = (source?: string) => {
+  const g = (source ?? "").trim();
+  return GROUPS.includes(g as (typeof GROUPS)[number]) && g !== "All" ? g : "Account Statement";
 };
 
 function Page() {
@@ -77,6 +84,18 @@ function Page() {
     }
     for (const l of mine(s.loans)) {
       out.push({ id: l.id, group: "Loans", title: `Loan · ${l.days} days`, invested: l.amount, earned: -(l.fee + l.interest), status: l.status, date: l.createdAt });
+    }
+    for (const t of mine(s.transactions)) {
+      if (t.type === "withdrawal" || t.type === "deposit") continue;
+      out.push({
+        id: t.id,
+        group: sourceGroup(t.source),
+        title: t.note ?? `${t.type.charAt(0).toUpperCase()}${t.type.slice(1)}`,
+        invested: 0,
+        earned: t.status === "rejected" ? 0 : t.amount,
+        status: t.status,
+        date: t.createdAt,
+      });
     }
     return out.sort((a, b) => (a.date < b.date ? 1 : -1));
   }, [s, user.id]);

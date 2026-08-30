@@ -11,9 +11,10 @@ import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYP
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug, Link2, Mail } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug, Link2, Mail , Send } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmailTemplatesTab } from "@/components/admin-email-templates";
+import { SendEmailTab } from "@/components/admin-send-email";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [
@@ -62,6 +63,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
   { group: "System", items: [
     { id: "generators", label: "Bulk Generators", icon: Sparkles, render: () => <GeneratorsTab /> },
     { id: "emails", label: "Email Templates", icon: Mail, render: () => <EmailTemplatesTab /> },
+    { id: "sendmail", label: "Send Email", icon: Send, render: () => <SendEmailTab /> },
     { id: "settings", label: "Settings", icon: Settings, render: () => <SettingsTab /> },
   ]},
 ];

@@ -104,7 +104,7 @@ function Page() {
             <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
               <Wallet className="h-3.5 w-3.5" /> Total crypto value
             </div>
-            <div className="font-[Space_Grotesk] text-4xl font-bold gradient-text">{fmtUsd(totalUsd)}</div>
+            <div className="font-[Space_Grotesk] break-all text-2xl font-bold leading-tight gradient-text sm:text-3xl">{fmtUsd(totalUsd)}</div>
             <div className="mt-1 flex items-center gap-1 text-xs text-success">
               <Activity className="h-3.5 w-3.5" /> Realtime prices across {COINS.length} assets
             </div>

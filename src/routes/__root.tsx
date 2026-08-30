@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  useRouterState,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
@@ -14,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { startCloudSync } from "@/lib/cloud";
 import { LiveChat } from "@/components/live-chat";
+import { useStore } from "@/lib/store";
 
 function NotFoundComponent() {
   return (
@@ -126,12 +128,16 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
+  const signedIn = useStore((st) => !!st.currentUserId);
+  // Floating chat: public pages always, and only the support pages once signed in.
+  const showChat = !signedIn || pathname === "/support" || pathname === "/help";
   useEffect(() => { startCloudSync(); }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
-      <LiveChat />
+      {showChat && <LiveChat />}
       <Toaster position="top-right" richColors />
     </QueryClientProvider>
   );
