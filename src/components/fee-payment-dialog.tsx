@@ -40,7 +40,7 @@ export function FeePaymentDialog({
 
         <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
           <div className="text-xs uppercase tracking-widest text-muted-foreground">Amount due</div>
-          <div className="font-[Space_Grotesk] text-3xl font-bold gradient-text">{fmtUsd(amountUsd)}</div>
+          <div className="font-[Space_Grotesk] break-all text-xl font-bold leading-tight gradient-text sm:text-2xl">{fmtUsd(amountUsd)}</div>
         </div>
 
         {!method ? (
