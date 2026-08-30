@@ -286,6 +286,16 @@ export type SupportMessage = {
   createdAt: string;
 };
 
+export type SentEmail = {
+  id: string;
+  to: string;
+  userId: string | null;
+  subject: string;
+  body: string;
+  template?: string;
+  createdAt: string;
+};
+
 export type FeatureKey = "cryptoWallet" | "spin";
 
 export const COIN_RATES: Record<string, number> = {
@@ -591,6 +601,8 @@ type AppState = {
   // support inbox
   sendSupportMessage: (data: { subject: string; body: string; name?: string; email?: string; channel?: "ticket" | "chat"; aiReply?: string }) => { ok: boolean; error?: string };
   replySupportMessage: (id: string, reply: string) => void;
+  sendAdminEmail: (data: { to: string; subject: string; body: string; template?: string }) => { ok: boolean; error?: string };
+  deleteSentEmail: (id: string) => void;
   deleteSupportMessage: (id: string) => void;
 
   // withdrawal methods
@@ -849,6 +861,7 @@ export const useStore = create<AppState>()(
       investmentPlans: seedInvestmentPlans,
       investments: [],
       supportMessages: [],
+      sentEmails: [],
       settings: {
         transferFeePct: 1.5, transferFeeFlat: 2,
         loanFeePct: 2, loanFeeFlat: 10, loanDailyRatePct: 0.12,
@@ -1850,6 +1863,20 @@ export const useStore = create<AppState>()(
             : s.notifications,
         });
       },
+      sendAdminEmail: ({ to, subject, body, template }) => {
+        const s = get();
+        const email = to.trim().toLowerCase();
+        if (!email || !subject.trim() || !body.trim()) return { ok: false, error: "Recipient, subject and message are required" };
+        const target = s.users.find((u) => u.email.toLowerCase() === email) ?? null;
+        set({
+          sentEmails: [{ id: uid(), to: email, userId: target?.id ?? null, subject: subject.trim(), body: body.trim(), template, createdAt: now() }, ...s.sentEmails],
+          notifications: target
+            ? [{ id: uid(), userId: target.id, title: subject.trim(), body: body.trim(), read: false, createdAt: now() }, ...s.notifications]
+            : s.notifications,
+        });
+        return { ok: true };
+      },
+      deleteSentEmail: (id) => set({ sentEmails: get().sentEmails.filter((e) => e.id !== id) }),
       deleteSupportMessage: (id) => set({ supportMessages: get().supportMessages.filter((m) => m.id !== id) }),
 
       toggleWithdrawalMethod: (id) => set({ settings: { ...get().settings, withdrawalMethods: get().settings.withdrawalMethods.map((m) => m.id === id ? { ...m, active: !m.active } : m) } }),
