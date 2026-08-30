@@ -6,7 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
-} from "@tanstack/react-router";
+  ,useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -126,6 +126,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
+  const signedIn = useStore((st) => !!st.currentUserId);
+  // Floating chat: public pages always, and only the support pages once signed in.
+  const showChat = !signedIn || pathname === "/support" || pathname === "/help";
   useEffect(() => { startCloudSync(); }, []);
 
   return (
