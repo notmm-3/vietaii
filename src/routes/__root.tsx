@@ -131,7 +131,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
-      <LiveChat />
+      {showChat && <LiveChat />}
       <Toaster position="top-right" richColors />
     </QueryClientProvider>
   );
