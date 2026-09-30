@@ -32,6 +32,17 @@ function RuleEditor({ rule, onChange }: { rule: AutoRule; onChange: (r: AutoRule
   );
 }
 
+async function hasSession() {
+  const { supabase } = await import("@/integrations/supabase/client");
+  const { data } = await supabase.auth.getSession();
+  return !!data.session;
+}
+
+async function guarded<T>(fn: () => Promise<T>): Promise<T> {
+  if (!(await hasSession())) throw new Error("Your session expired — please sign in again to manage admin settings.");
+  return fn();
+}
+
 export function AdminRightsTab() {
   const users = useStore((s) => s.users);
   const load = useServerFn(getAdminControl);
@@ -42,7 +53,7 @@ export function AdminRightsTab() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
-  const refresh = () => load().then((r) => { setAdminIds(r.adminIds); setMax(r.maxAdmins); }).catch((e) => toast.error(e.message));
+  const refresh = () => guarded(() => load()).then((r) => { setAdminIds(r.adminIds); setMax(r.maxAdmins); }).catch((e) => toast.error(e.message));
   useEffect(() => { void refresh(); }, []);
 
   const list = users.filter((u) => (u.email + u.fullName).toLowerCase().includes(q.toLowerCase()));
@@ -51,7 +62,7 @@ export function AdminRightsTab() {
       <Card className="glass-card p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div><Label>Maximum number of admins</Label><Input type="number" min={1} value={max} onChange={(e) => setMax(Number(e.target.value))} className="w-32" /></div>
-          <Button onClick={() => saveLimit({ data: { max } }).then(() => toast.success("Admin limit saved")).catch((e) => toast.error(e.message))}>Save limit</Button>
+          <Button onClick={() => guarded(() => saveLimit({ data: { max } })).then(() => toast.success("Admin limit saved")).catch((e) => toast.error(e.message))}>Save limit</Button>
           <Badge variant="outline">{adminIds.length} / {max} admins</Badge>
         </div>
       </Card>
@@ -68,7 +79,7 @@ export function AdminRightsTab() {
                   <Button size="sm" variant={isAdm ? "outline" : "default"} disabled={busy === u.id}
                     onClick={async () => {
                       setBusy(u.id);
-                      try { await toggle({ data: { userId: u.id, admin: !isAdm } }); toast.success(isAdm ? "Admin rights removed" : "Admin rights granted"); await refresh(); }
+                      try { await guarded(() => toggle({ data: { userId: u.id, admin: !isAdm } })); toast.success(isAdm ? "Admin rights removed" : "Admin rights granted"); await refresh(); }
                       catch (e) { toast.error((e as Error).message); }
                       finally { setBusy(null); }
                     }}>
@@ -93,10 +104,10 @@ export function AutoTradeTab() {
   const [q, setQ] = useState("");
 
   useEffect(() => {
-    load().then((r) => { setDef(r.auto.default ?? DEFAULT_AUTO_RULE); setRules(r.auto.users ?? {}); }).catch((e) => toast.error(e.message));
+    guarded(() => load()).then((r) => { setDef(r.auto.default ?? DEFAULT_AUTO_RULE); setRules(r.auto.users ?? {}); }).catch((e) => toast.error(e.message));
   }, []);
 
-  const persist = () => save({ data: { default: def, users: rules } }).then(() => toast.success("Auto Trade AI settings saved")).catch((e) => toast.error(e.message));
+  const persist = () => guarded(() => save({ data: { default: def, users: rules } })).then(() => toast.success("Auto Trade AI settings saved")).catch((e) => toast.error(e.message));
   const list = users.filter((u) => (u.email + u.fullName).toLowerCase().includes(q.toLowerCase()));
 
   return (
