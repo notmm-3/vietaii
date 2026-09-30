@@ -13,6 +13,7 @@ import {
   cloudSetUserFeature,
   cloudSettleTransaction,
 } from "./cloud.functions";
+import { markSessionAlive, enforceBrowserSession } from "./session-guard";
 import { cloudMirror, isCloudId } from "./cloud-bridge";
 import { useStore, type Transaction, type Wallet } from "./store";
 
@@ -23,6 +24,7 @@ const isBrowser = typeof window !== "undefined";
 export async function cloudSignIn(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
   if (error) return { ok: false, error: error.message };
+  markSessionAlive();
   const res = await refreshCloud();
   if (!res.ok) return res;
   const user = useStore.getState().currentUser();
@@ -50,6 +52,7 @@ export async function cloudSignUp(data: {
   });
   if (error) return { ok: false, error: error.message };
   if (!res.session) return { ok: true, needsEmailConfirm: true };
+  markSessionAlive();
   await refreshCloud();
   return { ok: true };
 }
@@ -199,7 +202,7 @@ export function startCloudSync() {
     void cloudSaveProfile({ data: payload }).catch(console.error);
   };
 
-  void refreshCloud();
+  void enforceBrowserSession().then(() => refreshCloud());
 
   supabase.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT") {
