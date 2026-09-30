@@ -149,7 +149,7 @@ export function ConnectWalletDialog({
               <span>Your credentials are encrypted in transit and are only used to read balances for this connection.</span>
             </div>
 
-            <Button className="w-full gradient-primary text-primary-foreground" disabled={busy} onClick={submit}>
+            <Button className="w-full gradient-primary text-primary-foreground" loading={busy} onClick={submit}>
               {busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Connecting…</> : <><KeyRound className="mr-2 h-4 w-4" /> Connect wallet</>}
             </Button>
           </div>

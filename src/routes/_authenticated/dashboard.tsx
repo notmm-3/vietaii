@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ConnectWalletDialog } from "@/components/connect-wallet-dialog";
 import {
   ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Wallet as WalletIcon, X,
@@ -43,6 +44,17 @@ function Dashboard() {
     if (!res.ok) { toast.error(res.error!); return; }
     toast.success(`${side.toUpperCase()} order executed on ${asset}`);
   };
+
+  if (!wallet) return (
+    <div className="space-y-4">
+      <Skeleton className="h-9 w-64" />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Skeleton className="h-48" />
+        <div className="grid grid-cols-2 gap-4 lg:col-span-2">{[0,1,2,3].map((i) => <Skeleton key={i} className="h-24" />)}</div>
+      </div>
+      <Skeleton className="h-64" />
+    </div>
+  );
 
   return (
     <div className="space-y-4">
