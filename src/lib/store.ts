@@ -67,6 +67,19 @@ export type Trade = {
 
 export type AutoTradeRule = { outcome: "profit" | "loss" | "random"; minPct: number; maxPct: number; winRate: number };
 
+export function tradeOutcome(t: Trade): { win: boolean; pnl: number } {
+  if (t.rule) {
+    const r = t.rule;
+    const win = r.outcome === "profit" ? true : r.outcome === "loss" ? false : Math.random() * 100 < r.winRate;
+    const lo = Math.max(0, Math.min(r.minPct, r.maxPct)), hi = Math.max(r.minPct, r.maxPct);
+    const pct = (lo + Math.random() * (hi - lo)) / 100;
+    return { win, pnl: win ? t.amount * pct : -Math.min(t.amount * pct, t.amount) };
+  }
+  const win = Math.random() > 0.42;
+  const lev = Math.min(t.leverage, 10);
+  return { win, pnl: win ? t.amount * (0.05 + Math.random() * 0.15) * lev : -t.amount * (0.03 + Math.random() * 0.1) * lev };
+}
+
 export type Bot = {
   id: string;
   name: string;
@@ -1036,19 +1049,7 @@ export const useStore = create<AppState>()(
         const s = get();
         const t = s.trades.find((x) => x.id === id);
         if (!t || t.status !== "open") return;
-        let win: boolean; let pnl: number;
-        if (t.rule) {
-          const r = t.rule;
-          win = r.outcome === "profit" ? true : r.outcome === "loss" ? false : Math.random() * 100 < r.winRate;
-          const lo = Math.max(0, Math.min(r.minPct, r.maxPct)), hi = Math.max(r.minPct, r.maxPct);
-          const pct = (lo + Math.random() * (hi - lo)) / 100;
-          pnl = (win ? 1 : -1) * Math.min(t.amount * pct, win ? Infinity : t.amount);
-        } else {
-          win = Math.random() > 0.42;
-          pnl = win
-            ? t.amount * (0.05 + Math.random() * 0.15) * Math.min(t.leverage, 10)
-            : -t.amount * (0.03 + Math.random() * 0.1) * Math.min(t.leverage, 10);
-        }
+        const { win, pnl } = tradeOutcome(t);
         const w = s.wallets[t.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
         set({
           wallets: { ...s.wallets, [t.userId]: { ...w, balance: w.balance + t.amount + pnl, totalProfit: w.totalProfit + Math.max(0, pnl) } },
@@ -2053,9 +2054,7 @@ export const useStore = create<AppState>()(
         const nowMs = Date.now();
         const newTrades = s.trades.map((t) => {
           if (t.status !== "open" || !t.expiresAt || new Date(t.expiresAt).getTime() > nowMs) return t;
-          const win = Math.random() > 0.42;
-          const lev = Math.min(t.leverage, 10);
-          const pnl = win ? t.amount * (0.05 + Math.random() * 0.15) * lev : -t.amount * (0.03 + Math.random() * 0.1) * lev;
+          const { win, pnl } = tradeOutcome(t);
           const w = wallets[t.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
           wallets[t.userId] = { ...w, balance: w.balance + t.amount + pnl, totalProfit: w.totalProfit + Math.max(0, pnl) };
           return { ...t, pnl, status: (win ? "win" : "loss") as Trade["status"] };
