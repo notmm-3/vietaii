@@ -239,6 +239,8 @@ function Page() {
       phone: form.phone,
       address: form.address,
       idImage: form.idFront,
+      idBack: form.idBack || undefined,
+      docType: doc.label,
       selfie: form.selfie,
     });
     if (!res.ok) { toast.error(res.error ?? "Submission failed"); return; }

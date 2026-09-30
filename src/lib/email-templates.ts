@@ -152,3 +152,14 @@ export const EMAIL_TEMPLATES: EmailTemplate[] = [
       ),
   },
 ];
+
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Branded HTML for a custom admin message, exactly as the recipient sees it. */
+export function renderCustomEmail(subject: string, body: string, name?: string) {
+  const paras = esc(body || "Your message will appear here.")
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 14px;font-size:14px;line-height:22px;color:#334155">${p.replace(/\n/g, "<br />")}</p>`)
+    .join("");
+  return shell(esc(subject || "(no subject)"), `Hi ${esc(name || "there")},`, paras, { label: "Open VietAi", href: `${BRAND.url}/dashboard` });
+}

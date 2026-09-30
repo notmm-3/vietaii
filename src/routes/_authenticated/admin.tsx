@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { loadCloudReviews } from "@/lib/reviews-cloud";
 import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey } from "@/lib/store";
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
@@ -69,6 +70,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
 ];
 
 function AdminConsole() {
+  useEffect(() => { void loadCloudReviews(); }, []);
   const [active, setActive] = useState("users");
   const flat = SECTIONS.flatMap((g) => g.items);
   const current = flat.find((i) => i.id === active) ?? flat[0]!;
@@ -1468,14 +1470,20 @@ function KycTab() {
                   <div className="grid gap-4 border-t border-border/40 pt-3 md:grid-cols-2">
                     <dl className="space-y-1 text-xs">
                       <Field label="Legal name" value={fullName || "—"} />
+                      <Field label="First name" value={s.firstName ?? "—"} />
+                      <Field label="Middle name" value={s.middleName || "—"} />
+                      <Field label="Last name" value={s.lastName ?? "—"} />
+                      <Field label="Document type" value={s.docType ?? "—"} />
+                      <Field label="User ID" value={e.user.id} />
                       <Field label="Email" value={s.email ?? "—"} />
                       <Field label="Phone" value={s.phone ?? "—"} />
                       <Field label="Address" value={s.address ?? "—"} />
                       {s.autoNote && <Field label="Review note" value={s.autoNote} />}
                     </dl>
                     <div className="grid grid-cols-2 gap-3">
-                      <DocPreview label="ID document" src={s.idImage} />
-                      <DocPreview label="Selfie" src={s.selfie} />
+                      <DocPreview label={s.idBack ? "ID — front" : "ID document"} src={s.idImage} file={`${fullName || e.user.email}-id-front`} />
+                      {s.idBack && <DocPreview label="ID — back" src={s.idBack} file={`${fullName || e.user.email}-id-back`} />}
+                      <DocPreview label="Selfie" src={s.selfie} file={`${fullName || e.user.email}-selfie`} />
                     </div>
                   </div>
                 )}
@@ -1497,7 +1505,8 @@ function Field({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DocPreview({ label, src }: { label: string; src?: string }) {
+function DocPreview({ label, src, file }: { label: string; src?: string; file?: string }) {
+  const ext = src?.startsWith("data:application/pdf") ? "pdf" : src?.startsWith("data:image/png") ? "png" : "jpg";
   return (
     <div className="space-y-1">
       <div className="text-xs text-muted-foreground">{label}</div>
@@ -1506,6 +1515,12 @@ function DocPreview({ label, src }: { label: string; src?: string }) {
           <img src={src} alt={label} className="h-32 w-full object-cover transition hover:opacity-80" />
         </a>
       ) : (
+        null
+      )}
+      {src && (
+        <a href={src} download={`${(file ?? label).replace(/[^a-z0-9-_]+/gi, "_")}.${ext}`} className="inline-block text-xs font-medium text-primary hover:underline">Download</a>
+      )}
+      {!src && (
         <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-border/60 text-xs text-muted-foreground">Not provided</div>
       )}
     </div>
