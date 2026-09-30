@@ -95,6 +95,9 @@ function Page() {
     if (!amt || amt < 10) { toast.error("Minimum amount is $10"); return; }
     setAutoBusy(true);
     try {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data: sess } = await supabase.auth.getSession();
+      if (!sess.session) { toast.error("Your session expired — please sign in again."); return; }
       const rule = await fetchRule();
       const side = Math.random() > 0.5 ? "buy" : "sell";
       const res = placeTrade(sel.label.replace("/", ""), side, amt, Number(leverage), Number(expiry), rule);
