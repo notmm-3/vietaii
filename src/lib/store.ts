@@ -254,6 +254,8 @@ export type KycSubmission = {
   address?: string;
   selfie?: string;
   idImage?: string;
+  idBack?: string;
+  docType?: string;
   autoNote?: string;
   submittedAt?: string;
 };
@@ -609,7 +611,7 @@ type AppState = {
   toggleWithdrawalMethod: (id: string) => void;
   payLoanFee: (loanId: string) => { ok: boolean; error?: string };
 
-  submitKyc: (data: { firstName: string; middleName?: string; lastName: string; email: string; phone: string; address: string; selfie?: string; idImage?: string }) => { ok: boolean; error?: string; auto?: boolean; note?: string };
+  submitKyc: (data: { firstName: string; middleName?: string; lastName: string; email: string; phone: string; address: string; selfie?: string; idImage?: string; idBack?: string; docType?: string }) => { ok: boolean; error?: string; auto?: boolean; note?: string };
   setKycStatus: (userId: string, status: "verified" | "declined" | "pending") => void;
   revokeKyc: (userId: string) => void;
   deleteKyc: (userId: string) => void;
@@ -1411,17 +1413,18 @@ export const useStore = create<AppState>()(
       addReview: ({ name, rating, title, body }) => {
         const s = get();
         if (!name.trim() || !body.trim()) return { ok: false, error: "Name and review are required" };
-        set({
-          reviews: [{
-            id: uid(), userId: s.currentUserId, name: name.trim().slice(0, 60), rating: Math.min(5, Math.max(1, rating)),
+        if (!s.currentUserId) return { ok: false, error: "Please sign in to leave a review" };
+        const rv: Review = {
+            id: crypto.randomUUID(), userId: s.currentUserId, name: name.trim().slice(0, 60), rating: Math.min(5, Math.max(1, rating)),
             title: title.trim().slice(0, 80), body: body.trim().slice(0, 600),
             sentiment: rating >= 3 ? "positive" : "negative", generated: false, published: true, createdAt: now(),
-          }, ...s.reviews],
-        });
+        };
+        set({ reviews: [rv, ...s.reviews] });
+        cloudMirror.saveReviews?.([rv]);
         return { ok: true };
       },
-      deleteReview: (id) => set({ reviews: get().reviews.filter((r) => r.id !== id) }),
-      deleteAllReviews: () => set({ reviews: [] }),
+      deleteReview: (id) => { cloudMirror.deleteReview?.(id); set({ reviews: get().reviews.filter((r) => r.id !== id) }); },
+      deleteAllReviews: () => { cloudMirror.deleteAllReviews?.(); set({ reviews: [] }); },
       deleteUser: (userId) => {
         const s = get();
         const u = s.users.find((x) => x.id === userId);
@@ -1451,7 +1454,11 @@ export const useStore = create<AppState>()(
         return { ok: true };
       },
 
-      toggleReviewPublished: (id) => set({ reviews: get().reviews.map((r) => r.id === id ? { ...r, published: !r.published } : r) }),
+      toggleReviewPublished: (id) => {
+        const cur = get().reviews.find((r) => r.id === id);
+        if (cur) cloudMirror.setReviewPublished?.(id, !cur.published);
+        set({ reviews: get().reviews.map((r) => r.id === id ? { ...r, published: !r.published } : r) });
+      },
       generateReviews: (count, sentiment, fromYear, toYear) => {
         const s = get();
         const n = Math.min(200, Math.max(1, Math.floor(count)));
@@ -1466,7 +1473,7 @@ export const useStore = create<AppState>()(
             ? `${posFirst[Math.floor(Math.random() * posFirst.length)]} ${posBodies[Math.floor(Math.random() * posBodies.length)]}`
             : negBodies[Math.floor(Math.random() * negBodies.length)];
           return {
-            id: uid(), userId: null, name,
+            id: crypto.randomUUID(), userId: null, name,
             rating: pos ? 4 + Math.round(Math.random()) : 1 + Math.round(Math.random()),
             title: pos ? "Great experience" : "Could be better",
             body, sentiment, generated: true, published: true,
@@ -1474,6 +1481,7 @@ export const useStore = create<AppState>()(
           };
         });
         set({ reviews: [...made, ...s.reviews] });
+        cloudMirror.saveReviews?.(made);
         return n;
       },
 
