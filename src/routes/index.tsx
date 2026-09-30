@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { TradingViewTicker, TradingViewMini } from "@/components/tradingview";
 import { Sparkline } from "@/components/mini-sparkline";
 import { useCryptoPrices, fmtUsd } from "@/lib/prices";
+import { loadCloudReviews } from "@/lib/reviews-cloud";
 import { useStore } from "@/lib/store";
 import {
   ShieldCheck, Zap, Bot, Copy, BarChart3, PieChart, Globe,
@@ -113,6 +114,7 @@ function MobileNav() {
 }
 
 function Landing() {
+  useEffect(() => { void loadCloudReviews(); }, []);
   const user = useStore((s) => s.currentUser());
   const [hydrated, setHydrated] = useState(false);
   const prices = useCryptoPrices();

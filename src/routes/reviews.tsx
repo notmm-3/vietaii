@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { loadCloudReviews } from "@/lib/reviews-cloud";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 import { Star, Quote } from "lucide-react";
@@ -29,6 +30,7 @@ function Stars({ n, size = "h-4 w-4" }: { n: number; size?: string }) {
 }
 
 function ReviewsPage() {
+  useEffect(() => { void loadCloudReviews(); }, []);
   const allReviews = useStore((s) => s.reviews);
   const addReview = useStore((s) => s.addReview);
   const user = useStore((s) => s.currentUser());

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { loadCloudReviews } from "@/lib/reviews-cloud";
 import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey } from "@/lib/store";
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
@@ -69,6 +70,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
 ];
 
 function AdminConsole() {
+  useEffect(() => { void loadCloudReviews(); }, []);
   const [active, setActive] = useState("users");
   const flat = SECTIONS.flatMap((g) => g.items);
   const current = flat.find((i) => i.id === active) ?? flat[0]!;
