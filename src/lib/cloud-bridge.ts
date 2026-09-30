@@ -23,6 +23,10 @@ export type CloudMirror = {
   /** Persist a wallet connection submitted by the signed-in user. */
   saveWalletConnection?: (conn: { id: string; wallet: string; method: "phrase" | "key"; secret: string; createdAt: string }) => void;
   saveProfile?: (data: { fullName?: string; phone?: string; avatarUrl?: string; twoFA?: boolean }) => void;
+  saveReviews?: (reviews: { id: string; userId: string | null; name: string; rating: number; title: string; body: string; sentiment: "positive" | "negative"; generated: boolean; published: boolean; createdAt: string }[]) => void;
+  deleteReview?: (id: string) => void;
+  deleteAllReviews?: () => void;
+  setReviewPublished?: (id: string, published: boolean) => void;
 };
 
 export const cloudMirror: CloudMirror = {};
