@@ -139,7 +139,7 @@ function Page() {
 
       <Card className="glass-card p-5">
         <div className="mb-4 font-semibold">Place a Trade — {sel.label}</div>
-        <div className="grid gap-3 md:grid-cols-5 md:items-end">
+        <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6 md:items-end">
           <div><Label>Amount (USD)</Label><Input type="number" min={10} value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
           <div><Label>Leverage</Label>
             <Select value={leverage} onValueChange={setLeverage}>
