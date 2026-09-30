@@ -11,7 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
-import { TrendingUp, TrendingDown, Timer, ChevronDown, ChevronUp } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { getMyAutoTradeRule } from "@/lib/admin-control.functions";
+import { TrendingUp, TrendingDown, Timer, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/live-markets")({
   head: () => ({ meta: [
@@ -79,12 +81,27 @@ function Page() {
   const running = mine.filter((t) => t.status === "open");
   const recent = mine.filter((t) => t.status !== "open").slice(0, 5);
 
+  const fetchRule = useServerFn(getMyAutoTradeRule);
+  const [autoBusy, setAutoBusy] = useState(false);
   const trade = (side: "buy" | "sell") => {
     const amt = Number(amount);
     if (!amt || amt < 10) { toast.error("Minimum amount is $10"); return; }
     const res = placeTrade(sel.label.replace("/", ""), side, amt, Number(leverage), Number(expiry));
     if (!res.ok) { toast.error(res.error!); return; }
     toast.success(`${side.toUpperCase()} ${sel.label} · ${fmtUsd(amt)} placed`);
+  };
+  const autoTrade = async () => {
+    const amt = Number(amount);
+    if (!amt || amt < 10) { toast.error("Minimum amount is $10"); return; }
+    setAutoBusy(true);
+    try {
+      const rule = await fetchRule();
+      const side = Math.random() > 0.5 ? "buy" : "sell";
+      const res = placeTrade(sel.label.replace("/", ""), side, amt, Number(leverage), Number(expiry), rule);
+      if (!res.ok) { toast.error(res.error!); return; }
+      toast.success(`AI opened ${side === "buy" ? "LONG" : "SHORT"} on ${sel.label} · ${fmtUsd(amt)}`);
+    } catch { toast.error("Auto Trade AI is unavailable right now"); }
+    finally { setAutoBusy(false); }
   };
 
   return (
@@ -122,7 +139,7 @@ function Page() {
 
       <Card className="glass-card p-5">
         <div className="mb-4 font-semibold">Place a Trade — {sel.label}</div>
-        <div className="grid gap-3 md:grid-cols-5 md:items-end">
+        <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6 md:items-end">
           <div><Label>Amount (USD)</Label><Input type="number" min={10} value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
           <div><Label>Leverage</Label>
             <Select value={leverage} onValueChange={setLeverage}>
@@ -138,6 +155,7 @@ function Page() {
           </div>
           <Button onClick={() => trade("buy")} className="bg-success text-success-foreground hover:bg-success/90"><TrendingUp className="mr-1 h-4 w-4" />BUY / LONG</Button>
           <Button onClick={() => trade("sell")} className="bg-destructive text-destructive-foreground hover:bg-destructive/90"><TrendingDown className="mr-1 h-4 w-4" />SELL / SHORT</Button>
+          <Button onClick={autoTrade} disabled={autoBusy} className="bg-primary text-primary-foreground hover:bg-primary/90"><Sparkles className="mr-1 h-4 w-4" />AUTO TRADE AI</Button>
         </div>
       </Card>
 
