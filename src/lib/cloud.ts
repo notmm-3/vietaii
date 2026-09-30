@@ -205,7 +205,6 @@ export function startCloudSync() {
   void enforceBrowserSession().then(() => refreshCloud());
 
   supabase.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_IN") markSessionAlive();
     if (event === "SIGNED_OUT") {
       lastWallet = "";
       useStore.setState({ currentUserId: null });
