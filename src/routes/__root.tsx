@@ -16,6 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { startCloudSync } from "@/lib/cloud";
 import { LiveChat } from "@/components/live-chat";
 import { useStore } from "@/lib/store";
+import { PageLoader, PageTransition } from "@/components/page-loader";
 
 function NotFoundComponent() {
   return (
@@ -136,7 +137,8 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      <PageLoader />
+      <PageTransition><Outlet /></PageTransition>
       {showChat && <LiveChat />}
       <Toaster position="top-right" richColors />
     </QueryClientProvider>

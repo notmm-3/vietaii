@@ -116,7 +116,7 @@ function LoginForm() {
           toast[r.ok ? "success" : "error"](r.ok ? "Password reset link sent — check your inbox" : r.error!);
         }} className="text-primary hover:underline">Forgot password?</button>
       </div>
-      <Button type="submit" disabled={busy} className="w-full gradient-primary text-primary-foreground">{busy ? "Signing in…" : "Access Dashboard"} <ArrowRight className="ml-2 h-4 w-4" /></Button>
+      <Button type="submit" loading={busy} className="w-full gradient-primary text-primary-foreground">{busy ? "Signing in…" : "Access Dashboard"} <ArrowRight className="ml-2 h-4 w-4" /></Button>
     </form>
   );
 }
@@ -174,7 +174,7 @@ function RegisterForm() {
         <Checkbox checked={form.agree} onCheckedChange={(v) => setForm({ ...form, agree: !!v })} className="mt-0.5" />
         <span>I agree to the Terms of Service and Privacy Policy</span>
       </label>
-      <Button type="submit" disabled={busy} className="w-full gradient-primary text-primary-foreground">{busy ? "Creating account…" : "Create Account"}</Button>
+      <Button type="submit" loading={busy} className="w-full gradient-primary text-primary-foreground">{busy ? "Creating account…" : "Create Account"}</Button>
     </form>
   );
 }
