@@ -1,0 +1,95 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+export type AutoRule = { outcome: "profit" | "loss" | "random"; minPct: number; maxPct: number; winRate: number };
+export const DEFAULT_AUTO_RULE: AutoRule = { outcome: "random", minPct: 5, maxPct: 20, winRate: 60 };
+
+const ruleSchema = z.object({
+  outcome: z.enum(["profit", "loss", "random"]),
+  minPct: z.number().min(0).max(1000),
+  maxPct: z.number().min(0).max(1000),
+  winRate: z.number().min(0).max(100),
+});
+
+type Ctx = { supabase: any; userId: string };
+
+async function assertAdmin(context: Ctx) {
+  const { data } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!data) throw new Error("Admins only");
+}
+
+async function readSetting<T>(admin: any, key: string, fallback: T): Promise<T> {
+  const { data } = await admin.from("site_settings").select("value").eq("key", key).maybeSingle();
+  return (data?.value ?? fallback) as T;
+}
+
+async function writeSetting(admin: any, key: string, value: unknown) {
+  const { error } = await admin.from("site_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
+  if (error) throw new Error(error.message);
+}
+
+/** Admin: current admin list + limit + auto-trade rules. */
+export const getAdminControl = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: roles } = await supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin");
+    const cfg = await readSetting(supabaseAdmin, "admin_limit", { max: 3 });
+    const auto = await readSetting(supabaseAdmin, "auto_trade_rules", { default: DEFAULT_AUTO_RULE, users: {} as Record<string, AutoRule> });
+    return { adminIds: (roles ?? []).map((r) => r.user_id), maxAdmins: Number(cfg.max ?? 3), auto };
+  });
+
+export const setAdminLimit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { max: number }) => z.object({ max: z.number().int().min(1).max(100) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await writeSetting(supabaseAdmin, "admin_limit", { max: data.max });
+    return { ok: true };
+  });
+
+export const setUserAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { userId: string; admin: boolean }) => z.object({ userId: z.string().uuid(), admin: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    if (data.userId === context.userId && !data.admin) throw new Error("You can't remove your own admin rights");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.admin) {
+      const { data: roles } = await supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin");
+      const cfg = await readSetting(supabaseAdmin, "admin_limit", { max: 3 });
+      const ids = (roles ?? []).map((r) => r.user_id);
+      if (!ids.includes(data.userId) && ids.length >= Number(cfg.max ?? 3)) {
+        throw new Error(`Admin limit reached (${cfg.max}). Raise the limit first.`);
+      }
+      const { error } = await supabaseAdmin.from("user_roles").upsert({ user_id: data.userId, role: "admin" }, { onConflict: "user_id,role" });
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId).eq("role", "admin");
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+export const saveAutoTradeRules = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { default: AutoRule; users: Record<string, AutoRule> }) =>
+    z.object({ default: ruleSchema, users: z.record(z.string(), ruleSchema) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await writeSetting(supabaseAdmin, "auto_trade_rules", data);
+    return { ok: true };
+  });
+
+/** Signed-in user: the auto-trade rule that applies to their account. */
+export const getMyAutoTradeRule = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const auto = await readSetting(supabaseAdmin, "auto_trade_rules", { default: DEFAULT_AUTO_RULE, users: {} as Record<string, AutoRule> });
+    return (auto.users?.[context.userId] ?? auto.default ?? DEFAULT_AUTO_RULE) as AutoRule;
+  });
