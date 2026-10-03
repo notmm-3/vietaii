@@ -18,16 +18,20 @@ export function PageLoader() {
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [pathname]);
 
-  // Stay up while the router is still resolving; failsafe after 8s.
+  // Only show after the page has loaded in the browser, never on the first render.
+  const [mounted, setMounted] = useState(false);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+
+  // Stay up while the router is resolving; failsafe hides it after 8s.
   useEffect(() => {
-    if (status === "pending") {
-      setVisible(true);
-      const t = setTimeout(() => setVisible(false), 8000);
-      return () => clearTimeout(t);
-    }
+    setStuck(false);
+    if (status !== "pending") return;
+    const t = setTimeout(() => setStuck(true), 8000);
+    return () => clearTimeout(t);
   }, [status]);
 
-  const show = visible || status === "pending";
+  const show = mounted && (visible || (status === "pending" && !stuck));
   return (
     <div
       aria-hidden={!show}
