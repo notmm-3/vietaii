@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Keep account and admin content in shrinkable full-width shared shells, with matching header/content gutters; this prevents wide child content from expanding the page beyond its header.
+- Define sidebar context in a separate non-component module so live component updates cannot split provider and consumer context identities.
