@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep account and admin content in shrinkable full-width shared shells, with matching header/content gutters; this prevents wide child content from expanding the page beyond its header.

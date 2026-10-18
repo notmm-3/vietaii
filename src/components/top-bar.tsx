@@ -25,7 +25,7 @@ export function TopBar() {
   const unread = userNotifs.filter((n) => !n.read).length;
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/60 bg-background/70 px-3 backdrop-blur-xl md:px-6">
+    <header className="sticky top-0 z-30 flex h-16 w-full min-w-0 items-center gap-2 border-b border-border/60 bg-background/70 px-3 backdrop-blur-xl md:gap-3 md:px-6">
       <SidebarTrigger />
       <div className="hidden items-center gap-4 text-xs md:flex">
         <Badge variant="outline" className="border-success/40 bg-success/10 text-success">● LIVE</Badge>
@@ -38,11 +38,11 @@ export function TopBar() {
           <div className="text-sm font-semibold gradient-text">{fmtUsd(wallet.balance)}</div>
         </div>
       )}
-      <div className="ml-auto flex items-center gap-2 md:ml-3">
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 md:ml-3">
         <ThemeToggle />
         <PanelSwitch />
-        <Button size="sm" className="gradient-primary text-primary-foreground hover:opacity-90" onClick={() => navigate({ to: "/live-markets" })}>
-          <Zap className="mr-1.5 h-4 w-4" />Quick Trade
+        <Button size="sm" aria-label="Quick Trade" title="Quick Trade" className="gradient-primary w-9 px-0 text-primary-foreground hover:opacity-90 sm:w-auto sm:px-3" onClick={() => navigate({ to: "/live-markets" })}>
+          <Zap className="h-4 w-4 sm:mr-1.5" /><span className="hidden sm:inline">Quick Trade</span>
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
@@ -69,7 +69,7 @@ export function TopBar() {
           </DropdownMenuContent>
         </DropdownMenu>
         <DropdownMenu>
-          <DropdownMenuTrigger className="inline-flex h-9 items-center justify-center gap-2 rounded-md px-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+          <DropdownMenuTrigger aria-label="Profile menu" className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-md px-1 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:gap-2 sm:px-2">
               <Avatar className="h-8 w-8"><AvatarFallback className="gradient-primary text-primary-foreground text-xs font-bold">{user?.fullName.split(" ").map((x) => x[0]).join("").slice(0, 2)}</AvatarFallback></Avatar>
               <div className="hidden text-left md:block">
                 <div className="text-sm font-medium leading-tight">{user?.fullName}</div>
