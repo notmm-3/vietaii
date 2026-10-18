@@ -242,4 +242,12 @@
   background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--foreground) 8%, transparent), transparent);
   animation: shimmer 1.4s infinite;
 }
+.app-page-content > * {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+.app-page-content :where(.grid, .flex) > * {
+  min-width: 0;
+}
 @media (prefers-reduced-motion: reduce) { .page-enter, .loader-ring, .skeleton-shimmer::after { animation: none; } }

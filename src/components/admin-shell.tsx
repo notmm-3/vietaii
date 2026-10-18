@@ -19,7 +19,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen w-full bg-gradient-to-b from-muted/40 to-background">
       <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-3 px-3 md:px-6">
+        <div className="flex h-16 w-full min-w-0 items-center gap-2 px-3 md:gap-3 md:px-6">
           <Logo />
           <Badge variant="outline" className="hidden border-primary/40 bg-primary/10 text-primary sm:inline-flex">
             ADMIN CONSOLE
@@ -39,7 +39,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-[1500px] p-3 md:p-6">{children}</main>
+      <main className="app-page-content w-full min-w-0 p-3 md:p-6">{children}</main>
     </div>
   );
 }

@@ -43,7 +43,7 @@ function TermsPage() {
           <Button asChild variant="outline"><Link to="/privacy">Privacy Policy</Link></Button>
         </div>
       </header>
-      <article className="mx-auto max-w-3xl px-4 py-16 md:px-8">
+      <article className="mx-auto w-full max-w-7xl px-4 py-16 md:px-8">
         <h1 className="font-[Space_Grotesk] text-4xl font-bold">Terms &amp; Conditions</h1>
         <p className="mt-3 text-sm text-muted-foreground">Last updated {new Date().getFullYear()}</p>
         {SECTIONS.map((s) => (

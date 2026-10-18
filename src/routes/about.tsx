@@ -55,7 +55,7 @@ function AboutPage() {
   return (
     <main className="min-h-screen bg-background">
       <Header />
-      <article className="mx-auto max-w-5xl px-4 py-16 md:px-8">
+      <article className="mx-auto w-full max-w-7xl px-4 py-16 md:px-8">
         <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-5xl">
           About VietAi — AI Trading Platform for Crypto, Forex &amp; Automated Investing
         </h1>
