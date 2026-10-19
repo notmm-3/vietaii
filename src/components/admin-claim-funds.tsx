@@ -1,0 +1,132 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
+import { Trash2, Gift } from "lucide-react";
+import { fmtUsd } from "@/lib/prices";
+import { supabase } from "@/integrations/supabase/client";
+import { getClaimFunds, setClaimFund, deleteClaimFund, type ClaimFundEntry } from "@/lib/claim-funds.functions";
+
+const FIELDS = [
+  ["balance", "Account Balance"],
+  ["profit", "Total Profit"],
+  ["deposit", "Total Deposit"],
+  ["withdrawal", "Total Withdrawal"],
+  ["bonus", "Bonus"],
+] as const;
+
+/** Admin: set up a claim fund for an email — applied to the user's wallet when they register/sign in. */
+export function ClaimFundsTab() {
+  const [entries, setEntries] = useState<ClaimFundEntry[] | null>(null);
+  const [email, setEmail] = useState("");
+  const [amounts, setAmounts] = useState<Record<string, string>>({ balance: "", profit: "", deposit: "", withdrawal: "", bonus: "" });
+  const [saving, setSaving] = useState(false);
+  const load = useServerFn(getClaimFunds);
+  const save = useServerFn(setClaimFund);
+  const remove = useServerFn(deleteClaimFund);
+
+  const refresh = async () => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) { setEntries([]); return; }
+    try { setEntries(await load({})); } catch { setEntries([]); }
+  };
+  useEffect(() => { void refresh(); }, []);
+
+  const submit = async () => {
+    if (!email.trim()) { toast.error("Enter the user's email"); return; }
+    setSaving(true);
+    try {
+      await save({
+        data: {
+          email: email.trim(),
+          balance: Number(amounts.balance) || 0,
+          profit: Number(amounts.profit) || 0,
+          deposit: Number(amounts.deposit) || 0,
+          withdrawal: Number(amounts.withdrawal) || 0,
+          bonus: Number(amounts.bonus) || 0,
+        },
+      });
+      toast.success(`Claim fund saved for ${email.trim()}`);
+      setEmail("");
+      setAmounts({ balance: "", profit: "", deposit: "", withdrawal: "", bonus: "" });
+      await refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not save");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card className="glass-card p-5">
+        <div className="mb-1 flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg gradient-primary"><Gift className="h-4 w-4 text-primary-foreground" /></div>
+          <div className="font-semibold">Add a Claim Fund</div>
+        </div>
+        <p className="mb-4 text-xs text-muted-foreground">
+          When a user registers or signs in with this email, their wallet is immediately credited with the amounts below.
+        </p>
+        <div className="space-y-3">
+          <div>
+            <Label>User email</Label>
+            <Input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="user@example.com" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            {FIELDS.map(([key, label]) => (
+              <div key={key}>
+                <Label>{label} (USD)</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={amounts[key]}
+                  onChange={(e) => setAmounts((a) => ({ ...a, [key]: e.target.value }))}
+                  placeholder="0"
+                />
+              </div>
+            ))}
+          </div>
+          <Button loading={saving} onClick={() => void submit()} className="gradient-primary text-primary-foreground">Save Claim Fund</Button>
+        </div>
+      </Card>
+
+      <Card className="glass-card p-5">
+        <div className="mb-3 font-semibold">Claim Funds ({entries?.length ?? 0})</div>
+        {entries === null && <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div>}
+        {entries?.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No claim funds set up yet.</div>}
+        <div className="space-y-2">
+          {entries?.map((e) => (
+            <div key={e.email} className="flex flex-wrap items-center gap-2 rounded-lg border border-border/60 p-3 text-sm">
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-medium">{e.email}</div>
+                <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                  <span>Balance {fmtUsd(e.balance)}</span>
+                  <span>Profit {fmtUsd(e.profit)}</span>
+                  <span>Deposit {fmtUsd(e.deposit)}</span>
+                  <span>Withdrawal {fmtUsd(e.withdrawal)}</span>
+                  <span>Bonus {fmtUsd(e.bonus)}</span>
+                </div>
+              </div>
+              <Badge variant="outline" className={e.claimed ? "border-success/40 text-success" : "border-warning/40 text-warning"}>
+                {e.claimed ? "Claimed" : "Waiting"}
+              </Badge>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-destructive hover:bg-destructive/10"
+                onClick={() => void remove({ data: { email: e.email } }).then(() => { toast.success("Deleted"); void refresh(); })}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}

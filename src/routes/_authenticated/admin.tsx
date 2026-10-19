@@ -12,11 +12,12 @@ import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYP
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug, Link2, Mail , Send } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug, Link2, Mail , Send, Gift } from "lucide-react";
 import { AdminRightsTab, AutoTradeTab } from "@/components/admin-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmailTemplatesTab } from "@/components/admin-email-templates";
 import { SendEmailTab } from "@/components/admin-send-email";
+import { ClaimFundsTab } from "@/components/admin-claim-funds";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [
@@ -47,6 +48,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
   ]},
   { group: "Money", items: [
     { id: "funds", label: "Deposits & Withdrawals", icon: ArrowDownUp, render: () => <FundsTab /> },
+    { id: "claimfunds", label: "Claim Funds", icon: Gift, render: () => <ClaimFundsTab /> },
     { id: "txs", label: "Transactions", icon: Receipt, render: () => <TxsTab /> },
     { id: "loans", label: "Loans", icon: Banknote, render: () => <LoansTab /> },
     { id: "payments", label: "Payment Methods", icon: Wallet, render: () => <PaymentsTab /> },
