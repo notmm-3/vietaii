@@ -6,8 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useStore } from "@/lib/store";
-import { fmtUsd } from "@/lib/prices";
+import { useStore, computeWalletStats } from "@/lib/store";
+import { fmtUsd, moneySizeClass } from "@/lib/prices";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConnectWalletDialog } from "@/components/connect-wallet-dialog";
@@ -36,6 +36,12 @@ function Dashboard() {
   const [leverage, setLeverage] = useState("10");
   const [showWallet, setShowWallet] = useState(true);
   const trades = allTrades.filter((t) => t.userId === user.id).slice(0, 5);
+  const stats = useStore((s) =>
+    computeWalletStats(
+      { transactions: s.transactions, trades: s.trades, botActivations: s.botActivations, copyPositions: s.copyPositions, miningContracts: s.miningContracts, investments: s.investments },
+      user.id,
+    ),
+  );
 
   const trade = (side: "buy" | "sell") => {
     const amt = Number(amount);
@@ -77,7 +83,7 @@ function Dashboard() {
             <Badge className="bg-success/20 text-success">Verified</Badge>
           </div>
           <div className="mt-1 text-xs text-muted-foreground">Your available funds</div>
-          <div className="mt-3 text-3xl font-bold gradient-text">{fmtUsd(wallet.balance)}</div>
+          <div className={`mt-3 break-all font-bold gradient-text ${moneySizeClass(wallet.balance)}`}>{fmtUsd(wallet.balance)}</div>
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
             <Badge variant="outline" className="border-success/40 bg-success/10 text-success">Available for Withdrawal</Badge>
             {user.verified && <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary"><CheckCircle2 className="mr-1 h-3 w-3" />Verified Account</Badge>}
@@ -89,10 +95,10 @@ function Dashboard() {
         </Card>
 
         <div className="grid grid-cols-2 gap-4 lg:col-span-2">
-          <StatCard label="Total Profit" value={fmtUsd(wallet.totalProfit)} icon={DollarSign} tone="success" note="Last period" />
-          <StatCard label="Total Deposit" value={fmtUsd(wallet.totalDeposit)} icon={ArrowDownToLine} tone="primary" note="All time" />
-          <StatCard label="Total Withdrawal" value={fmtUsd(wallet.totalWithdrawal)} icon={ArrowUpFromLine} tone="accent" note="All time" />
-          <StatCard label="Bonus" value={fmtUsd(wallet.bonus)} icon={Award} tone="warning" note="All time" />
+          <StatCard label="Total Profit" value={fmtUsd(stats.totalProfit)} icon={DollarSign} tone="success" note="All products" />
+          <StatCard label="Total Deposit" value={fmtUsd(stats.totalDeposit)} icon={ArrowDownToLine} tone="primary" note="All time" />
+          <StatCard label="Total Withdrawal" value={fmtUsd(stats.totalWithdrawal)} icon={ArrowUpFromLine} tone="accent" note="Incl. pending" />
+          <StatCard label="Bonus" value={fmtUsd(stats.bonus)} icon={Award} tone="warning" note="All time" />
         </div>
       </div>
 
@@ -243,7 +249,7 @@ function StatCard({ label, value, icon: Icon, tone, note }: { label: string; val
         <div className="text-xs text-muted-foreground">{label}</div>
         <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${cls[tone]}`}><Icon className="h-4 w-4" /></div>
       </div>
-      <div className="mt-2 text-2xl font-bold">{value}</div>
+      <div className={`mt-2 break-all font-bold ${moneySizeClass(parseFloat(value.replace(/[^0-9.-]/g, "")) || 0, "text-2xl")}`}>{value}</div>
       <div className="mt-1 text-[10px] text-muted-foreground">{note}</div>
     </Card>
   );
