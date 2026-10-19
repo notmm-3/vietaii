@@ -112,3 +112,15 @@ export const fmtUsd = (n: number, digits = 2) =>
 
 export const fmtNum = (n: number, digits = 2) =>
   n.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: digits });
+
+/**
+ * Picks a font-size class for a money figure so very large balances shrink
+ * instead of overflowing their card or dialog.
+ */
+export const moneySizeClass = (n: number, base = "text-3xl"): string => {
+  const len = fmtUsd(Math.abs(n)).length;
+  if (len <= 12) return base;
+  if (len <= 16) return "text-2xl";
+  if (len <= 20) return "text-xl";
+  return "text-lg";
+};
