@@ -16,6 +16,7 @@ import {
 import { markSessionAlive, enforceBrowserSession } from "./session-guard";
 import { cloudMirror, isCloudId } from "./cloud-bridge";
 import { useStore, type Transaction, type Wallet } from "./store";
+import { claimMyFund } from "./claim-funds.functions";
 
 const isBrowser = typeof window !== "undefined";
 
@@ -78,6 +79,16 @@ export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
     if (!data.session) return { ok: false, error: "Not signed in" };
     const payload = await cloudBootstrap();
     useStore.getState().hydrateCloud(payload);
+    // Apply any admin-set claim fund waiting for this email (server marks it claimed, so this runs once).
+    try {
+      const fund = await claimMyFund({});
+      if (fund) {
+        const uid2 = useStore.getState().currentUserId;
+        if (uid2) useStore.getState().applyClaimFund(uid2, fund);
+      }
+    } catch {
+      /* no claim fund — ignore */
+    }
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not load your account" };
