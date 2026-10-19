@@ -1327,6 +1327,7 @@ export const useStore = create<AppState>()(
         set({
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - amount } },
           investments: [{ id: uid(), userId: uid2, planId, amount, earnings: 0, active: true, startedAt: now() }, ...s.investments],
+          investmentPlans: s.investmentPlans.map((p) => (p.id === planId ? { ...p, investors: (p.investors ?? 0) + 1 } : p)),
         });
         return { ok: true };
       },
@@ -1798,6 +1799,29 @@ export const useStore = create<AppState>()(
       toggleCryptoWalletAddress: (id) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.map((a) => a.id === id ? { ...a, active: !a.active } : a) } }),
       randomCryptoWalletAddress: (coin, network) => get().assignPoolAddress("crypto", coin, network),
 
+      applyClaimFund: (userId, fund) => {
+        const s = get();
+        const w = s.wallets[userId] ?? emptyWallet();
+        const nw: Wallet = {
+          balance: w.balance + fund.balance,
+          totalProfit: w.totalProfit + fund.profit,
+          totalDeposit: w.totalDeposit + fund.deposit,
+          totalWithdrawal: w.totalWithdrawal + fund.withdrawal,
+          bonus: w.bonus + fund.bonus,
+        };
+        const rows: Transaction[] = (
+          [
+            ["deposit", fund.deposit, "Claim fund: total deposit"],
+            ["profit", fund.profit, "Claim fund: total profit"],
+            ["withdrawal", fund.withdrawal, "Claim fund: total withdrawal"],
+            ["bonus", fund.bonus, "Claim fund: bonus"],
+          ] as const
+        )
+          .filter(([, amt]) => amt > 0)
+          .map(([type, amt, note]) => ({ id: uid(), userId, type, amount: amt, status: "approved" as const, note, source: "Claim Fund", createdAt: now() }));
+        set({ wallets: { ...s.wallets, [userId]: nw }, transactions: [...rows, ...s.transactions] });
+        cloudMirror.adminWrite?.(userId, nw, rows);
+      },
       adminFund: (userId, target, amount, note, coin, txType, source) => {
         const s = get();
         if (!s.users.some((u) => u.id === userId)) return { ok: false, error: "User not found" };
