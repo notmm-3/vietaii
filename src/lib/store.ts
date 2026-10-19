@@ -373,6 +373,41 @@ export const NETWORKS: Record<string, string[]> = {
 
 const emptyWallet = (): Wallet => ({ balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 });
 
+/**
+ * Derives the dashboard wallet stats from actual activity so they stay correct
+ * no matter which product earned the money:
+ * - totalDeposit: every approved deposit
+ * - totalWithdrawal: every withdrawal that is pending, processing or approved
+ * - totalProfit: earnings from AI bots, copy trading, mining, gold mining,
+ *   investment plans, winning live trades and approved profit transactions
+ * - bonus: every approved bonus transaction
+ */
+export function computeWalletStats(
+  s: {
+    transactions: Transaction[];
+    trades: Trade[];
+    botActivations: BotActivation[];
+    copyPositions: CopyPos[];
+    miningContracts: MiningContract[];
+    investments: Investment[];
+  },
+  userId: string,
+): { totalDeposit: number; totalWithdrawal: number; totalProfit: number; bonus: number } {
+  const txs = s.transactions.filter((t) => t.userId === userId);
+  const totalDeposit = txs.filter((t) => t.type === "deposit" && t.status === "approved").reduce((a, t) => a + Math.max(0, t.amount), 0);
+  const totalWithdrawal = txs
+    .filter((t) => t.type === "withdrawal" && t.status !== "rejected")
+    .reduce((a, t) => a + Math.abs(t.amount), 0);
+  const bonus = txs.filter((t) => t.type === "bonus" && t.status === "approved").reduce((a, t) => a + Math.max(0, t.amount), 0);
+  const txProfit = txs.filter((t) => t.type === "profit" && t.status === "approved").reduce((a, t) => a + Math.max(0, t.amount), 0);
+  const tradeProfit = s.trades.filter((t) => t.userId === userId && t.status === "win").reduce((a, t) => a + Math.max(0, t.pnl), 0);
+  const botProfit = s.botActivations.filter((b) => b.userId === userId).reduce((a, b) => a + Math.max(0, b.earnings), 0);
+  const copyProfit = s.copyPositions.filter((c) => c.userId === userId).reduce((a, c) => a + Math.max(0, c.currentValue - c.invested), 0);
+  const miningProfit = s.miningContracts.filter((m) => m.userId === userId).reduce((a, m) => a + Math.max(0, m.mined), 0);
+  const investProfit = s.investments.filter((i) => i.userId === userId).reduce((a, i) => a + Math.max(0, i.earnings), 0);
+  return { totalDeposit, totalWithdrawal, bonus, totalProfit: txProfit + tradeProfit + botProfit + copyProfit + miningProfit + investProfit };
+}
+
 const seedSpinPrizes: SpinPrize[] = [
   { id: "sp1", label: "$5 Cash", kind: "cash", value: 5, weight: 22, active: true },
   { id: "sp2", label: "$25 Bonus", kind: "bonus", value: 25, weight: 12, active: true },
@@ -610,6 +645,8 @@ type AppState = {
 
   // admin funding / product provisioning / impersonation / feature gates
   adminFund: (userId: string, target: "balance" | "profit" | "bonus" | "deposit" | "crypto", amount: number, note: string, coin?: string, txType?: string, source?: string) => { ok: boolean; error?: string };
+  /** Applies an admin-set claim fund to a user's wallet (called once after register/sign-in). */
+  applyClaimFund: (userId: string, fund: { balance: number; profit: number; deposit: number; withdrawal: number; bonus: number }) => void;
   adminAssignProduct: (userId: string, kind: "bot" | "signal" | "trader", productId: string, amount: number, charge?: boolean) => { ok: boolean; error?: string };
 
   loginAsUser: (userId: string) => { ok: boolean; error?: string };
