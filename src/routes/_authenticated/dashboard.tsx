@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,11 +36,14 @@ function Dashboard() {
   const [leverage, setLeverage] = useState("10");
   const [showWallet, setShowWallet] = useState(true);
   const trades = allTrades.filter((t) => t.userId === user.id).slice(0, 5);
-  const stats = useStore((s) =>
-    computeWalletStats(
-      { transactions: s.transactions, trades: s.trades, botActivations: s.botActivations, copyPositions: s.copyPositions, miningContracts: s.miningContracts, investments: s.investments },
-      user.id,
-    ),
+  const transactions = useStore((s) => s.transactions);
+  const botActivations = useStore((s) => s.botActivations);
+  const copyPositions = useStore((s) => s.copyPositions);
+  const miningContracts = useStore((s) => s.miningContracts);
+  const investments = useStore((s) => s.investments);
+  const stats = useMemo(
+    () => computeWalletStats({ transactions, trades: allTrades, botActivations, copyPositions, miningContracts, investments }, user.id),
+    [transactions, allTrades, botActivations, copyPositions, miningContracts, investments, user.id],
   );
 
   const trade = (side: "buy" | "sell") => {
