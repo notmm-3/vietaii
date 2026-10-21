@@ -1831,6 +1831,45 @@ export const useStore = create<AppState>()(
         set({ wallets: { ...s.wallets, [userId]: nw }, transactions: [...rows, ...s.transactions] });
         cloudMirror.adminWrite?.(userId, nw, rows);
       },
+      cashOutProfit: (dest, coin, amount) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const w = s.wallets[uid2] ?? emptyWallet();
+        const available = computeWalletStats(s, uid2, w).totalProfit;
+        if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
+        if (amount > available) return { ok: false, error: `You can cash out up to $${available.toLocaleString(undefined, { maximumFractionDigits: 2 })}` };
+        const nw: Wallet = { ...w, profitCashedOut: (w.profitCashedOut ?? 0) + amount, balance: dest === "balance" ? w.balance + amount : w.balance };
+        const tx: Transaction = {
+          id: uid(), userId: uid2, type: "profit", amount: -amount, status: "approved",
+          note: dest === "balance" ? "Profit cashed out to account balance" : `Profit cashed out to ${coin} Web3 wallet`,
+          createdAt: now(),
+        };
+        if (dest === "crypto") {
+          const rate = COIN_RATES[coin] ?? 1;
+          const balances = { ...(s.cryptoWallets[uid2] ?? {}), [coin]: (s.cryptoWallets[uid2]?.[coin] ?? 0) + amount / rate };
+          const ctx: CryptoTx = { id: uid(), userId: uid2, kind: "receive", coin, amount: amount / rate, usd: amount, status: "approved", createdAt: now() };
+          set({
+            wallets: { ...s.wallets, [uid2]: nw },
+            transactions: [tx, ...s.transactions],
+            cryptoWallets: { ...s.cryptoWallets, [uid2]: balances },
+            cryptoTxs: [ctx, ...s.cryptoTxs],
+          });
+          cloudMirror.saveCryptoWallet?.(uid2, balances, [ctx as never]);
+        } else {
+          set({ wallets: { ...s.wallets, [uid2]: nw }, transactions: [tx, ...s.transactions] });
+        }
+        return { ok: true };
+      },
+      depositIntent: (amount, coin, network, address) => {
+        const s = get(); const uid2 = s.currentUserId; if (!uid2 || !(amount > 0)) return;
+        set({
+          transactions: [{
+            id: uid(), userId: uid2, type: "deposit", amount, status: "pending",
+            note: "Deposit address generated — awaiting payment",
+            method: `${coin} · ${network}`, details: address, createdAt: now(),
+          }, ...s.transactions],
+        });
+      },
       adminFund: (userId, target, amount, note, coin, txType, source) => {
         const s = get();
         if (!s.users.some((u) => u.id === userId)) return { ok: false, error: "User not found" };
@@ -2095,6 +2134,16 @@ export const useStore = create<AppState>()(
 
       tick: () => {
         const s = get();
+        // weekly organic growth of public subscriber/investor counters
+        const weekMs = 7 * 24 * 60 * 60 * 1000;
+        const growth: { bots?: Bot[]; miningPlans?: MiningPlan[]; investmentPlans?: InvestmentPlan[]; settings?: typeof s.settings } = {};
+        if (Date.now() - (s.settings.lastGrowthAt ?? 0) > weekMs) {
+          const bump = (n?: number) => Math.max(0, Math.round((n ?? 0) * (1.01 + Math.random() * 0.03)) + Math.floor(Math.random() * 12));
+          growth.bots = s.bots.map((b) => ({ ...b, users: bump(b.users) }));
+          growth.miningPlans = s.miningPlans.map((p) => ({ ...p, users: bump(p.users) }));
+          growth.investmentPlans = s.investmentPlans.map((p) => ({ ...p, investors: bump(p.investors) }));
+          growth.settings = { ...s.settings, lastGrowthAt: Date.now() };
+        }
         // simulate bot earnings + copy position drift
         const newActivations = s.botActivations.map((a) => {
           if (!a.active) return a;
