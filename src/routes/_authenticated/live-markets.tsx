@@ -13,7 +13,7 @@ import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { getMyAutoTradeRule } from "@/lib/admin-control.functions";
-import { TrendingUp, TrendingDown, Timer, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
+import { TrendingUp, TrendingDown, Timer, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/live-markets")({
   head: () => ({ meta: [
@@ -66,8 +66,7 @@ function Page() {
     // never re-set the same market — that would remount the widget in a loop
     setSel((prev) => (prev.label === next.label ? prev : next));
   };
-  const [showAll, setShowAll] = useState(false);
-  const visiblePairs = showAll ? pairs : pairs.slice(0, 4);
+  const visiblePairs = pairs;
   const user = useStore((s) => s.currentUser())!;
   const wallet = useStore((s) => s.wallets[user.id]);
   const allTrades = useStore((s) => s.trades);
@@ -126,9 +125,6 @@ function Page() {
           );
         })}
       </div>
-      <Button variant="outline" className="w-full" onClick={() => setShowAll((v) => !v)}>
-        {showAll ? <><ChevronUp className="mr-1 h-4 w-4" /> Show less markets</> : <><ChevronDown className="mr-1 h-4 w-4" /> Show more markets ({pairs.length - visiblePairs.length} more)</>}
-      </Button>
       <Card className="glass-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-border/40 p-4">
           <div className="flex items-center gap-2">
