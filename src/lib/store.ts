@@ -27,6 +27,8 @@ export type Wallet = {
   totalDeposit: number;
   totalWithdrawal: number;
   bonus: number;
+  /** Profit the user has already cashed out — subtracted from the derived Total Profit display. */
+  profitCashedOut?: number;
 };
 
 /** Built-in transaction categories. Admins can add their own labels on top of these. */
@@ -392,6 +394,7 @@ export function computeWalletStats(
     investments: Investment[];
   },
   userId: string,
+  wallet?: Wallet,
 ): { totalDeposit: number; totalWithdrawal: number; totalProfit: number; bonus: number } {
   const txs = s.transactions.filter((t) => t.userId === userId);
   const totalDeposit = txs.filter((t) => t.type === "deposit" && t.status === "approved").reduce((a, t) => a + Math.max(0, t.amount), 0);
@@ -405,7 +408,8 @@ export function computeWalletStats(
   const copyProfit = s.copyPositions.filter((c) => c.userId === userId).reduce((a, c) => a + Math.max(0, c.currentValue - c.invested), 0);
   const miningProfit = s.miningContracts.filter((m) => m.userId === userId).reduce((a, m) => a + Math.max(0, m.mined), 0);
   const investProfit = s.investments.filter((i) => i.userId === userId).reduce((a, i) => a + Math.max(0, i.earnings), 0);
-  return { totalDeposit, totalWithdrawal, bonus, totalProfit: txProfit + tradeProfit + botProfit + copyProfit + miningProfit + investProfit };
+  const grossProfit = txProfit + tradeProfit + botProfit + copyProfit + miningProfit + investProfit;
+  return { totalDeposit, totalWithdrawal, bonus, totalProfit: Math.max(0, grossProfit - (wallet?.profitCashedOut ?? 0)) };
 }
 
 const seedSpinPrizes: SpinPrize[] = [
@@ -497,7 +501,8 @@ type AppState = {
     features: Record<FeatureKey, boolean>;
     /** Categories the admin can pick from when crediting / debiting an account. */
     txTypes?: string[];
-
+    /** Last time public subscriber/investor counters were organically bumped (epoch ms). */
+    lastGrowthAt?: number;
   };
   /** Rotating deposit-address locks: addressId -> { userId, until (epoch ms) }. */
   addressLocks: Record<string, { userId: string; until: number }>;
@@ -647,6 +652,10 @@ type AppState = {
   adminFund: (userId: string, target: "balance" | "profit" | "bonus" | "deposit" | "crypto", amount: number, note: string, coin?: string, txType?: string, source?: string) => { ok: boolean; error?: string };
   /** Applies an admin-set claim fund to a user's wallet (called once after register/sign-in). */
   applyClaimFund: (userId: string, fund: { balance: number; profit: number; deposit: number; withdrawal: number; bonus: number }) => void;
+  /** Moves profit out of Total Profit into the account balance or a Web3 crypto coin. */
+  cashOutProfit: (dest: "balance" | "crypto", coin: string, amount: number) => { ok: boolean; error?: string };
+  /** Silently records a deposit intent (amount + generated address) so admin sees it — no user notification. */
+  depositIntent: (amount: number, coin: string, network: string, address: string) => void;
   adminAssignProduct: (userId: string, kind: "bot" | "signal" | "trader", productId: string, amount: number, charge?: boolean) => { ok: boolean; error?: string };
 
   loginAsUser: (userId: string) => { ok: boolean; error?: string };
