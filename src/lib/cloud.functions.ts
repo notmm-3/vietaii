@@ -11,7 +11,7 @@ const walletSchema = z.object({
 });
 
 const txSchema = z.object({
-  type: z.enum(["deposit", "withdrawal", "bonus", "trade", "adjustment"]),
+  type: z.enum(["deposit", "withdrawal", "profit", "bonus", "refund", "trade", "commission", "adjustment"]),
   amount: z.number(),
   status: z.enum(["pending", "approved", "rejected"]),
   note: z.string().optional(),
