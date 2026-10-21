@@ -6,8 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useStore, computeWalletStats } from "@/lib/store";
+import { useStore, computeWalletStats, COINS } from "@/lib/store";
 import { fmtUsd, moneySizeClass } from "@/lib/prices";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConnectWalletDialog } from "@/components/connect-wallet-dialog";
@@ -42,9 +43,10 @@ function Dashboard() {
   const miningContracts = useStore((s) => s.miningContracts);
   const investments = useStore((s) => s.investments);
   const stats = useMemo(
-    () => computeWalletStats({ transactions, trades: allTrades, botActivations, copyPositions, miningContracts, investments }, user.id),
-    [transactions, allTrades, botActivations, copyPositions, miningContracts, investments, user.id],
+    () => computeWalletStats({ transactions, trades: allTrades, botActivations, copyPositions, miningContracts, investments }, user.id, wallet),
+    [transactions, allTrades, botActivations, copyPositions, miningContracts, investments, user.id, wallet],
   );
+  const [cashOutOpen, setCashOutOpen] = useState(false);
 
   const trade = (side: "buy" | "sell") => {
     const amt = Number(amount);
@@ -68,6 +70,7 @@ function Dashboard() {
   return (
     <div className="space-y-4">
       <ConnectWalletDialog open={connectOpen} onOpenChange={setConnectOpen} />
+      <CashOutDialog open={cashOutOpen} onOpenChange={setCashOutOpen} available={stats.totalProfit} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold md:text-3xl">Welcome back, {user.fullName.split(" ")[0]}!</h1>
@@ -98,7 +101,8 @@ function Dashboard() {
         </Card>
 
         <div className="grid grid-cols-2 gap-4 lg:col-span-2">
-          <StatCard label="Total Profit" value={fmtUsd(stats.totalProfit)} icon={DollarSign} tone="success" note="All products" />
+          <StatCard label="Total Profit" value={fmtUsd(stats.totalProfit)} icon={DollarSign} tone="success" note="All products"
+            action={stats.totalProfit > 0 ? <button onClick={() => setCashOutOpen(true)} className="mt-1 text-[11px] font-medium text-primary hover:underline">Cash out</button> : undefined} />
           <StatCard label="Total Deposit" value={fmtUsd(stats.totalDeposit)} icon={ArrowDownToLine} tone="primary" note="All time" />
           <StatCard label="Total Withdrawal" value={fmtUsd(stats.totalWithdrawal)} icon={ArrowUpFromLine} tone="accent" note="Incl. pending" />
           <StatCard label="Bonus" value={fmtUsd(stats.bonus)} icon={Award} tone="warning" note="All time" />
@@ -244,7 +248,7 @@ function Dashboard() {
   );
 }
 
-function StatCard({ label, value, icon: Icon, tone, note }: { label: string; value: string; icon: any; tone: string; note: string }) {
+function StatCard({ label, value, icon: Icon, tone, note, action }: { label: string; value: string; icon: any; tone: string; note: string; action?: React.ReactNode }) {
   const cls: Record<string,string> = { success: "bg-success/20 text-success", primary: "bg-primary/20 text-primary", accent: "bg-accent/20 text-accent", warning: "bg-warning/20 text-warning" };
   return (
     <Card className="glass-card p-5">
@@ -254,6 +258,57 @@ function StatCard({ label, value, icon: Icon, tone, note }: { label: string; val
       </div>
       <div className={`mt-2 break-all font-bold ${moneySizeClass(parseFloat(value.replace(/[^0-9.-]/g, "")) || 0, "text-2xl")}`}>{value}</div>
       <div className="mt-1 text-[10px] text-muted-foreground">{note}</div>
+      {action}
     </Card>
+  );
+}
+
+/** Moves available Total Profit into the account balance or a Web3 crypto coin. */
+function CashOutDialog({ open, onOpenChange, available }: { open: boolean; onOpenChange: (v: boolean) => void; available: number }) {
+  const cashOutProfit = useStore((s) => s.cashOutProfit);
+  const [amount, setAmount] = useState("");
+  const [dest, setDest] = useState<"balance" | "crypto">("balance");
+  const [coin, setCoin] = useState("BTC");
+  const submit = () => {
+    const res = cashOutProfit(dest, coin, Number(amount));
+    if (!res.ok) { toast.error(res.error!); return; }
+    toast.success(dest === "balance" ? "Profit moved to your account balance" : `Profit sent to your ${coin} Web3 wallet`);
+    setAmount("");
+    onOpenChange(false);
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader><DialogTitle>Cash Out Profit</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="text-xs text-muted-foreground">Available profit: <span className="font-semibold text-foreground">{fmtUsd(available)}</span></div>
+          <div>
+            <Label>Amount (USD)</Label>
+            <Input type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
+            <button className="mt-1 text-[11px] text-primary hover:underline" onClick={() => setAmount(available.toFixed(2))}>Use full amount</button>
+          </div>
+          <div>
+            <Label>Destination</Label>
+            <Select value={dest} onValueChange={(v) => setDest(v as "balance" | "crypto")}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="balance">Account balance</SelectItem>
+                <SelectItem value="crypto">Crypto wallet (Web3)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {dest === "crypto" && (
+            <div>
+              <Label>Coin</Label>
+              <Select value={coin} onValueChange={setCoin}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{COINS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          )}
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={submit}>Continue</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
