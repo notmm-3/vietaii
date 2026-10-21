@@ -2178,7 +2178,7 @@ export const useStore = create<AppState>()(
           wallets[t.userId] = { ...w, balance: w.balance + t.amount + pnl, totalProfit: w.totalProfit + Math.max(0, pnl) };
           return { ...t, pnl, status: (win ? "win" : "loss") as Trade["status"] };
         });
-        set({ botActivations: newActivations, copyPositions: newCopy, miningContracts: newMining, investments: newInvestments, trades: newTrades, wallets });
+        set({ botActivations: newActivations, copyPositions: newCopy, miningContracts: newMining, investments: newInvestments, trades: newTrades, wallets, ...growth });
       },
     }),
     {
