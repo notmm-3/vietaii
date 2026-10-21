@@ -18,6 +18,7 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
   const methods = useStore((s) => s.settings.paymentMethods);
   const randomDepositAddress = useStore((s) => s.randomDepositAddress);
   const requestDeposit = useStore((s) => s.requestDeposit);
+  const depositIntent = useStore((s) => s.depositIntent);
 
   const active = useMemo(() => methods.filter((m) => m.active), [methods]);
   const [methodId, setMethodId] = useState(active[0]?.id ?? "");
@@ -33,6 +34,8 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
     const a = randomDepositAddress(method.coin, method.network);
     if (!a) { toast.error("No wallet address is available for this network yet. Please choose another method."); return; }
     setAddr(a);
+    // Silently let admin see the intended deposit (user, email, amount, address) — no user-facing notice.
+    depositIntent(amount, method.coin, method.network, a.address);
   };
 
   if (!method) {
@@ -53,10 +56,11 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
         </div>
         <div className="space-y-1.5">
           <Label>Amount (USD)</Label>
-          <Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
+          <Input type="number" value={amount} onChange={(e) => { setAmount(Number(e.target.value)); setAddr(null); }} />
           <div className="flex flex-wrap gap-2 pt-1">
-            {[100, 500, 1000, 5000].map((v) => <Button key={v} variant="outline" size="sm" onClick={() => setAmount(v)}>${v}</Button>)}
+            {[100, 500, 1000, 5000].map((v) => <Button key={v} variant="outline" size="sm" onClick={() => { setAmount(v); setAddr(null); }}>${v}</Button>)}
           </div>
+          {addr === null && amount > 0 && <div className="pt-1 text-[11px] text-muted-foreground">Generate a new deposit address for this amount.</div>}
         </div>
         <div className="space-y-1 rounded-xl border border-border/60 bg-muted/30 p-3 text-sm">
           <div className="flex justify-between"><span className="text-muted-foreground">Network</span><span className="font-medium">{method.network}</span></div>
