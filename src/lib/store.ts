@@ -1847,7 +1847,7 @@ export const useStore = create<AppState>()(
         if (dest === "crypto") {
           const rate = COIN_RATES[coin] ?? 1;
           const balances = { ...(s.cryptoWallets[uid2] ?? {}), [coin]: (s.cryptoWallets[uid2]?.[coin] ?? 0) + amount / rate };
-          const ctx: CryptoTx = { id: uid(), userId: uid2, kind: "receive", coin, amount: amount / rate, usd: amount, status: "approved", createdAt: now() };
+          const ctx: CryptoTx = { id: uid(), userId: uid2, kind: "crypto_deposit", coin, amount: amount / rate, usd: amount, status: "completed", createdAt: now() };
           set({
             wallets: { ...s.wallets, [uid2]: nw },
             transactions: [tx, ...s.transactions],
