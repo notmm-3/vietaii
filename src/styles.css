@@ -251,3 +251,12 @@
   min-width: 0;
 }
 @media (prefers-reduced-motion: reduce) { .page-enter, .loader-ring, .skeleton-shimmer::after { animation: none; } }
+
+/* Flashing risk tags on AI bot cards */
+@keyframes risk-flash {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 currentColor; }
+  50% { opacity: 0.45; box-shadow: 0 0 8px 1px currentColor; }
+}
+.risk-flash {
+  animation: risk-flash 1.2s ease-in-out infinite;
+}

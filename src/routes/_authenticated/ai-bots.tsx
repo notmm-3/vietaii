@@ -78,7 +78,7 @@ function BotCard({ bot, onActivate }: { bot: Bot; onActivate: (id: string, amt: 
         <div className="flex h-11 w-11 items-center justify-center rounded-xl gradient-primary">
           <BotIcon className="h-5 w-5 text-primary-foreground" />
         </div>
-        <Badge variant="outline" className={riskColor}>{bot.risk.toUpperCase()}</Badge>
+        <Badge variant="outline" className={`risk-flash ${riskColor}`}>{bot.risk.toUpperCase()}</Badge>
       </div>
       <div className="mt-3 font-[Space_Grotesk] text-lg font-bold tracking-tight">{bot.name}</div>
       <div className="text-sm leading-relaxed text-muted-foreground">{bot.description}</div>
