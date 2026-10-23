@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
+import { DepositSubmittedDialog, liveAddress } from "@/components/deposit-submitted-dialog";
 import { Copy, QrCode, ShieldAlert } from "lucide-react";
 
 /**
@@ -29,11 +30,15 @@ export function FeePaymentDialog({
   const randomDepositAddress = useStore((s) => s.randomDepositAddress);
   const active = useMemo(() => poolBackedMethods(methods, pool), [methods, pool]);
   const [methodId, setMethodId] = useState(active[0]?.id ?? "");
-  const [addr, setAddr] = useState<DepositAddress | null>(null);
+  const [drawn, setAddr] = useState<DepositAddress | null>(null);
+  const addr = liveAddress(drawn, pool);
+  const [done, setDone] = useState(false);
   const method = active.find((m) => m.id === methodId) ?? active[0];
   const coinAmount = method ? amountUsd / (COIN_RATES[method.coin] ?? 1) : 0;
 
   return (
+    <>
+    <DepositSubmittedDialog open={done} onOpenChange={setDone} />
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[88vh] max-w-md overflow-y-auto">
         <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
@@ -77,7 +82,7 @@ export function FeePaymentDialog({
                   <Button variant="outline" onClick={() => { void navigator.clipboard.writeText(addr.address); toast.success("Address copied"); }}>
                     <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy
                   </Button>
-                  <Button className="gradient-primary text-primary-foreground" onClick={() => onPaid(`${method.name} (${method.network})`)}>I have paid</Button>
+                  <Button className="gradient-primary text-primary-foreground" onClick={() => { onPaid(`${method.name} (${method.network})`); setAddr(null); setDone(true); }}>I have paid</Button>
                 </div>
                 <p className="flex items-start gap-2 text-xs text-muted-foreground">
                   <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
@@ -89,5 +94,6 @@ export function FeePaymentDialog({
         )}
       </DialogContent>
     </Dialog>
+    </>
   );
 }
