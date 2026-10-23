@@ -280,6 +280,7 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
   const [network, setNetwork] = useState<string>(NETWORKS[coin]?.[0] ?? "");
   const [dest, setDest] = useState<"trading" | "cash">("trading");
   const [country, setCountry] = useState("");
+  const [swapTo, setSwapTo] = useState("");
   const [payoutId, setPayoutId] = useState("Bank transfer");
   const [payoutFields, setPayoutFields] = useState<Record<string, string>>({});
   const availablePayouts = PAYOUT_METHODS.filter((m) => !m.usOnly || country === "United States");
@@ -355,6 +356,32 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
             }}>Trading balance → {coin}</Button>
           </div>
           <p className="text-xs text-muted-foreground">Converting to trading balance treats the amount as {coin}; converting back treats it as USD.</p>
+        </>
+      )}
+
+      {action === "swap" && (
+        <>
+          <div className="space-y-1.5"><Label>Amount ({coin})</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
+          <div className="space-y-1.5">
+            <Label>Swap to</Label>
+            <Select value={swapTo} onValueChange={setSwapTo}>
+              <SelectTrigger><SelectValue placeholder="Select a coin" /></SelectTrigger>
+              <SelectContent className="max-h-64">{COINS.filter((c) => c !== coin).map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          {swapTo && (
+            <div className="rounded-lg bg-muted/30 p-3 text-sm">
+              <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{(price > 0 && (rates[swapTo]?.price ?? COIN_RATES[swapTo]) ? (amount * price) / (rates[swapTo]?.price ?? COIN_RATES[swapTo]) : 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {swapTo}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Value</span><span>{fmtUsd(amount * price)}</span></div>
+            </div>
+          )}
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
+            if (!swapTo) { toast.error("Select the coin to swap into"); return; }
+            const r = swapCrypto(coin, swapTo, amount);
+            if (!r.ok) { toast.error(r.error!); return; }
+            toast.success(`Swapped ${amount} ${coin} to ${swapTo}`);
+            onDone();
+          }}>Swap {coin}{swapTo ? ` → ${swapTo}` : ""}</Button>
         </>
       )}
 
