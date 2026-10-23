@@ -113,7 +113,6 @@ function Page() {
           onPaid={() => {
             const r = payLoanFee(feeLoan.id);
             if (!r.ok) { toast.error(r.error!); return; }
-            toast.success("Payment recorded — your loan is now under review");
             setFeeLoanId(null);
           }}
         />
