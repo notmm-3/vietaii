@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useStore, COIN_RATES, type DepositAddress } from "@/lib/store";
+import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
 import { Copy, QrCode, ShieldAlert } from "lucide-react";
@@ -25,8 +25,9 @@ export function FeePaymentDialog({
   onPaid: (method: string) => void;
 }) {
   const methods = useStore((s) => s.settings.paymentMethods);
+  const pool = useStore((s) => s.settings.depositAddresses);
   const randomDepositAddress = useStore((s) => s.randomDepositAddress);
-  const active = useMemo(() => methods.filter((m) => m.active), [methods]);
+  const active = useMemo(() => poolBackedMethods(methods, pool), [methods, pool]);
   const [methodId, setMethodId] = useState(active[0]?.id ?? "");
   const [addr, setAddr] = useState<DepositAddress | null>(null);
   const method = active.find((m) => m.id === methodId) ?? active[0];

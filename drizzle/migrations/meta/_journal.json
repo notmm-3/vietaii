@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1792752884838,
+      "tag": "0000_attach_new_user_trigger",
+      "breakpoints": true
+    }
+  ]
 }

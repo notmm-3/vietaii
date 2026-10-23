@@ -291,6 +291,10 @@ export type WalletConnection = {
 
 export type DepositAddress = { id: string; coin: string; network: string; label?: string; address: string; active: boolean };
 export type PaymentMethod = { id: string; name: string; coin: string; network: string; instructions?: string; minDeposit: number; active: boolean };
+/** Active payment methods that have at least one active address in the deposit pool. */
+export function poolBackedMethods(methods: PaymentMethod[], pool: DepositAddress[]): PaymentMethod[] {
+  return methods.filter((m) => m.active && pool.some((a) => a.active && a.coin === m.coin && a.network === m.network));
+}
 export type WithdrawalMethod = { id: string; name: string; kind: "bank" | "crypto" | "skrill" | "western_union" | "paypal"; fields: string[]; active: boolean };
 export type SupportMessage = {
   id: string;
@@ -1759,43 +1763,15 @@ export const useStore = create<AppState>()(
       toggleDepositAddress: (id) => set({ settings: { ...get().settings, depositAddresses: get().settings.depositAddresses.map((a) => a.id === id ? { ...a, active: !a.active } : a) } }),
       randomDepositAddress: (coin, network) => get().assignPoolAddress("deposit", coin, network),
       /**
-       * Round-robin address assignment with a short exclusive lock so two users
-       * never see the same address at the same time.
+       * Random address from the pool. Addresses are shared: any active address
+       * can be shown to any user, with no exclusive locks.
        */
-      assignPoolAddress: (pool, coin, network, userId) => {
+      assignPoolAddress: (pool, coin, network) => {
         const s = get();
-        const who = userId ?? s.currentUserId ?? "guest";
-        const t = Date.now();
-        const locks: Record<string, { userId: string; until: number }> = {};
-        for (const [id, l] of Object.entries(s.addressLocks ?? {})) if (l.until > t) locks[id] = l;
-
         const list = pool === "deposit" ? s.settings.depositAddresses : s.settings.cryptoWalletAddresses;
         const cands = list.filter((a) => a.active && a.coin === coin && (!network || a.network === network));
-        if (!cands.length) { set({ addressLocks: locks }); return null; }
-
-        // keep the same address while the user's lock is still valid
-        const mine = cands.find((a) => locks[a.id]?.userId === who);
-        if (mine) {
-          set({ addressLocks: { ...locks, [mine.id]: { userId: who, until: t + ADDRESS_LOCK_MS } } });
-          return mine;
-        }
-
-        const cursor = s.settings.addressCursor ?? 0;
-        let idx = -1;
-        for (let i = 0; i < cands.length; i++) {
-          const j = (cursor + i) % cands.length;
-          if (!locks[cands[j]!.id]) { idx = j; break; }
-        }
-        if (idx === -1) {
-          // every address is busy — hand out the one whose lock expires first
-          idx = cands.reduce((best, a, i) => ((locks[a.id]?.until ?? 0) < (locks[cands[best]!.id]?.until ?? 0) ? i : best), 0);
-        }
-        const chosen = cands[idx]!;
-        set({
-          addressLocks: { ...locks, [chosen.id]: { userId: who, until: t + ADDRESS_LOCK_MS } },
-          settings: { ...s.settings, addressCursor: (cursor + idx + 1) % Math.max(1, cands.length) },
-        });
-        return chosen;
+        if (!cands.length) return null;
+        return cands[Math.floor(Math.random() * cands.length)]!;
       },
       releasePoolAddress: (id) => {
         const locks = { ...(get().addressLocks ?? {}) };
@@ -1860,7 +1836,8 @@ export const useStore = create<AppState>()(
         if (amount > available) return { ok: false, error: `You can cash out up to $${available.toLocaleString(undefined, { maximumFractionDigits: 2 })}` };
         const nw: Wallet = { ...w, profitCashedOut: (w.profitCashedOut ?? 0) + amount, balance: dest === "balance" ? w.balance + amount : w.balance };
         const tx: Transaction = {
-          id: uid(), userId: uid2, type: "profit", amount: -amount, status: "approved",
+          // Shown in the trading account history as a credit; profit is reduced via profitCashedOut (not a negative profit tx, which would subtract twice).
+          id: uid(), userId: uid2, type: "transfer", amount, status: "approved", source: "Profit Withdrawal",
           note: dest === "balance" ? "Profit cashed out to account balance" : `Profit cashed out to ${coin} Web3 wallet`,
           createdAt: now(),
         };
