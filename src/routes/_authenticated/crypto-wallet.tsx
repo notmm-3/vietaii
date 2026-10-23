@@ -208,13 +208,30 @@ function WalletActions({ onAction }: { onAction: (a: Action) => void }) {
       <div className="grid grid-cols-3 gap-2">
         <Button variant="outline" className={cls} onClick={() => onAction("receive")}><ArrowDownToLine className="h-4 w-4" /><span className="text-[11px]">Receive</span></Button>
         <Button variant="outline" className={cls} onClick={() => onAction("send")}><ArrowUpFromLine className="h-4 w-4" /><span className="text-[11px]">Send</span></Button>
-        <Button variant={more ? "secondary" : "outline"} className={cls} onClick={() => setMore((v) => !v)}><MoreHorizontal className="h-4 w-4" /><span className="text-[11px]">More</span></Button>
+        <Button variant="outline" className={cls} onClick={() => setMore(true)}><MoreHorizontal className="h-4 w-4" /><span className="text-[11px]">More</span></Button>
       </div>
       {more && (
-        <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/60 bg-muted/30 p-2">
-          <Button variant="outline" className={cls} onClick={() => onAction("convert")}><ArrowLeftRight className="h-4 w-4" /><span className="text-[11px]">Transfer</span></Button>
-          <Button variant="outline" className={cls} onClick={() => onAction("swap")}><Repeat className="h-4 w-4" /><span className="text-[11px]">Swap</span></Button>
-          <Button variant="outline" className={cls} onClick={() => onAction("sell")}><Banknote className="h-4 w-4" /><span className="text-[11px]">Sell</span></Button>
+        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background page-enter">
+          <div className="mx-auto w-full max-w-2xl space-y-6 p-4 md:p-8">
+            <div className="flex items-center gap-3">
+              <Button variant="ghost" size="icon" onClick={() => setMore(false)} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
+              <h1 className="text-xl font-bold">More actions</h1>
+            </div>
+            <div className="space-y-3">
+              {([
+                ["convert", "Transfer", "Move funds between your vault and trading account", ArrowLeftRight],
+                ["swap", "Swap", "Exchange one coin for another", Repeat],
+                ["sell", "Sell", "Sell crypto to your bank or cash method", Banknote],
+              ] as const).map(([a, title, desc, Icon]) => (
+                <button key={a} onClick={() => { setMore(false); onAction(a as Action); }}
+                  className="glass-card flex w-full items-center gap-4 rounded-xl p-4 text-left transition hover:bg-muted/40">
+                  <div className="gradient-primary flex h-11 w-11 items-center justify-center rounded-full text-primary-foreground"><Icon className="h-5 w-5" /></div>
+                  <div className="flex-1"><div className="font-semibold">{title}</div><div className="text-xs text-muted-foreground">{desc}</div></div>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>

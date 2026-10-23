@@ -195,7 +195,9 @@
     text-rendering: optimizeLegibility;
     letter-spacing: -0.005em;
   }
-  html { color-scheme: dark; }
+  html { color-scheme: dark; overscroll-behavior-y: none; }
+  body { overscroll-behavior-y: none; }
+  [data-sidebar="content"] { overscroll-behavior: contain; }
   html.light { color-scheme: light; }
   h1, h2, h3, h4 { letter-spacing: -0.02em; }
   p { line-height: 1.65; }
