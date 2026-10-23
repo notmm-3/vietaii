@@ -1829,7 +1829,7 @@ export const useStore = create<AppState>()(
           .filter(([, amt]) => amt > 0)
           .map(([type, amt, note]) => ({ id: uid(), userId, type, amount: amt, status: "approved" as const, note, source: "Claim Fund", createdAt: now() }));
         set({ wallets: { ...s.wallets, [userId]: nw }, transactions: [...rows, ...s.transactions] });
-        cloudMirror.adminWrite?.(userId, nw, rows);
+        // Persistence goes through the normal user flush (adminWrite is admin-only).
       },
       cashOutProfit: (dest, coin, amount) => {
         const s = get();
