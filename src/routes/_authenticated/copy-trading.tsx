@@ -56,7 +56,9 @@ function TraderCard({ trader, position }: { trader: any; position?: any }) {
         </div>
         <Badge className="bg-success/20 text-success">+{trader.roi.toFixed(1)}% ROI</Badge>
       </div>
+      {trader.description && <p className="mb-2 text-xs text-muted-foreground">{trader.description}</p>}
       <div className="space-y-1 text-xs">
+        {trader.minInvestment != null && <div className="flex justify-between"><span className="text-muted-foreground">Min. investment</span><span>{fmtUsd(trader.minInvestment)}</span></div>}
         <div className="flex justify-between"><span className="text-muted-foreground">Win rate</span><span>{trader.winRate}%</span></div>
         <div className="flex justify-between"><span className="text-muted-foreground">Track record</span><span>{trader.months} months</span></div>
         <div className="flex justify-between"><span className="text-muted-foreground">Followers</span><span className="flex items-center gap-1"><Users className="h-3 w-3 text-primary" />{(trader.followers ?? 2400 + trader.months * 137).toLocaleString()}</span></div>

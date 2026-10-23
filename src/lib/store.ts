@@ -130,6 +130,9 @@ export type Trader = {
   winRate: number;
   months: number;
   active: boolean;
+  description?: string;
+  minInvestment?: number;
+  followers?: number;
 };
 
 export type CopyPos = {
@@ -1436,6 +1439,9 @@ export const useStore = create<AppState>()(
           id: uid(), name: uniqueName(used), strategy: pick(traderStrategies),
           roi: 90 + Math.round(Math.random() * 140), pnl: Math.round(1200 + Math.random() * 80000),
           winRate: 60 + Math.round(Math.random() * 20), months: 3 + Math.floor(Math.random() * 30), active: true,
+          description: pick(["Disciplined swing trader focused on", "Momentum specialist trading", "Low-drawdown scalper active in", "Trend follower riding", "Risk-managed position trader in"]) + " " + pick(["BTC & ETH", "top altcoins", "DeFi tokens", "major forex pairs", "gold & crypto"]),
+          minInvestment: pick([100, 250, 500, 1000, 2500]),
+          followers: 500 + Math.floor(Math.random() * 25000),
         }));
         set({ traders: [...s.traders, ...made] });
         return count;
