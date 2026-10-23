@@ -291,6 +291,10 @@ export type WalletConnection = {
 
 export type DepositAddress = { id: string; coin: string; network: string; label?: string; address: string; active: boolean };
 export type PaymentMethod = { id: string; name: string; coin: string; network: string; instructions?: string; minDeposit: number; active: boolean };
+/** Active payment methods that have at least one active address in the deposit pool. */
+export function poolBackedMethods(methods: PaymentMethod[], pool: DepositAddress[]): PaymentMethod[] {
+  return methods.filter((m) => m.active && pool.some((a) => a.active && a.coin === m.coin && a.network === m.network));
+}
 export type WithdrawalMethod = { id: string; name: string; kind: "bank" | "crypto" | "skrill" | "western_union" | "paypal"; fields: string[]; active: boolean };
 export type SupportMessage = {
   id: string;

@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useStore, COIN_RATES, type DepositAddress } from "@/lib/store";
+import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
 import { Copy, RefreshCw, ShieldAlert, QrCode } from "lucide-react";
@@ -16,11 +16,12 @@ import { Copy, RefreshCw, ShieldAlert, QrCode } from "lucide-react";
  */
 export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) => void }) {
   const methods = useStore((s) => s.settings.paymentMethods);
+  const pool = useStore((s) => s.settings.depositAddresses);
   const randomDepositAddress = useStore((s) => s.randomDepositAddress);
   const requestDeposit = useStore((s) => s.requestDeposit);
   const depositIntent = useStore((s) => s.depositIntent);
 
-  const active = useMemo(() => methods.filter((m) => m.active), [methods]);
+  const active = useMemo(() => poolBackedMethods(methods, pool), [methods, pool]);
   const [methodId, setMethodId] = useState(active[0]?.id ?? "");
   const method = active.find((m) => m.id === methodId) ?? active[0];
   const [amount, setAmount] = useState(500);
