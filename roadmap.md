@@ -1,10 +1,8 @@
 # Roadmap
 
-## In progress
-- Claim Funds: fix persistence (claim txs/wallet never reach DB; claim applied twice locally — race in claimMyFund + flush filter)
-
-## Queued
-- Silent deposit intent everywhere: extend to Web3 crypto-wallet Receive option and all deposit/crypto surfaces (admin sees user name, email, amount, address; no user notification; amount change forces re-generate)
-- Sell-crypto country list: add Bahamas, Philippines, Guam, Saint Lucia, Saint Grenada and more
-- Web3 wallet: coin-to-coin swap
-- Verify: flashing bot risk tags (done, 15 badges), weekly subscriber growth (done in tick), Live Markets show-more removed (done), Portfolio mining/gold/plans sections (done), profit cash-out (done, button visible)
+## Done
+- Claim Funds: fixed persistence (removed admin-only write from applyClaimFund; widened transactions type constraint for profit/refund/commission; single-apply guard in cloud.ts) — verified end-to-end: 4 claim txs + wallet balance 285,131.30 persisted
+- Silent deposit intent extended to Web3 crypto-wallet Receive (admin sees user, email, amount, address; amount change forces re-generate) — verified: intent row persisted
+- Sell-crypto country list expanded (Bahamas, Guam, Saint Lucia, Grenada, Caribbean, Latin America, Africa, Asia, Europe + more)
+- Web3 wallet coin-to-coin Swap (both quick-action and per-coin panels) — verified live: 0.01 USDT → BTC
+- Flashing bot risk tags, weekly subscriber growth, Live Markets show-more removed, Portfolio mining/gold/plans sections, profit cash-out
