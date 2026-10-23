@@ -11,7 +11,7 @@ import { CoinIcon } from "@/components/coin-icon";
 import { useStore, COINS, COIN_RATES, NETWORKS } from "@/lib/store";
 import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
-import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity, Link2 } from "lucide-react";
+import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity, Link2, Repeat } from "lucide-react";
 import { ConnectWalletDialog } from "@/components/connect-wallet-dialog";
 
 export const Route = createFileRoute("/_authenticated/crypto-wallet")({
@@ -26,13 +26,18 @@ export const Route = createFileRoute("/_authenticated/crypto-wallet")({
   component: Page,
 });
 
-type Action = "receive" | "send" | "convert" | "sell";
+type Action = "receive" | "send" | "convert" | "sell" | "swap";
 
 const COUNTRIES = [
   "United States","United Kingdom","Canada","Australia","Germany","France","Spain","Italy","Netherlands","Ireland",
-  "Portugal","Switzerland","Sweden","Norway","Denmark","Poland","Turkey","United Arab Emirates","Saudi Arabia","Qatar",
-  "South Africa","Nigeria","Ghana","Kenya","Egypt","Morocco","Brazil","Mexico","Argentina","Colombia","Chile",
-  "India","Pakistan","Bangladesh","Philippines","Indonesia","Malaysia","Singapore","Thailand","Vietnam","China",
+  "Portugal","Switzerland","Sweden","Norway","Denmark","Poland","Austria","Belgium","Finland","Greece",
+  "Czechia","Hungary","Romania","Croatia","Estonia","Latvia","Lithuania","Iceland","Malta","Cyprus","Luxembourg",
+  "Turkey","United Arab Emirates","Saudi Arabia","Qatar","Kuwait","Bahrain","Oman","Jordan","Lebanon","Israel",
+  "South Africa","Nigeria","Ghana","Kenya","Egypt","Morocco","Uganda","Tanzania","Rwanda","Zambia","Zimbabwe","Cameroon","Senegal","Ivory Coast",
+  "Brazil","Mexico","Argentina","Colombia","Chile","Peru","Uruguay","Ecuador","Bolivia","Paraguay","Guyana","Suriname",
+  "Bahamas","Jamaica","Trinidad and Tobago","Barbados","Belize","Haiti","Dominican Republic","Puerto Rico","Costa Rica","Panama","Honduras","Guatemala","El Salvador","Nicaragua",
+  "Saint Lucia","Grenada","Saint Vincent and the Grenadines","Antigua and Barbuda","Saint Kitts and Nevis","Dominica","Guam","Fiji","Papua New Guinea",
+  "India","Pakistan","Bangladesh","Sri Lanka","Nepal","Philippines","Indonesia","Malaysia","Singapore","Thailand","Vietnam","Cambodia","Myanmar","Laos","Mongolia","China",
   "Japan","South Korea","New Zealand","Other",
 ];
 
@@ -109,10 +114,11 @@ function Page() {
               <Activity className="h-3.5 w-3.5" /> Realtime prices across {COINS.length} assets
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("receive")}><ArrowDownToLine className="h-4 w-4" /><span className="text-[11px]">Receive</span></Button>
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("send")}><ArrowUpFromLine className="h-4 w-4" /><span className="text-[11px]">Send</span></Button>
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("convert")}><ArrowLeftRight className="h-4 w-4" /><span className="text-[11px]">Convert</span></Button>
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("swap")}><Repeat className="h-4 w-4" /><span className="text-[11px]">Swap</span></Button>
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("sell")}><Banknote className="h-4 w-4" /><span className="text-[11px]">Sell</span></Button>
           </div>
           {action && <QuickAction action={action} rates={rates} onDone={() => setAction(null)} />}
@@ -226,10 +232,11 @@ function CoinPage({ coin, price, change, onBack }: { coin: string; price: number
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("receive")}><ArrowDownToLine className="h-4 w-4" /><span className="text-[11px]">Receive</span></Button>
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("send")}><ArrowUpFromLine className="h-4 w-4" /><span className="text-[11px]">Send</span></Button>
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("convert")}><ArrowLeftRight className="h-4 w-4" /><span className="text-[11px]">Convert</span></Button>
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("swap")}><Repeat className="h-4 w-4" /><span className="text-[11px]">Swap</span></Button>
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("sell")}><Banknote className="h-4 w-4" /><span className="text-[11px]">Sell</span></Button>
           </div>
 
@@ -265,6 +272,8 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
   const fundTradingFromCrypto = useStore((s) => s.fundTradingFromCrypto);
   const withdrawTradingToCrypto = useStore((s) => s.withdrawTradingToCrypto);
   const sellCryptoToCash = useStore((s) => s.sellCryptoToCash);
+  const swapCrypto = useStore((s) => s.swapCrypto);
+  const depositIntent = useStore((s) => s.depositIntent);
 
   const [usd, setUsd] = useState(500);
   const [amount, setAmount] = useState(0.01);
@@ -273,6 +282,7 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
   const [network, setNetwork] = useState<string>(NETWORKS[coin]?.[0] ?? "");
   const [dest, setDest] = useState<"trading" | "cash">("trading");
   const [country, setCountry] = useState("");
+  const [swapTo, setSwapTo] = useState("");
   const [payoutId, setPayoutId] = useState("Bank transfer");
   const [payoutFields, setPayoutFields] = useState<Record<string, string>>({});
   const availablePayouts = PAYOUT_METHODS.filter((m) => !m.usOnly || country === "United States");
@@ -289,13 +299,16 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
               <SelectContent>{(NETWORKS[coin] ?? []).map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label>Amount (USD)</Label><Input type="number" value={usd} onChange={(e) => setUsd(Number(e.target.value))} /></div>
+          <div className="space-y-1.5"><Label>Amount (USD)</Label><Input type="number" value={usd} onChange={(e) => { setUsd(Number(e.target.value)); setGenerated(null); }} /></div>
           <div className="text-xs text-muted-foreground">≈ {(price > 0 ? usd / price : 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {coin} at the current market price</div>
+          {!generated && usd > 0 && <div className="text-[11px] text-muted-foreground">Generate a new address for this amount.</div>}
           <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
             const r = cryptoDepositRequest(coin, usd, network || undefined);
             if (!r.ok) { toast.error(r.error!); return; }
             if (!r.address) { toast.error("No wallet address is available for this coin and network yet."); return; }
             setGenerated({ address: r.address, amount: r.amount ?? 0, network: r.network ?? network });
+            // Silently let admin see the intended deposit (user, email, amount, address) — no user-facing notice.
+            depositIntent(usd, coin, r.network ?? network, r.address);
             toast.success("Wallet address assigned to you");
           }}>Generate {coin} address</Button>
           {generated && (
@@ -345,6 +358,32 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
             }}>Trading balance → {coin}</Button>
           </div>
           <p className="text-xs text-muted-foreground">Converting to trading balance treats the amount as {coin}; converting back treats it as USD.</p>
+        </>
+      )}
+
+      {action === "swap" && (
+        <>
+          <div className="space-y-1.5"><Label>Amount ({coin})</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
+          <div className="space-y-1.5">
+            <Label>Swap to</Label>
+            <Select value={swapTo} onValueChange={setSwapTo}>
+              <SelectTrigger><SelectValue placeholder="Select a coin" /></SelectTrigger>
+              <SelectContent className="max-h-64">{COINS.filter((c) => c !== coin).map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          {swapTo && (
+            <div className="rounded-lg bg-muted/30 p-3 text-sm">
+              <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{(price > 0 && COIN_RATES[swapTo] ? (amount * price) / COIN_RATES[swapTo] : 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {swapTo}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Value</span><span>{fmtUsd(amount * price)}</span></div>
+            </div>
+          )}
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
+            if (!swapTo) { toast.error("Select the coin to swap into"); return; }
+            const r = swapCrypto(coin, swapTo, amount);
+            if (!r.ok) { toast.error(r.error!); return; }
+            toast.success(`Swapped ${amount} ${coin} to ${swapTo}`);
+            onDone();
+          }}>Swap {coin}{swapTo ? ` → ${swapTo}` : ""}</Button>
         </>
       )}
 

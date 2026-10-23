@@ -73,6 +73,23 @@ export async function cloudRequestPasswordReset(email: string): Promise<{ ok: bo
 
 /* --------------------------------- loading -------------------------------- */
 
+// Guard against concurrent refreshCloud calls both claiming the same fund.
+let claimInFlight: Promise<unknown> | null = null;
+function claimFundOnce(): Promise<unknown> {
+  if (!claimInFlight) {
+    claimInFlight = claimMyFund({})
+      .then((fund) => {
+        if (fund) {
+          const uid2 = useStore.getState().currentUserId;
+          if (uid2) useStore.getState().applyClaimFund(uid2, fund);
+        }
+      })
+      .catch(() => { /* no claim fund — ignore */ })
+      .finally(() => { claimInFlight = null; });
+  }
+  return claimInFlight;
+}
+
 export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
   try {
     const { data } = await supabase.auth.getSession();
@@ -80,15 +97,7 @@ export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
     const payload = await cloudBootstrap();
     useStore.getState().hydrateCloud(payload);
     // Apply any admin-set claim fund waiting for this email (server marks it claimed, so this runs once).
-    try {
-      const fund = await claimMyFund({});
-      if (fund) {
-        const uid2 = useStore.getState().currentUserId;
-        if (uid2) useStore.getState().applyClaimFund(uid2, fund);
-      }
-    } catch {
-      /* no claim fund — ignore */
-    }
+    await claimFundOnce();
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not load your account" };

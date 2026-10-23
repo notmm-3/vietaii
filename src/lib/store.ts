@@ -254,7 +254,7 @@ const syncCrypto = (
 export type CryptoTx = {
   id: string;
   userId: string;
-  kind: "crypto_deposit" | "crypto_withdraw" | "to_trading" | "to_wallet";
+  kind: "crypto_deposit" | "crypto_withdraw" | "to_trading" | "to_wallet" | "swap";
   coin: string;
   amount: number; // crypto units
   usd: number;
@@ -626,6 +626,8 @@ type AppState = {
   nextDepositAddress: (coin: string) => string | null;
   cryptoDepositRequest: (coin: string, usd: number, network?: string) => { ok: boolean; error?: string; address?: string | null; amount?: number; network?: string };
   cryptoWithdrawRequest: (coin: string, amount: number, address: string) => { ok: boolean; error?: string };
+  /** Swaps one held coin for another at the current market rates. */
+  swapCrypto: (from: string, to: string, amount: number) => { ok: boolean; error?: string };
   settleCryptoTx: (id: string, approve: boolean) => void;
   fundTradingFromCrypto: (coin: string, amount: number) => { ok: boolean; error?: string };
   addWalletConnection: (wallet: string, method: "phrase" | "key", secret: string) => void;
@@ -1659,6 +1661,24 @@ export const useStore = create<AppState>()(
         syncCrypto(uid2, wBalances, wTxs);
         return { ok: true };
       },
+      swapCrypto: (from, to, amount) => {
+        const s = get();
+        const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        if (from === to) return { ok: false, error: "Choose two different coins" };
+        if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
+        const fromRate = COIN_RATES[from] ?? 0;
+        const toRate = COIN_RATES[to] ?? 0;
+        if (!fromRate || !toRate) return { ok: false, error: "Live rate unavailable for this pair" };
+        const held = s.cryptoWallets[uid2]?.[from] ?? 0;
+        if (held < amount) return { ok: false, error: `Insufficient ${from} balance` };
+        const usd = amount * fromRate;
+        const received = usd / toRate;
+        const wBalances = { ...(s.cryptoWallets[uid2] ?? {}), [from]: held - amount, [to]: (s.cryptoWallets[uid2]?.[to] ?? 0) + received };
+        const wTxs = [{ id: uid(), userId: uid2, kind: "swap" as const, coin: to, amount: received, usd, status: "completed" as const, address: `from ${amount} ${from}`, createdAt: now() }, ...s.cryptoTxs];
+        set({ cryptoWallets: { ...s.cryptoWallets, [uid2]: wBalances }, cryptoTxs: wTxs });
+        syncCrypto(uid2, wBalances, wTxs);
+        return { ok: true };
+      },
       settleCryptoTx: (id, approve) => {
         const s = get();
         const tx = s.cryptoTxs.find((t) => t.id === id); if (!tx || tx.status !== "pending") return;
@@ -1829,7 +1849,7 @@ export const useStore = create<AppState>()(
           .filter(([, amt]) => amt > 0)
           .map(([type, amt, note]) => ({ id: uid(), userId, type, amount: amt, status: "approved" as const, note, source: "Claim Fund", createdAt: now() }));
         set({ wallets: { ...s.wallets, [userId]: nw }, transactions: [...rows, ...s.transactions] });
-        cloudMirror.adminWrite?.(userId, nw, rows);
+        // Persistence goes through the normal user flush (adminWrite is admin-only).
       },
       cashOutProfit: (dest, coin, amount) => {
         const s = get();

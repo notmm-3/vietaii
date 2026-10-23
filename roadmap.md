@@ -1,12 +1,10 @@
 # Roadmap
 
 ## In progress
-- Claim Funds admin page + auto wallet stats + balance font scaling (built; verifying user-side claim in preview)
+- Claim Funds: fix persistence (claim txs/wallet never reach DB; claim applied twice locally — race in claimMyFund + flush filter)
 
 ## Queued
-- AI Trading Bots: make LOW / MEDIUM / HIGH risk tags flash/pulse on each bot card
-- Automatically increase subscriber/investor counts weekly (bots, mining, signals, plans)
-- Live Markets: remove "Show more markets (12 more)"
-- My Portfolio: show all user investments — mining, gold mining, investment plans (alongside existing positions)
-- Profit cash-out: move Total Profit to account balance or Web3 crypto wallet
-- Deposit flow: when user enters amount + generates address, silently create a pending transaction for admin (user name, email, amount, deposit address); no user notification; changing the amount requires generating a new address
+- Silent deposit intent everywhere: extend to Web3 crypto-wallet Receive option and all deposit/crypto surfaces (admin sees user name, email, amount, address; no user notification; amount change forces re-generate)
+- Sell-crypto country list: add Bahamas, Philippines, Guam, Saint Lucia, Saint Grenada and more
+- Web3 wallet: coin-to-coin swap
+- Verify: flashing bot risk tags (done, 15 badges), weekly subscriber growth (done in tick), Live Markets show-more removed (done), Portfolio mining/gold/plans sections (done), profit cash-out (done, button visible)
