@@ -94,7 +94,7 @@ export const getMyAutoTradeRule = createServerFn({ method: "POST" })
     return (auto.users?.[context.userId] ?? auto.default ?? DEFAULT_AUTO_RULE) as AutoRule;
   });
 
-export type MenuBadges = { tags: string[]; items: Record<string, string> };
+export type MenuBadges = { tags: string[]; items: Record<string, string>; glitter?: boolean; hideHeaders?: boolean };
 
 /** Signed-in: menu tag overrides (item title -> tag, "" = no tag). */
 export const getMenuBadges = createServerFn({ method: "POST" })
@@ -109,6 +109,8 @@ export const saveMenuBadges = createServerFn({ method: "POST" })
   .inputValidator((d: MenuBadges) => z.object({
     tags: z.array(z.string().trim().min(1).max(20)).max(50),
     items: z.record(z.string(), z.string().max(20)),
+    glitter: z.boolean().optional(),
+    hideHeaders: z.boolean().optional(),
   }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as Ctx);

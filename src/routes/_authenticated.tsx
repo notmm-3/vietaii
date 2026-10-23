@@ -6,6 +6,7 @@ import { TopBar } from "@/components/top-bar";
 import { AdminShell } from "@/components/admin-shell";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/integrations/supabase/client";
+import { useMenuBadges } from "@/lib/menu-badges";
 
 export const Route = createFileRoute("/_authenticated")({ component: Layout });
 
@@ -14,6 +15,7 @@ function Layout() {
   const tick = useStore((s) => s.tick);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const hideHeaders = useMenuBadges((s) => !!s.data?.hideHeaders);
   const [mounted, setMounted] = useState(false);
   const [hasSession, setHasSession] = useState<boolean | null>(null);
   useEffect(() => setMounted(true), []);
@@ -48,7 +50,7 @@ function Layout() {
         <AppSidebar />
         <SidebarInset className="flex flex-1 flex-col">
           <TopBar />
-          <main className="app-page-content w-full min-w-0 flex-1 px-3 py-4 md:p-6">
+          <main className={`app-page-content${hideHeaders ? " hide-page-headers" : ""} w-full min-w-0 flex-1 px-3 py-4 md:p-6`}>
             <Outlet />
           </main>
         </SidebarInset>

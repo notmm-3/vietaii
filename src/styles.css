@@ -262,3 +262,8 @@
 .risk-flash {
   animation: risk-flash 1.2s ease-in-out infinite;
 }
+
+.hide-page-headers h1:not(.keep-heading),
+.hide-page-headers h1:not(.keep-heading) ~ p { display: none !important; }
+@keyframes tag-glitter { 0%,100% { filter: brightness(1) hue-rotate(0deg); box-shadow: 0 0 0 transparent; } 50% { filter: brightness(1.35) hue-rotate(40deg); box-shadow: 0 0 10px currentColor; } }
+.tag-glitter { animation: tag-glitter 1.6s ease-in-out infinite; }
