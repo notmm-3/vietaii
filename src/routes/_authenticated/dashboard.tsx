@@ -46,6 +46,7 @@ function Dashboard() {
     () => computeWalletStats({ transactions, trades: allTrades, botActivations, copyPositions, miningContracts, investments }, user.id, wallet),
     [transactions, allTrades, botActivations, copyPositions, miningContracts, investments, user.id, wallet],
   );
+  const kycStatus = useStore((s) => s.kyc[user.id]?.status);
   const [cashOutOpen, setCashOutOpen] = useState(false);
 
   const trade = (side: "buy" | "sell") => {
@@ -109,7 +110,7 @@ function Dashboard() {
         </div>
       </div>
 
-      {user.verified && (
+      {user.verified && kycStatus === "verified" && (
         <Card className="glass-card flex items-center gap-4 p-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-success/20"><CheckCircle2 className="h-5 w-5 text-success" /></div>
           <div className="flex-1">
