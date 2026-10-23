@@ -215,7 +215,7 @@ function WalletActions({ onAction }: { onAction: (a: Action) => void }) {
           <div className="mx-auto w-full max-w-2xl space-y-6 p-4 md:p-8">
             <div className="flex items-center gap-3">
               <Button variant="ghost" size="icon" onClick={() => setMore(false)} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
-              <h1 className="text-xl font-bold">More actions</h1>
+              <h1 className="keep-heading text-xl font-bold">More actions</h1>
             </div>
             <div className="space-y-3">
               {([
