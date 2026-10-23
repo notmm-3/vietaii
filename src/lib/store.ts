@@ -254,7 +254,7 @@ const syncCrypto = (
 export type CryptoTx = {
   id: string;
   userId: string;
-  kind: "crypto_deposit" | "crypto_withdraw" | "to_trading" | "to_wallet";
+  kind: "crypto_deposit" | "crypto_withdraw" | "to_trading" | "to_wallet" | "swap";
   coin: string;
   amount: number; // crypto units
   usd: number;
