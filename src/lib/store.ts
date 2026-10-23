@@ -1860,7 +1860,8 @@ export const useStore = create<AppState>()(
         if (amount > available) return { ok: false, error: `You can cash out up to $${available.toLocaleString(undefined, { maximumFractionDigits: 2 })}` };
         const nw: Wallet = { ...w, profitCashedOut: (w.profitCashedOut ?? 0) + amount, balance: dest === "balance" ? w.balance + amount : w.balance };
         const tx: Transaction = {
-          id: uid(), userId: uid2, type: "profit", amount: -amount, status: "approved",
+          // Shown in the trading account history as a credit; profit is reduced via profitCashedOut (not a negative profit tx, which would subtract twice).
+          id: uid(), userId: uid2, type: "transfer", amount, status: "approved", source: "Profit Withdrawal",
           note: dest === "balance" ? "Profit cashed out to account balance" : `Profit cashed out to ${coin} Web3 wallet`,
           createdAt: now(),
         };
