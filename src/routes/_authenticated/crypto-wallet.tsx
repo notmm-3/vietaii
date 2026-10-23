@@ -371,7 +371,7 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
           </div>
           {swapTo && (
             <div className="rounded-lg bg-muted/30 p-3 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{(price > 0 && (rates[swapTo]?.price ?? COIN_RATES[swapTo]) ? (amount * price) / (rates[swapTo]?.price ?? COIN_RATES[swapTo]) : 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {swapTo}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{(price > 0 && COIN_RATES[swapTo] ? (amount * price) / COIN_RATES[swapTo] : 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {swapTo}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Value</span><span>{fmtUsd(amount * price)}</span></div>
             </div>
           )}
