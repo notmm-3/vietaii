@@ -138,7 +138,7 @@ export function SendEmailTab() {
                 <div className="font-medium">{e.subject}</div>
                 <Badge variant="outline">{e.to}</Badge>
                 {e.template && <Badge variant="outline" className="text-primary">{e.template}</Badge>}
-                <Button size="sm" variant="outline" className="ml-auto h-8 text-destructive" onClick={() => { removeEmail(e.id); toast.success("Removed from log"); }}>
+                <Button size="sm" variant="outline" className="ml-auto h-8 text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; removeEmail(e.id); toast.success("Removed from log"); }}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>

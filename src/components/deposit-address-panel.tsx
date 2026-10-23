@@ -9,7 +9,7 @@ import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
 import { DepositSubmittedDialog, liveAddress } from "@/components/deposit-submitted-dialog";
-import { Copy, RefreshCw, ShieldAlert, QrCode } from "lucide-react";
+import { Copy, ShieldAlert, QrCode } from "lucide-react";
 
 /**
  * Deposit flow: pick an admin-configured payment method, get a random address
@@ -72,9 +72,11 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
           <div className="flex justify-between"><span className="text-muted-foreground">Minimum deposit</span><span className="font-medium">{fmtUsd(method.minDeposit)}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">You send</span><span className="font-semibold">{coinAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {method.coin}</span></div>
         </div>
-        <Button className="w-full gradient-primary text-primary-foreground" onClick={draw}>
-          <QrCode className="mr-1.5 h-4 w-4" /> {addr ? "Get another address" : "Get deposit address"}
-        </Button>
+        {!addr && (
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={draw}>
+            <QrCode className="mr-1.5 h-4 w-4" /> Get deposit address
+          </Button>
+        )}
       </div>
 
       <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
@@ -87,7 +89,6 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">{addr.coin} · {addr.network}</Badge>
-              <Button size="sm" variant="ghost" onClick={draw}><RefreshCw className="h-3.5 w-3.5" /></Button>
             </div>
             <div className="flex justify-center rounded-xl bg-white p-4">
               <QRCodeSVG value={addr.address} size={168} includeMargin={false} />

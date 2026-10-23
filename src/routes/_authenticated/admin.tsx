@@ -172,7 +172,7 @@ function SupportTab() {
             >
               Send reply
             </Button>
-            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => remove(m.id)} aria-label="Delete message"><Trash2 className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; remove(m.id); }} aria-label="Delete message"><Trash2 className="h-4 w-4" /></Button>
           </div>
         </Card>
       ))}
@@ -493,7 +493,7 @@ function TxControls({ id, status }: { id: string; status: "pending" | "approved"
       {status === "pending" && (
         <Button size="sm" className="h-8 gradient-primary text-primary-foreground" onClick={() => { setTxStatus(id, "approved"); toast.success("Approved"); }}>Approve</Button>
       )}
-      <Button size="sm" variant="outline" className="h-8 text-destructive" onClick={() => { deleteTx(id); toast.success("Transaction deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+      <Button size="sm" variant="outline" className="h-8 text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteTx(id); toast.success("Transaction deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
     </div>
   );
 }
@@ -725,7 +725,7 @@ function PlansTab() {
               <Button size="sm" variant={p.active ? "default" : "outline"} onClick={() => upsert({ ...p, active: !p.active })}>{p.active ? "Live" : "Off"}</Button>
               <Button size="sm" variant={p.popular ? "default" : "outline"} onClick={() => upsert({ ...p, popular: !p.popular })}>{p.popular ? "Popular" : "Mark popular"}</Button>
               <Button size="sm" variant="outline" onClick={() => upsert({ ...p, investors: (p.investors ?? 0) + 250 })}>+250 investors</Button>
-              <Button size="sm" variant="outline" className="text-destructive" onClick={() => remove(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; remove(p.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
             </div>
           </div>
         ))}
@@ -781,7 +781,7 @@ function BotsTabInner() {
             <div className="flex gap-2">
               <Button size="sm" variant={b.active ? "default" : "outline"} onClick={() => upsertBot({ ...b, active: !b.active })}>{b.active ? "Live" : "Off"}</Button>
               <Button size="sm" variant="outline" onClick={() => upsertBot({ ...b, users: (b.users ?? 0) + 250 })}>+250 users</Button>
-              <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteBot(b.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteBot(b.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
             </div>
           </div>
         ))}
@@ -807,7 +807,7 @@ function SignalsTab() {
           </div>
           <div className="flex gap-2">
             <Button size="sm" variant={s.active ? "default" : "outline"} onClick={() => upsertSignal({ ...s, active: !s.active })}>{s.active ? "Live" : "Off"}</Button>
-            <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteSignal(s.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+            <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteSignal(s.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
           </div>
         </div>
       ))}
@@ -829,7 +829,7 @@ function TradersTab() {
           <Input type="number" value={t.roi} onChange={(e) => upsertTrader({ ...t, roi: Number(e.target.value) })} placeholder="ROI %" />
           <Input type="number" value={t.winRate} onChange={(e) => upsertTrader({ ...t, winRate: Number(e.target.value) })} placeholder="Win %" />
           <Button size="sm" variant={t.active ? "default" : "outline"} onClick={() => upsertTrader({ ...t, active: !t.active })}>{t.active ? "Live" : "Off"}</Button>
-          <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteTrader(t.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+          <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteTrader(t.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
         </div>
       ))}
     </Card>
@@ -882,7 +882,7 @@ function MiningTab() {
             <div className="flex gap-2">
               <Button size="sm" variant={p.active ? "default" : "outline"} onClick={() => upsertMiningPlan({ ...p, active: !p.active })}>{p.active ? "Live" : "Off"}</Button>
               <Button size="sm" variant="outline" onClick={() => upsertMiningPlan({ ...p, users: (p.users ?? 0) + 250 })}>+250 miners</Button>
-              <Button size="sm" variant="outline" className="text-destructive" onClick={() => deleteMiningPlan(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteMiningPlan(p.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
             </div>
           </div>
         ))}
@@ -991,7 +991,7 @@ function ReviewsTab() {
                 <Badge variant="outline" className={r.sentiment === "positive" ? "text-success" : "text-destructive"}>{r.sentiment}</Badge>
                 <Badge variant="outline">{r.generated ? "generated" : "user"}</Badge>
                 <Button size="sm" variant="outline" onClick={() => togglePublished(r.id)}>{r.published ? "Unpublish" : "Publish"}</Button>
-                <Button size="sm" variant="outline" className="text-destructive" onClick={() => { deleteReview(r.id); toast.success("Review deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteReview(r.id); toast.success("Review deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
               </div>
             </div>
           ))}
@@ -1329,7 +1329,7 @@ function AddressRow({ d, onUpdate, onToggle, onRemove }: {
         <Badge className={d.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{d.active ? "active" : "disabled"}</Badge>
         <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit</Button>
         <Button size="sm" variant="outline" onClick={() => onToggle(d.id)}><Power className="h-3.5 w-3.5" /></Button>
-        <Button size="sm" variant="outline" className="text-destructive" onClick={() => onRemove(d.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+        <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; onRemove(d.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
       </div>
     </div>
   );
@@ -1376,7 +1376,7 @@ function PaymentMethodRow({ pm, onSave, onDelete }: {
         <Badge className={pm.active ? "bg-success/20 text-success" : "bg-muted text-muted-foreground"}>{pm.active ? "active" : "disabled"}</Badge>
         <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Edit</Button>
         <Button size="sm" variant="outline" onClick={() => onSave({ ...pm, active: !pm.active })}><Power className="h-3.5 w-3.5" /></Button>
-        <Button size="sm" variant="outline" className="text-destructive" onClick={() => onDelete(pm.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+        <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; onDelete(pm.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
       </div>
     </div>
   );
@@ -1470,7 +1470,7 @@ function KycTab() {
                         {s.status !== "verified" && <Button size="sm" className="bg-success/20 text-success hover:bg-success/30" onClick={() => { setKycStatus(e.user.id, "verified"); toast.success("KYC approved"); }}>Approve</Button>}
                         {s.status !== "declined" && <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setKycStatus(e.user.id, "declined"); toast.success("KYC declined — the user can submit again"); }}>Decline</Button>}
                         <Button size="sm" variant="outline" onClick={() => { revokeKyc(e.user.id); toast.success("Verification revoked — the user must complete KYC again"); }}>Revoke</Button>
-                        <Button size="sm" variant="outline" className="text-destructive" onClick={() => { deleteKyc(e.user.id); toast.success("Submission deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteKyc(e.user.id); toast.success("Submission deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                       </>
                     )}
                     {(!s || s.status === "none") && e.user.verified && (
@@ -1576,7 +1576,7 @@ function SpinTab() {
                 <div><Label className="text-[10px] text-muted-foreground">Value $</Label><Input type="number" className="h-8 w-24" value={p.value} onChange={(e) => upsertPrize({ ...p, value: Number(e.target.value) })} /></div>
                 <div><Label className="text-[10px] text-muted-foreground">Weight</Label><Input type="number" className="h-8 w-20" value={p.weight} onChange={(e) => upsertPrize({ ...p, weight: Number(e.target.value) })} /></div>
                 <Button size="sm" variant="outline" onClick={() => upsertPrize({ ...p, active: !p.active })}><Power className="h-3.5 w-3.5" /></Button>
-                <Button size="sm" variant="outline" className="text-destructive" onClick={() => deletePrize(p.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deletePrize(p.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
               </div>
             </div>
           ))}

@@ -404,7 +404,11 @@ export function computeWalletStats(
   wallet?: Wallet,
 ): { totalDeposit: number; totalWithdrawal: number; totalProfit: number; bonus: number } {
   const txs = s.transactions.filter((t) => t.userId === userId);
-  const totalDeposit = txs.filter((t) => t.type === "deposit" && t.status === "approved").reduce((a, t) => a + Math.max(0, t.amount), 0);
+  // Counts every submitted deposit (pending or approved), but not "address generated" intents.
+  const derivedDeposit = txs
+    .filter((t) => t.type === "deposit" && t.status !== "rejected" && !(t.note ?? "").startsWith("Deposit address generated"))
+    .reduce((a, t) => a + Math.max(0, t.amount), 0);
+  const totalDeposit = Math.max(derivedDeposit, wallet?.totalDeposit ?? 0);
   const totalWithdrawal = txs
     .filter((t) => t.type === "withdrawal" && t.status !== "rejected")
     .reduce((a, t) => a + Math.abs(t.amount), 0);
