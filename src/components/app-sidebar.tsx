@@ -3,7 +3,7 @@ import {
   LayoutDashboard, FileText, PieChart, BarChart3, Activity,
   Radio, Copy, Bot, Zap, ArrowDownToLine, ArrowUpFromLine,
   ArrowLeftRight, User, Users, LifeBuoy, LogOut, Shield,
-  Cpu, Gem, Wallet as WalletIcon, TrendingUp, Fingerprint, TicketPercent, CircleDollarSign, Menu, X, Bitcoin,
+  Cpu, Gem, Wallet as WalletIcon, TrendingUp, Fingerprint, TicketPercent, CircleDollarSign, Menu, X, Bitcoin, Trophy,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -40,6 +40,7 @@ type RoutePath =
   | "/profile"
   | "/referrals"
   | "/support"
+  | "/leaderboard"
   | "/kyc"
   | "/spin"
   | "/loans"
@@ -85,6 +86,7 @@ export const groups: { label: string; items: Item[] }[] = [
   ]},
   { label: "Growth & Rewards", items: [
     { title: "Referral Program", url: "/referrals", icon: Users, badge: "5%" },
+    { title: "Leaderboard", url: "/leaderboard", icon: Trophy, badge: "Top" },
     { title: "Spin & Win", url: "/spin", icon: TicketPercent, badge: "Win", feature: "spin" },
   ]},
   { label: "Support & Help", items: [
