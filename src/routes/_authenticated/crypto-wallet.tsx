@@ -11,14 +11,16 @@ import { CoinIcon } from "@/components/coin-icon";
 import { useStore, COINS, COIN_RATES, NETWORKS } from "@/lib/store";
 import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
-import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity, Link2, Repeat } from "lucide-react";
+import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity, Link2, Repeat, MoreHorizontal, SlidersHorizontal } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
 import { ConnectWalletDialog } from "@/components/connect-wallet-dialog";
 
 export const Route = createFileRoute("/_authenticated/crypto-wallet")({
   head: () => ({ meta: [
-    { title: "Crypto Wallet — VIET AI" },
+    { title: "Crypto Vault — VIET AI" },
     { name: "description", content: "Track your coin balances at live market prices, receive crypto with QR codes, send on-chain and convert to your trading balance." },
-    { property: "og:title", content: "Crypto Wallet — VIET AI" },
+    { property: "og:title", content: "Crypto Vault — VIET AI" },
     { property: "og:description", content: "Manage BTC, ETH, USDT, SOL, LTC and DOGE balances on VIET AI with realtime pricing." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
@@ -66,8 +68,18 @@ function Page() {
   const holdings = cryptoWallets[user.id] ?? {};
   const totalUsd = COINS.reduce((sum, c) => sum + (holdings[c] ?? 0) * priceOf(c), 0);
   const [openCoin, setOpenCoin] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
-  const visibleCoins = showAll ? [...COINS] : COINS.slice(0, 6);
+  const tokenKey = `vault_tokens_${user.id}`;
+  const [enabledTokens, setEnabledTokens] = useState<string[]>(() => COINS.slice(0, 3));
+  const [manageOpen, setManageOpen] = useState(false);
+  useEffect(() => {
+    try { const v = JSON.parse(localStorage.getItem(tokenKey) || "null"); if (Array.isArray(v)) setEnabledTokens(v.filter((c: string) => (COINS as readonly string[]).includes(c))); } catch { /* ignore */ }
+  }, [tokenKey]);
+  const toggleToken = (c: string) => setEnabledTokens((prev) => {
+    const next = prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c];
+    try { localStorage.setItem(tokenKey, JSON.stringify(next)); } catch { /* ignore */ }
+    return next;
+  });
+  const visibleCoins = COINS.filter((c) => enabledTokens.includes(c));
   const [action, setAction] = useState<Action | null>(null);
   const [connectOpen, setConnectOpen] = useState(false);
   const [connected, setConnected] = useState<string | null>(null);
@@ -89,7 +101,7 @@ function Page() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Crypto Wallet</h1>
+          <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Crypto Vault</h1>
           <p className="text-sm text-muted-foreground">Select a coin to open its full page.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -114,13 +126,7 @@ function Page() {
               <Activity className="h-3.5 w-3.5" /> Realtime prices across {COINS.length} assets
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("receive")}><ArrowDownToLine className="h-4 w-4" /><span className="text-[11px]">Receive</span></Button>
-            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("send")}><ArrowUpFromLine className="h-4 w-4" /><span className="text-[11px]">Send</span></Button>
-            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("convert")}><ArrowLeftRight className="h-4 w-4" /><span className="text-[11px]">Convert</span></Button>
-            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("swap")}><Repeat className="h-4 w-4" /><span className="text-[11px]">Swap</span></Button>
-            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("sell")}><Banknote className="h-4 w-4" /><span className="text-[11px]">Sell</span></Button>
-          </div>
+          <WalletActions onAction={setAction} />
           {action && <QuickAction action={action} rates={rates} onDone={() => setAction(null)} />}
         </div>
       </Card>
@@ -128,7 +134,7 @@ function Page() {
       <Card className="p-0">
         <div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
           <div className="font-semibold">Your assets</div>
-          <span className="text-xs text-muted-foreground">{COINS.length} coins · live</span>
+          <span className="text-xs text-muted-foreground">{visibleCoins.length} of {COINS.length} tokens · live</span>
         </div>
         <div className="divide-y divide-border/50">
           {visibleCoins.map((c) => {
@@ -168,11 +174,49 @@ function Page() {
           })}
         </div>
         <div className="border-t border-border/60 p-3">
-          <Button variant="ghost" className="w-full" onClick={() => setShowAll((v) => !v)}>
-            {showAll ? <><ChevronUp className="mr-1 h-4 w-4" /> Show less</> : <><ChevronDown className="mr-1 h-4 w-4" /> Show more ({COINS.length - visibleCoins.length} more coins)</>}
+          <Button variant="ghost" className="w-full" onClick={() => setManageOpen(true)}>
+            <SlidersHorizontal className="mr-1 h-4 w-4" /> Manage tokens
           </Button>
         </div>
       </Card>
+      <Dialog open={manageOpen} onOpenChange={setManageOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+          <DialogHeader><DialogTitle>Manage tokens</DialogTitle></DialogHeader>
+          <div className="divide-y divide-border/50">
+            {COINS.map((c) => (
+              <div key={c} className="flex items-center gap-3 py-2.5">
+                <CoinIcon coin={c} size={28} />
+                <div className="flex-1">
+                  <div className="font-semibold">{c}</div>
+                  <div className="text-xs text-muted-foreground">{fmtUsd(priceOf(c), priceOf(c) < 1 ? 4 : 2)}</div>
+                </div>
+                <Switch checked={enabledTokens.includes(c)} onCheckedChange={() => toggleToken(c)} />
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function WalletActions({ onAction }: { onAction: (a: Action) => void }) {
+  const [more, setMore] = useState(false);
+  const cls = "h-auto flex-col gap-1 py-3";
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-3 gap-2">
+        <Button variant="outline" className={cls} onClick={() => onAction("receive")}><ArrowDownToLine className="h-4 w-4" /><span className="text-[11px]">Receive</span></Button>
+        <Button variant="outline" className={cls} onClick={() => onAction("send")}><ArrowUpFromLine className="h-4 w-4" /><span className="text-[11px]">Send</span></Button>
+        <Button variant={more ? "secondary" : "outline"} className={cls} onClick={() => setMore((v) => !v)}><MoreHorizontal className="h-4 w-4" /><span className="text-[11px]">More</span></Button>
+      </div>
+      {more && (
+        <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/60 bg-muted/30 p-2">
+          <Button variant="outline" className={cls} onClick={() => onAction("convert")}><ArrowLeftRight className="h-4 w-4" /><span className="text-[11px]">Transfer</span></Button>
+          <Button variant="outline" className={cls} onClick={() => onAction("swap")}><Repeat className="h-4 w-4" /><span className="text-[11px]">Swap</span></Button>
+          <Button variant="outline" className={cls} onClick={() => onAction("sell")}><Banknote className="h-4 w-4" /><span className="text-[11px]">Sell</span></Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -232,13 +276,7 @@ function CoinPage({ coin, price, change, onBack }: { coin: string; price: number
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("receive")}><ArrowDownToLine className="h-4 w-4" /><span className="text-[11px]">Receive</span></Button>
-            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("send")}><ArrowUpFromLine className="h-4 w-4" /><span className="text-[11px]">Send</span></Button>
-            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("convert")}><ArrowLeftRight className="h-4 w-4" /><span className="text-[11px]">Convert</span></Button>
-            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("swap")}><Repeat className="h-4 w-4" /><span className="text-[11px]">Swap</span></Button>
-            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("sell")}><Banknote className="h-4 w-4" /><span className="text-[11px]">Sell</span></Button>
-          </div>
+          <WalletActions onAction={setAction} />
 
           {action && <ActionPanel coin={coin} action={action} price={price} onDone={() => setAction(null)} />}
         </div>
@@ -359,7 +397,7 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
               toast.success("Moved to crypto wallet"); onDone();
             }}>Trading balance → {coin}</Button>
           </div>
-          <p className="text-xs text-muted-foreground">Converting to trading balance treats the amount as {coin}; converting back treats it as USD.</p>
+          <p className="text-xs text-muted-foreground">Transferring to trading balance treats the amount as {coin}; transferring back treats it as USD.</p>
         </>
       )}
 
