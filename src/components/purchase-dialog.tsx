@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { fmtUsd } from "@/lib/prices";
 import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/lib/store";
 import { toast } from "sonner";
+import { DepositSubmittedDialog, liveAddress } from "@/components/deposit-submitted-dialog";
 import { CheckCircle2, Copy, CreditCard, DollarSign, Info } from "lucide-react";
 
 const WALLET = "wallet";
@@ -45,7 +46,9 @@ export function PurchaseDialog({
   const cryptoMethods = useMemo(() => poolBackedMethods(methods, pool), [methods, pool]);
 
   const [method, setMethod] = useState(WALLET);
-  const [addr, setAddr] = useState<DepositAddress | null>(null);
+  const [drawn, setAddr] = useState<DepositAddress | null>(null);
+  const addr = liveAddress(drawn, pool);
+  const [done, setDone] = useState(false);
   const crypto = cryptoMethods.find((m) => m.id === method);
 
   const pick = (v: string) => {
@@ -59,11 +62,14 @@ export function PurchaseDialog({
     if (!(amount > 0)) { toast.error("Enter a valid amount"); return; }
     if (amount < crypto.minDeposit) { toast.error(`Minimum is ${fmtUsd(crypto.minDeposit)}`); return; }
     requestDeposit(amount);
-    toast.success("Payment submitted — it will be credited after confirmation");
     onOpenChange(false);
+    setAddr(null);
+    setDone(true);
   };
 
   return (
+    <>
+    <DepositSubmittedDialog open={done} onOpenChange={setDone} />
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-md gap-0 overflow-y-auto border-border/70 bg-card p-0">
         <DialogHeader className="space-y-0 border-b border-border/60 p-5 pb-4 text-left">
@@ -158,6 +164,7 @@ export function PurchaseDialog({
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 }
 

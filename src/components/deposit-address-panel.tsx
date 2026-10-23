@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
+import { DepositSubmittedDialog, liveAddress } from "@/components/deposit-submitted-dialog";
 import { Copy, RefreshCw, ShieldAlert, QrCode } from "lucide-react";
 
 /**
@@ -25,7 +26,9 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
   const [methodId, setMethodId] = useState(active[0]?.id ?? "");
   const method = active.find((m) => m.id === methodId) ?? active[0];
   const [amount, setAmount] = useState(500);
-  const [addr, setAddr] = useState<DepositAddress | null>(null);
+  const [drawn, setAddr] = useState<DepositAddress | null>(null);
+  const addr = liveAddress(drawn, pool);
+  const [done, setDone] = useState(false);
 
   const rate = method ? (COIN_RATES[method.coin] ?? 1) : 1;
   const coinAmount = amount / rate;
@@ -45,6 +48,7 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
+      <DepositSubmittedDialog open={done} onOpenChange={setDone} />
       <div className="space-y-4">
         <div className="space-y-1.5">
           <Label>Payment method</Label>
@@ -97,7 +101,8 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
                 if (amount < method.minDeposit) { toast.error(`Minimum deposit is ${fmtUsd(method.minDeposit)}`); return; }
                 requestDeposit(amount);
                 onConfirm?.(amount);
-                toast.success("Deposit submitted — it will be credited after confirmation");
+                setAddr(null);
+                setDone(true);
               }}>I have paid</Button>
             </div>
             <p className="flex items-start gap-2 text-xs text-muted-foreground">
