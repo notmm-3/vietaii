@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { X } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { groups } from "@/components/app-sidebar";
 import { saveMenuBadges } from "@/lib/admin-control.functions";
 import { useMenuBadges, DEFAULT_TAGS } from "@/lib/menu-badges";
@@ -20,6 +21,8 @@ export function MenuTagsTab() {
   const [items, setItems] = useState<Record<string, string>>(() =>
     Object.fromEntries(allItems.map((i) => [i.title, current?.items && i.title in current.items ? current.items[i.title]! : i.badge ?? ""])));
   const [newTag, setNewTag] = useState("");
+  const [glitter, setGlitter] = useState(!!current?.glitter);
+  const [hideHeaders, setHideHeaders] = useState(!!current?.hideHeaders);
   const [busy, setBusy] = useState(false);
 
   const addTag = () => {
@@ -34,13 +37,25 @@ export function MenuTagsTab() {
   };
   const onSave = async () => {
     setBusy(true);
-    try { const d = { tags, items }; await save({ data: d }); setStore(d); toast.success("Menu tags saved"); }
+    try { const d = { tags, items, glitter, hideHeaders }; await save({ data: d }); setStore(d); toast.success("Saved"); }
     catch (e: any) { toast.error(e?.message ?? "Could not save"); }
     finally { setBusy(false); }
   };
 
   return (
     <div className="space-y-4">
+      <Card className="glass-card space-y-3 p-5">
+        <div className="font-semibold">Display options</div>
+        <label className="flex items-center justify-between gap-3 text-sm">
+          <span>Glitter tags (animated color)</span>
+          <Switch checked={glitter} onCheckedChange={setGlitter} />
+        </label>
+        <label className="flex items-center justify-between gap-3 text-sm">
+          <span>Show page titles & descriptions on user pages</span>
+          <Switch checked={!hideHeaders} onCheckedChange={(v) => setHideHeaders(!v)} />
+        </label>
+        <Button onClick={onSave} disabled={busy}>{busy ? "Saving…" : "Save display options"}</Button>
+      </Card>
       <Card className="glass-card p-5">
         <div className="mb-3 font-semibold">Tag types</div>
         <div className="flex flex-wrap gap-2">
