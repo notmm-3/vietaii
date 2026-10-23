@@ -140,7 +140,6 @@ function Dashboard() {
           <div>
             <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">● Live charts moved</Badge>
             <div className="mt-3 text-xl font-semibold">Full charting lives in Live Markets</div>
-            <p className="mt-2 max-w-lg text-sm text-muted-foreground">Open Live Markets for interactive TradingView charts, order placement and your running trades in one screen.</p>
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button asChild className="gradient-primary text-primary-foreground"><Link to="/live-markets">Open Live Markets</Link></Button>
