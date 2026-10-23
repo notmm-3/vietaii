@@ -70,7 +70,7 @@ const groups: { label: string; items: Item[] }[] = [
     { title: "Deposit Funds", url: "/deposit", icon: ArrowDownToLine },
     { title: "Withdraw Funds", url: "/withdraw", icon: ArrowUpFromLine },
     { title: "Internal Transfer", url: "/transfer", icon: ArrowLeftRight },
-    { title: "Crypto Wallet", url: "/crypto-wallet", icon: Bitcoin, badge: "Web3", feature: "cryptoWallet" },
+    { title: "Crypto Vault", url: "/crypto-wallet", icon: Bitcoin, badge: "Web3", feature: "cryptoWallet" },
   ]},
   { label: "Credit & Financing", items: [
     { title: "Trading Loans", url: "/loans", icon: CircleDollarSign, badge: "Loan" },
