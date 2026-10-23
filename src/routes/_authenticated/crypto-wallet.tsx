@@ -11,7 +11,7 @@ import { CoinIcon } from "@/components/coin-icon";
 import { useStore, COINS, COIN_RATES, NETWORKS } from "@/lib/store";
 import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
-import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity, Link2 } from "lucide-react";
+import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity, Link2, Repeat } from "lucide-react";
 import { ConnectWalletDialog } from "@/components/connect-wallet-dialog";
 
 export const Route = createFileRoute("/_authenticated/crypto-wallet")({
