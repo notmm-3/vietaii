@@ -1,13 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1792752157443,
-      "tag": "0000_widen_transactions_type_check",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }
