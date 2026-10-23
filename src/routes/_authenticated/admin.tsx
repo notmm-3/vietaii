@@ -767,7 +767,7 @@ function BotsTabInner() {
   const deleteBot = useStore((s) => s.deleteBot);
   return (
     <Card className="glass-card p-4 space-y-3">
-      <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertBot({ id: Math.random().toString(36).slice(2, 8), name: "New Bot", description: "Describe...", roi: 10, durationDays: 30, risk: "medium", minInvestment: 100, active: true })}><Plus className="mr-1 h-4 w-4" />Add Bot</Button>
+      <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => { useStore.getState().generateBots(1); toast.success("Bot added with random details"); }}><Plus className="mr-1 h-4 w-4" />Add Bot</Button>
       <div className="space-y-2">
         {bots.map((b) => (
           <div key={b.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
@@ -821,7 +821,7 @@ function TradersTab() {
   const deleteTrader = useStore((s) => s.deleteTrader);
   return (
     <Card className="glass-card p-4 space-y-3">
-      <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertTrader({ id: Math.random().toString(36).slice(2, 8), name: "New Trader", strategy: "PRO", roi: 100, pnl: 0, winRate: 60, months: 3, active: true })}><Plus className="mr-1 h-4 w-4" />Add Trader</Button>
+      <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => { useStore.getState().generateTraders(1); toast.success("Trader added with random details"); }}><Plus className="mr-1 h-4 w-4" />Add Trader</Button>
       {traders.map((t) => (
         <div key={t.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-6">
           <Input value={t.name} onChange={(e) => upsertTrader({ ...t, name: e.target.value })} />
@@ -1039,33 +1039,39 @@ function FeatureToggle({ feature, label }: { feature: FeatureKey; label: string 
   );
 }
 
-function GenButton({ label, unit, onGenerate }: { label: string; unit: string; onGenerate: (n: number) => number }) {
-  const [n, setN] = useState(5);
-  return (
-    <div className="flex items-center gap-2 rounded-lg border border-border/40 p-3">
-      <div className="min-w-0 flex-1 text-sm font-medium">{label}</div>
-      <Input type="number" min={1} max={50} value={n} onChange={(e) => setN(Number(e.target.value))} className="w-20" />
-      <Button size="sm" variant="outline" onClick={() => toast.success(`Generated ${onGenerate(n)} ${unit}`)}><Plus className="mr-1 h-3.5 w-3.5" />Add</Button>
-    </div>
-  );
-}
-
 function GeneratorsTab() {
-  const generateMiningPlans = useStore((s) => s.generateMiningPlans);
-  const generateInvestmentPlans = useStore((s) => s.generateInvestmentPlans);
-  const generateSignals = useStore((s) => s.generateSignals);
-  const generateBots = useStore((s) => s.generateBots);
-  const generateTraders = useStore((s) => s.generateTraders);
+  const st = useStore.getState;
+  const options: { key: string; label: string; unit: string; run: (n: number) => number }[] = [
+    { key: "bots", label: "AI trading bots", unit: "bots", run: (n) => st().generateBots(n) },
+    { key: "traders", label: "Copy traders", unit: "traders", run: (n) => st().generateTraders(n) },
+    { key: "plans", label: "Investment plans", unit: "plans", run: (n) => st().generateInvestmentPlans(n) },
+    { key: "signals", label: "Premium signals", unit: "signals", run: (n) => st().generateSignals(n) },
+    { key: "crypto", label: "Cloud mining machines", unit: "cloud rigs", run: (n) => st().generateMiningPlans(n, "crypto") },
+    { key: "gold", label: "Gold mining machines", unit: "gold machines", run: (n) => st().generateMiningPlans(n, "gold") },
+  ];
+  const [kind, setKind] = useState("bots");
+  const [n, setN] = useState(5);
+  const [busy, setBusy] = useState(false);
+  const opt = options.find((o) => o.key === kind)!;
   return (
-    <Card className="glass-card max-w-2xl space-y-3 p-6">
-      <div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" />Bulk Generators</div>
-      <p className="text-xs text-muted-foreground">Instantly create ready-made, editable entries. Everything you generate appears live on the platform and can be tuned in the matching tab.</p>
-      <GenButton label="Gold mining machines" unit="gold machines" onGenerate={(n) => generateMiningPlans(n, "gold")} />
-      <GenButton label="Cloud mining machines" unit="cloud rigs" onGenerate={(n) => generateMiningPlans(n, "crypto")} />
-      <GenButton label="Investment plans" unit="plans" onGenerate={generateInvestmentPlans} />
-      <GenButton label="Premium signals" unit="signals" onGenerate={generateSignals} />
-      <GenButton label="Copy traders" unit="traders" onGenerate={generateTraders} />
-      <GenButton label="AI trading bots" unit="bots" onGenerate={generateBots} />
+    <Card className="glass-card max-w-2xl space-y-5 p-6">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl gradient-primary text-primary-foreground"><Sparkles className="h-5 w-5" /></div>
+        <div><div className="text-lg font-semibold">Bulk Generator</div><p className="text-xs text-muted-foreground">Pick what to create. Each entry gets a random name, description, ROI, minimum investment and user count.</p></div>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {options.map((o) => (
+          <button key={o.key} type="button" onClick={() => setKind(o.key)}
+            className={`rounded-lg border p-3 text-left text-sm transition ${kind === o.key ? "border-primary bg-primary/10 font-semibold text-primary" : "border-border/40 hover:border-primary/50"}`}>{o.label}</button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div><Label className="text-xs">How many</Label><Input type="number" min={1} max={50} value={n} onChange={(e) => setN(Number(e.target.value))} className="w-28" /></div>
+        <Button className="gradient-primary text-primary-foreground" disabled={busy} onClick={() => {
+          setBusy(true);
+          setTimeout(() => { const c = opt.run(n); toast.success(`Generated ${c} ${opt.unit}`); setBusy(false); }, 500);
+        }}>{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />}Generate {opt.label.toLowerCase()}</Button>
+      </div>
     </Card>
   );
 }
