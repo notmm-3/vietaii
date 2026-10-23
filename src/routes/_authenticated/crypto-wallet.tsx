@@ -232,10 +232,11 @@ function CoinPage({ coin, price, change, onBack }: { coin: string; price: number
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("receive")}><ArrowDownToLine className="h-4 w-4" /><span className="text-[11px]">Receive</span></Button>
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("send")}><ArrowUpFromLine className="h-4 w-4" /><span className="text-[11px]">Send</span></Button>
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("convert")}><ArrowLeftRight className="h-4 w-4" /><span className="text-[11px]">Convert</span></Button>
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("swap")}><Repeat className="h-4 w-4" /><span className="text-[11px]">Swap</span></Button>
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={() => setAction("sell")}><Banknote className="h-4 w-4" /><span className="text-[11px]">Sell</span></Button>
           </div>
 
