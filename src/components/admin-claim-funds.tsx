@@ -119,7 +119,7 @@ export function ClaimFundsTab() {
                 size="sm"
                 variant="ghost"
                 className="text-destructive hover:bg-destructive/10"
-                onClick={() => void remove({ data: { email: e.email } }).then(() => { toast.success("Deleted"); void refresh(); })}
+                onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; void remove({ data: { email: e.email } }).then(() => { toast.success("Deleted"); void refresh(); }); }}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
