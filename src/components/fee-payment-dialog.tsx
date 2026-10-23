@@ -25,8 +25,9 @@ export function FeePaymentDialog({
   onPaid: (method: string) => void;
 }) {
   const methods = useStore((s) => s.settings.paymentMethods);
+  const pool = useStore((s) => s.settings.depositAddresses);
   const randomDepositAddress = useStore((s) => s.randomDepositAddress);
-  const active = useMemo(() => methods.filter((m) => m.active), [methods]);
+  const active = useMemo(() => poolBackedMethods(methods, pool), [methods, pool]);
   const [methodId, setMethodId] = useState(active[0]?.id ?? "");
   const [addr, setAddr] = useState<DepositAddress | null>(null);
   const method = active.find((m) => m.id === methodId) ?? active[0];
