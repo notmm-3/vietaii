@@ -1645,7 +1645,8 @@ export const useStore = create<AppState>()(
         if (!(usd > 0)) return { ok: false, error: "Enter a valid amount" };
         const amount = usd / rate;
         const picked = get().randomCryptoWalletAddress(coin, network);
-        const address = picked?.address ?? null;
+        const address = picked?.address.trim() || null;
+        if (!address) return { ok: false, error: "No wallet address is available for this network yet." };
         const depTxs = [{ id: uid(), userId: uid2, kind: "crypto_deposit" as const, coin, amount, usd, status: "pending" as const, address: address ?? undefined, createdAt: now() }, ...s.cryptoTxs];
         set({ cryptoTxs: depTxs });
         syncCrypto(uid2, s.cryptoWallets[uid2] ?? {}, depTxs);
