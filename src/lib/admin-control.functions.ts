@@ -93,3 +93,26 @@ export const getMyAutoTradeRule = createServerFn({ method: "POST" })
     const auto = await readSetting(supabaseAdmin, "auto_trade_rules", { default: DEFAULT_AUTO_RULE, users: {} as Record<string, AutoRule> });
     return (auto.users?.[context.userId] ?? auto.default ?? DEFAULT_AUTO_RULE) as AutoRule;
   });
+
+export type MenuBadges = { tags: string[]; items: Record<string, string> };
+
+/** Signed-in: menu tag overrides (item title -> tag, "" = no tag). */
+export const getMenuBadges = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return await readSetting<MenuBadges | null>(supabaseAdmin, "menu_badges", null);
+  });
+
+export const saveMenuBadges = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: MenuBadges) => z.object({
+    tags: z.array(z.string().trim().min(1).max(20)).max(50),
+    items: z.record(z.string(), z.string().max(20)),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await writeSetting(supabaseAdmin, "menu_badges", data);
+    return { ok: true };
+  });

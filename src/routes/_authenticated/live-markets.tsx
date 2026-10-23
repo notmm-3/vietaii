@@ -66,7 +66,6 @@ function Page() {
     // never re-set the same market — that would remount the widget in a loop
     setSel((prev) => (prev.label === next.label ? prev : next));
   };
-  const visiblePairs = pairs;
   const user = useStore((s) => s.currentUser())!;
   const wallet = useStore((s) => s.wallets[user.id]);
   const allTrades = useStore((s) => s.trades);
@@ -111,19 +110,6 @@ function Page() {
       <div>
         <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Live Markets</h1>
         <p className="text-sm text-muted-foreground">Real-time prices across major crypto pairs.</p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-        {visiblePairs.map((p) => {
-          const pr = prices[p.id];
-          const up = (pr?.change24h ?? 0) >= 0;
-          return (
-            <button key={p.id} onClick={() => setSel(p)} className={`text-left rounded-xl border p-4 transition ${sel.id === p.id ? "border-primary bg-primary/5" : "border-border/60 bg-card/40"}`}>
-              <div className="text-xs text-muted-foreground">{p.label}</div>
-              <div className="mt-1 font-[Space_Grotesk] text-lg font-bold">{fmtUsd(pr?.price ?? COIN_RATES[p.id] ?? 0, (pr?.price ?? 1) < 1 ? 4 : 2)}</div>
-              <Badge variant="outline" className={up ? "text-success" : "text-destructive"}>{up ? "+" : ""}{(pr?.change24h ?? 0).toFixed(2)}%</Badge>
-            </button>
-          );
-        })}
       </div>
       <Card className="glass-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-border/40 p-4">
