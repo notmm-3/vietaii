@@ -7,3 +7,4 @@
 - Web3 wallet coin-to-coin Swap (both quick-action and per-coin panels) — verified live: 0.01 USDT → BTC
 - Flashing bot risk tags, weekly subscriber growth, Live Markets show-more removed, Portfolio mining/gold/plans sections, profit cash-out
 - Remix setup: verify fresh migration set + new project database connection
+- Admin login warav91money@gmail.com; profit cash-out in trading history; random shared address pool; deposit methods only from pool (deposit page + copy/bot checkout)
