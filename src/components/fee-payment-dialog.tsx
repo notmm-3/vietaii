@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useStore, COIN_RATES, type DepositAddress } from "@/lib/store";
+import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
 import { Copy, QrCode, ShieldAlert } from "lucide-react";
