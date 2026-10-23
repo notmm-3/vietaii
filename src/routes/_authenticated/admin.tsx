@@ -12,7 +12,7 @@ import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYP
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug, Link2, Mail , Send, Gift } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug, Link2, Mail , Send, Gift, Loader2 } from "lucide-react";
 import { AdminRightsTab, AutoTradeTab } from "@/components/admin-control";
 import { MenuTagsTab } from "@/components/admin-menu-tags";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
