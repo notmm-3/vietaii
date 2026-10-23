@@ -87,13 +87,15 @@ function Dashboard() {
         <Card className="glass-card p-5 lg:col-span-1">
           <div className="flex items-center justify-between text-sm">
             <div className="flex items-center gap-2"><WalletIcon className="h-4 w-4 text-primary" /><span className="font-semibold">Account Balance</span></div>
-            <Badge className="bg-success/20 text-success">Verified</Badge>
+            {user.verified && kycStatus === "verified"
+              ? <Badge className="bg-success/20 text-success">Verified</Badge>
+              : <Badge className="bg-destructive/15 text-destructive">Unverified</Badge>}
           </div>
           <div className="mt-1 text-xs text-muted-foreground">Your available funds</div>
           <div className={`mt-3 break-all font-bold gradient-text ${moneySizeClass(wallet.balance)}`}>{fmtUsd(wallet.balance)}</div>
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
             <Badge variant="outline" className="border-success/40 bg-success/10 text-success">Available for Withdrawal</Badge>
-            {user.verified && <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary"><CheckCircle2 className="mr-1 h-3 w-3" />Verified Account</Badge>}
+            {user.verified && kycStatus === "verified" && <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary"><CheckCircle2 className="mr-1 h-3 w-3" />Verified Account</Badge>}
           </div>
           <div className="mt-4 flex gap-2">
             <Button asChild className="flex-1 gradient-primary text-primary-foreground"><Link to="/wallet"><ArrowDownToLine className="mr-1 h-4 w-4" />Deposit</Link></Button>

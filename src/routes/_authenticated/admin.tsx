@@ -128,6 +128,7 @@ function SupportTab() {
   const messages = useStore((s) => s.supportMessages);
   const reply = useStore((s) => s.replySupportMessage);
   const remove = useStore((s) => s.deleteSupportMessage);
+  const closeChat = useStore((s) => s.closeSupportChat);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   if (messages.length === 0) {
@@ -142,7 +143,7 @@ function SupportTab() {
             <div className="font-semibold">{m.name}</div>
             <span className="text-xs text-muted-foreground">{m.email}</span>
             <Badge variant="outline">{m.channel}</Badge>
-            <Badge variant="outline" className={m.status === "answered" ? "text-success" : "text-warning"}>{m.status}</Badge>
+            <Badge variant="outline" className={m.status === "answered" ? "text-success" : m.status === "closed" ? "text-muted-foreground" : "text-warning"}>{m.status}</Badge>
             <span className="ml-auto text-xs text-muted-foreground">{new Date(m.createdAt).toLocaleString()}</span>
           </div>
           <div>
@@ -172,6 +173,9 @@ function SupportTab() {
             >
               Send reply
             </Button>
+            {m.channel === "chat" && m.chatId && m.status !== "closed" && (
+              <Button variant="outline" onClick={() => { if (!window.confirm("Close this chat? The visitor's chat history will be cleared.")) return; closeChat(m.chatId!); toast.success("Chat closed"); }}>Close chat</Button>
+            )}
             <Button variant="ghost" size="icon" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; remove(m.id); }} aria-label="Delete message"><Trash2 className="h-4 w-4" /></Button>
           </div>
         </Card>

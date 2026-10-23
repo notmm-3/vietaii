@@ -310,7 +310,9 @@ export type SupportMessage = {
   /** What the in-app AI assistant answered, so admins can see the full conversation. */
   aiReply?: string;
   reply?: string;
-  status: "open" | "answered";
+  status: "open" | "answered" | "closed";
+  /** Groups live-chat messages from one visitor conversation. */
+  chatId?: string;
   createdAt: string;
 };
 
@@ -677,7 +679,8 @@ type AppState = {
   featureEnabled: (feature: FeatureKey, userId?: string) => boolean;
 
   // support inbox
-  sendSupportMessage: (data: { subject: string; body: string; name?: string; email?: string; channel?: "ticket" | "chat"; aiReply?: string }) => { ok: boolean; error?: string };
+  sendSupportMessage: (data: { subject: string; body: string; name?: string; email?: string; channel?: "ticket" | "chat"; aiReply?: string; chatId?: string }) => { ok: boolean; error?: string };
+  closeSupportChat: (chatId: string) => void;
   replySupportMessage: (id: string, reply: string) => void;
   sendAdminEmail: (data: { to: string; subject: string; body: string; template?: string }) => { ok: boolean; error?: string };
   deleteSentEmail: (id: string) => void;
@@ -1975,7 +1978,7 @@ export const useStore = create<AppState>()(
         return v ?? false;
       },
 
-      sendSupportMessage: ({ subject, body, name, email, channel, aiReply }) => {
+      sendSupportMessage: ({ subject, body, name, email, channel, aiReply, chatId }) => {
         const s = get();
         const u = s.users.find((x) => x.id === s.currentUserId) ?? null;
         const senderName = (name ?? u?.fullName ?? "Guest").trim();
@@ -1986,7 +1989,7 @@ export const useStore = create<AppState>()(
           supportMessages: [{
             id: uid(), userId: u?.id ?? null, name: senderName, email: senderEmail,
             subject: subject.trim().slice(0, 120), body: body.trim().slice(0, 2000),
-            channel: channel ?? "ticket", aiReply: aiReply?.trim() || undefined,
+            channel: channel ?? "ticket", aiReply: aiReply?.trim() || undefined, chatId,
             status: "open", createdAt: now(),
           }, ...s.supportMessages],
         });
@@ -2017,6 +2020,7 @@ export const useStore = create<AppState>()(
         return { ok: true };
       },
       deleteSentEmail: (id) => set({ sentEmails: get().sentEmails.filter((e) => e.id !== id) }),
+      closeSupportChat: (chatId) => set({ supportMessages: get().supportMessages.map((m) => m.chatId === chatId ? { ...m, status: "closed" } : m) }),
       deleteSupportMessage: (id) => set({ supportMessages: get().supportMessages.filter((m) => m.id !== id) }),
 
       toggleWithdrawalMethod: (id) => set({ settings: { ...get().settings, withdrawalMethods: get().settings.withdrawalMethods.map((m) => m.id === id ? { ...m, active: !m.active } : m) } }),
