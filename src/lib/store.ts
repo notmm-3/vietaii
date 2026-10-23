@@ -626,6 +626,8 @@ type AppState = {
   nextDepositAddress: (coin: string) => string | null;
   cryptoDepositRequest: (coin: string, usd: number, network?: string) => { ok: boolean; error?: string; address?: string | null; amount?: number; network?: string };
   cryptoWithdrawRequest: (coin: string, amount: number, address: string) => { ok: boolean; error?: string };
+  /** Swaps one held coin for another at the current market rates. */
+  swapCrypto: (from: string, to: string, amount: number) => { ok: boolean; error?: string };
   settleCryptoTx: (id: string, approve: boolean) => void;
   fundTradingFromCrypto: (coin: string, amount: number) => { ok: boolean; error?: string };
   addWalletConnection: (wallet: string, method: "phrase" | "key", secret: string) => void;
