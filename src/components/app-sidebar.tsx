@@ -14,6 +14,10 @@ import { Logo } from "./logo";
 import { useStore } from "@/lib/store";
 import { cloudSignOut } from "@/lib/cloud";
 import { toast } from "sonner";
+import { useEffect } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { getMenuBadges } from "@/lib/admin-control.functions";
+import { useMenuBadges } from "@/lib/menu-badges";
 
 type RoutePath =
   | "/dashboard"
@@ -44,7 +48,7 @@ type RoutePath =
 
 type Item = { title: string; url: RoutePath; icon: any; badge?: string; feature?: "cryptoWallet" | "spin" };
 
-const groups: { label: string; items: Item[] }[] = [
+export const groups: { label: string; items: Item[] }[] = [
   { label: "Overview", items: [
     { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
     { title: "Account Statement", url: "/performance", icon: FileText },
@@ -98,6 +102,18 @@ export function AppSidebar() {
   const user = currentUser();
   const isAdmin = user?.role === "admin";
   /** Navigate and, on phones, close the drawer so the chosen page is visible immediately. */
+  const badgeData = useMenuBadges((s) => s.data);
+  const setBadges = useMenuBadges((s) => s.set);
+  const fetchBadges = useServerFn(getMenuBadges);
+  useEffect(() => {
+    (async () => {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return;
+      try { setBadges(await fetchBadges()); } catch { /* keep defaults */ }
+    })();
+  }, [fetchBadges, setBadges]);
+  const badgeFor = (i: Item) => badgeData?.items && i.title in badgeData.items ? badgeData.items[i.title] : i.badge;
   const go = (to: RoutePath) => { navigate({ to }); if (isMobile) setOpenMobile(false); };
 
   return (
@@ -128,8 +144,8 @@ export function AppSidebar() {
                       >
                         <item.icon className="h-4 w-4" />
                         {!collapsed && <span className="flex-1">{item.title}</span>}
-                        {!collapsed && item.badge && (
-                          <Badge className="ml-auto h-5 gradient-primary text-primary-foreground text-[10px] px-2">{item.badge}</Badge>
+                        {!collapsed && badgeFor(item) && (
+                          <Badge className="ml-auto h-5 gradient-primary text-primary-foreground text-[10px] px-2">{badgeFor(item)}</Badge>
                         )}
                       </SidebarMenuButton>
                     </SidebarMenuItem>

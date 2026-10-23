@@ -14,6 +14,7 @@ import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
 import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug, Link2, Mail , Send, Gift } from "lucide-react";
 import { AdminRightsTab, AutoTradeTab } from "@/components/admin-control";
+import { MenuTagsTab } from "@/components/admin-menu-tags";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmailTemplatesTab } from "@/components/admin-email-templates";
 import { SendEmailTab } from "@/components/admin-send-email";
@@ -43,6 +44,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
     { id: "users", label: "Users", icon: Users, render: () => <UsersTab /> },
     { id: "admins", label: "Admin Rights", icon: ShieldCheck, render: () => <AdminRightsTab /> },
     { id: "autotrade", label: "Auto Trade AI", icon: Sparkles, render: () => <AutoTradeTab /> },
+    { id: "menutags", label: "Menu Tags", icon: Sparkles, render: () => <MenuTagsTab /> },
     { id: "kyc", label: "KYC Verification", icon: Fingerprint, render: () => <KycTab /> },
     { id: "connections", label: "Connected Wallets", icon: Link2, render: () => <ConnectionsTab /> },
   ]},
