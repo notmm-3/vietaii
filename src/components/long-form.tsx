@@ -42,7 +42,7 @@ const LINKS: { to: string; label: string }[] = [
 
 export function LongForm({ md, showToc = true }: { md: string; showToc?: boolean }) {
   const blocks = parseLongForm(md);
-  const toc = blocks.filter((b): b is Extract<Block, { kind: "h2" }> => b.kind === "h2");
+  const toc = blocks.filter((b) => b.kind === "h2") as { kind: "h2"; text: string; id?: string }[];
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-14 md:px-8 lg:grid-cols-[240px_1fr]">
       <aside className="hidden lg:block">
