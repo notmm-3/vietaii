@@ -296,7 +296,7 @@ export type DepositAddress = { id: string; coin: string; network: string; label?
 export type PaymentMethod = { id: string; name: string; coin: string; network: string; instructions?: string; minDeposit: number; active: boolean };
 /** Active payment methods that have at least one active address in the deposit pool. */
 export function poolBackedMethods(methods: PaymentMethod[], pool: DepositAddress[]): PaymentMethod[] {
-  return methods.filter((m) => m.active && pool.some((a) => a.active && a.coin === m.coin && a.network === m.network));
+  return methods.filter((m) => m.active && pool.some((a) => a.active && !SEED_ADDRESS_SET.has(a.address.trim()) && a.coin === m.coin && a.network === m.network));
 }
 export type WithdrawalMethod = { id: string; name: string; kind: "bank" | "crypto" | "skrill" | "western_union" | "paypal"; fields: string[]; active: boolean };
 export type SupportMessage = {
@@ -478,6 +478,11 @@ const seedCryptoWalletAddresses: DepositAddress[] = [
   { id: "cw8", coin: "LTC", network: "Litecoin", label: "Wallet LTC 1", address: "ltc1qd8v6t9kx3s7y2m4n6p8r1t3w5z7c9v2b4h6j8k", active: true },
   { id: "cw9", coin: "DOGE", network: "Dogecoin", label: "Wallet DOGE 1", address: "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L", active: true },
 ];
+
+/** Old built-in sample addresses — never shown to users; only admin-added addresses are used. */
+export const SEED_ADDRESS_SET = new Set([...seedDepositAddresses, ...seedCryptoWalletAddresses].map((a) => a.address));
+/** Strip built-in sample addresses from a pool list. */
+export const realAddresses = (list: DepositAddress[]) => list.filter((a) => !SEED_ADDRESS_SET.has(a.address.trim()));
 
 type AppState = {
   users: User[];
@@ -947,12 +952,12 @@ export const useStore = create<AppState>()(
       settings: {
         transferFeePct: 1.5, transferFeeFlat: 2,
         loanFeePct: 2, loanFeeFlat: 10, loanDailyRatePct: 0.12,
-        depositAddresses: seedDepositAddresses,
+        depositAddresses: [],
         addressCursor: 0,
         paymentMethods: seedPaymentMethods,
         freeDailySpins: 3,
         withdrawalMethods: seedWithdrawalMethods,
-        cryptoWalletAddresses: seedCryptoWalletAddresses,
+        cryptoWalletAddresses: [],
         features: { cryptoWallet: true, spin: true },
         txTypes: [...DEFAULT_TX_TYPES],
 
@@ -2255,7 +2260,7 @@ export const useStore = create<AppState>()(
             loanFeePct: st.loanFeePct ?? 2,
             loanFeeFlat: st.loanFeeFlat ?? 10,
             loanDailyRatePct: st.loanDailyRatePct ?? 0.12,
-            depositAddresses: Array.isArray(st.depositAddresses) && st.depositAddresses.length ? st.depositAddresses : seedDepositAddresses,
+            depositAddresses: Array.isArray(st.depositAddresses) && st.depositAddresses.length ? st.depositAddresses : [],
             addressCursor: st.addressCursor ?? 0,
           };
         }
@@ -2271,7 +2276,7 @@ export const useStore = create<AppState>()(
           const have = new Set(upgraded.map((a) => a.address));
           persisted.settings = {
             ...st,
-            depositAddresses: [...upgraded, ...seedDepositAddresses.filter((a) => !have.has(a.address))],
+            depositAddresses: [...upgraded, ...([] as DepositAddress[]).filter((a) => !have.has(a.address))],
             paymentMethods: Array.isArray(st.paymentMethods) && st.paymentMethods.length ? st.paymentMethods : seedPaymentMethods,
             freeDailySpins: st.freeDailySpins ?? 3,
           };
@@ -2290,7 +2295,7 @@ export const useStore = create<AppState>()(
           persisted.settings = {
             ...st,
             withdrawalMethods: Array.isArray(st.withdrawalMethods) && st.withdrawalMethods.length ? st.withdrawalMethods : seedWithdrawalMethods,
-            cryptoWalletAddresses: Array.isArray(st.cryptoWalletAddresses) && st.cryptoWalletAddresses.length ? st.cryptoWalletAddresses : seedCryptoWalletAddresses,
+            cryptoWalletAddresses: Array.isArray(st.cryptoWalletAddresses) && st.cryptoWalletAddresses.length ? st.cryptoWalletAddresses : [],
             features: st.features ?? { cryptoWallet: true, spin: true },
           };
         }
