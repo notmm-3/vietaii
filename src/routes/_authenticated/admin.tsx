@@ -1052,6 +1052,9 @@ function SettingsTab() {
   const setTransferFee = useStore((s) => s.setTransferFee);
   const [pct, setPct] = useState(settings.transferFeePct);
   const [flat, setFlat] = useState(settings.transferFeeFlat);
+  const setDW = useStore((s) => s.setDepositWithdrawFees);
+  const [dw, setDw] = useState({ depositFeePct: settings.depositFeePct ?? 0, depositFeeFlat: settings.depositFeeFlat ?? 0, withdrawFeePct: settings.withdrawFeePct ?? 0, withdrawFeeFlat: settings.withdrawFeeFlat ?? 0 });
+  const num = (k: keyof typeof dw) => (e: React.ChangeEvent<HTMLInputElement>) => setDw({ ...dw, [k]: Number(e.target.value) });
   return (
     <Card className="glass-card max-w-xl space-y-4 p-6">
       <div className="font-semibold">Internal Transfer Fee</div>
@@ -1064,6 +1067,18 @@ function SettingsTab() {
         Example: a {fmtUsd(1000)} transfer charges the sender a fee of {fmtUsd(1000 * (pct / 100) + flat)} — the recipient still gets the full {fmtUsd(1000)}.
       </div>
       <Button className="gradient-primary text-primary-foreground" onClick={() => { setTransferFee(pct, flat); toast.success("Transfer fee updated"); }}>Save Settings</Button>
+
+      <div className="space-y-3 border-t border-border/50 pt-4">
+        <div className="font-semibold">Deposit & Withdrawal Fees</div>
+        <p className="text-xs text-muted-foreground">Deposit fee is added to what the member sends. Withdrawal fee is taken from the amount they receive.</p>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div><Label>Deposit fee (%)</Label><Input type="number" step="0.1" min={0} value={dw.depositFeePct} onChange={num("depositFeePct")} /></div>
+          <div><Label>Deposit flat fee (USD)</Label><Input type="number" step="0.5" min={0} value={dw.depositFeeFlat} onChange={num("depositFeeFlat")} /></div>
+          <div><Label>Withdrawal fee (%)</Label><Input type="number" step="0.1" min={0} value={dw.withdrawFeePct} onChange={num("withdrawFeePct")} /></div>
+          <div><Label>Withdrawal flat fee (USD)</Label><Input type="number" step="0.5" min={0} value={dw.withdrawFeeFlat} onChange={num("withdrawFeeFlat")} /></div>
+        </div>
+        <Button className="gradient-primary text-primary-foreground" onClick={() => { setDW(dw); toast.success("Deposit & withdrawal fees saved"); }}>Save Fees</Button>
+      </div>
 
       <div className="border-t border-border/50 pt-4">
         <div className="font-semibold">Platform features</div>

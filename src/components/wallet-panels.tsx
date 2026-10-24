@@ -197,6 +197,9 @@ export function WithdrawPanel() {
   const [methodId, setMethodId] = useState(active[0]?.id ?? WEB3_ID);
   const [amount, setAmount] = useState(100);
   const [values, setValues] = useState<Record<string, string>>({});
+  const wPct = useStore((s) => s.settings.withdrawFeePct ?? 0);
+  const wFlat = useStore((s) => s.settings.withdrawFeeFlat ?? 0);
+  const wFee = Math.max(0, amount) * (wPct / 100) + wFlat;
   const method = methodId === WEB3_ID ? undefined : (active.find((m) => m.id === methodId) ?? active[0]);
 
   const selector = (
@@ -218,6 +221,10 @@ export function WithdrawPanel() {
     <div className="space-y-4">
       {selector}
       <div className="space-y-1.5"><Label>Amount (USD)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
+      <div className="space-y-1 rounded-xl border border-border/60 bg-muted/30 p-3 text-sm">
+        <div className="flex justify-between"><span className="text-muted-foreground">Withdrawal fee{wPct ? ` (${wPct}%${wFlat ? ` + ${fmtUsd(wFlat)}` : ""})` : ""}</span><span className="font-medium">{wFee > 0 ? fmtUsd(wFee) : "Free"}</span></div>
+        <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{fmtUsd(Math.max(0, amount - wFee))}</span></div>
+      </div>
       <div className="grid gap-3">
         {method.fields.map((f) => {
           if (f === "Coin") {
