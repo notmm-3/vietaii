@@ -124,6 +124,8 @@ export function AppSidebar() {
   const toggleGroup = (label: string, items: Item[]) => setOpenGroups((o) => ({ ...o, [label]: !isGroupOpen(label, items) }));
   const activeGroup = useRouterState({ select: (s) => (s.location.search as { group?: string }).group });
   const [panel, setPanel] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const flyout = !isMobile && !collapsed;
   useEffect(() => { if (collapsed) setPanel(null); }, [collapsed]);
   const go = (to: RoutePath) => { setPanel(null); if (to === "/earnings") setEarnOpen(true); navigate({ to } as never); if (isMobile) setOpenMobile(false); };
@@ -133,7 +135,7 @@ export function AppSidebar() {
   const flyoutPanel = flyout && (
     <div
       aria-hidden={!panel}
-      className={`fixed inset-y-0 z-50 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl transition-transform duration-300 ease-out md:flex ${panel ? "translate-x-0" : "-translate-x-full pointer-events-none"}`}
+      className={`fixed inset-y-0 z-50 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl transition-all duration-300 ease-out md:flex ${panel ? "visible translate-x-0 opacity-100" : "invisible -translate-x-8 opacity-0 pointer-events-none"}`}
       style={{ left: "16rem" }}
     >
       <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-3">
@@ -181,7 +183,7 @@ export function AppSidebar() {
 
   return (
     <>
-    {flyoutPanel && typeof document !== "undefined" ? createPortal(flyoutPanel, document.body) : null}
+    {flyoutPanel && mounted ? createPortal(flyoutPanel, document.body) : null}
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader className="p-3">
         <div className="flex items-center justify-between">
