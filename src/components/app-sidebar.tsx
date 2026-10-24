@@ -191,6 +191,7 @@ export function AppSidebar() {
                     <SidebarMenuItem key={item.title}>
                       <SidebarMenuButton
                         isActive={active}
+                        className={SUBMENUS[item.url] && !collapsed ? "pr-7" : undefined}
                         title={item.title}
                         onClick={() => go(item.url)}
                       >
