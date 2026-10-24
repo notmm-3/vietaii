@@ -18,9 +18,18 @@ export function TradingViewChart({
       if (typeof payload === "string") {
         try { payload = JSON.parse(payload); } catch { return; }
       }
-      const p = payload as { name?: string; data?: { symbol?: string } } | null;
-      const next = p?.data?.symbol;
-      if (next && typeof next === "string") cb.current?.(next);
+      // Widget message shapes vary — search a few levels deep for a symbol field.
+      const find = (o: unknown, depth = 0): string | undefined => {
+        if (!o || typeof o !== "object" || depth > 4) return;
+        const r = o as Record<string, unknown>;
+        for (const k of ["symbol", "pro_name", "full_name"]) {
+          const v = r[k];
+          if (typeof v === "string" && /^[A-Z0-9:._-]{3,}$/i.test(v)) return v;
+        }
+        for (const v of Object.values(r)) { const f = find(v, depth + 1); if (f) return f; }
+      };
+      const next = find(payload);
+      if (next) cb.current?.(next);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
