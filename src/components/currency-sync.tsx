@@ -35,7 +35,7 @@ export function CurrencySync({ children }: { children: ReactNode }) {
     // Other tabs.
     const onStorage = (e: StorageEvent) => { if (e.key === CURRENCY_KEY && e.newValue) useCurrency.setState({ currency: e.newValue }); };
     window.addEventListener("storage", onStorage);
-    return () => { clearInterval(t); sub.subscription.unsubscribe(); window.removeEventListener("storage", onStorage); };
+    return () => { clearInterval(t); sub.subscription.unsubscribe(); window.removeEventListener("storage", onStorage); window.removeEventListener("focus", onFocus); };
   }, []);
 
   const key = enabled && hasRate ? currency : "USD";
