@@ -48,6 +48,9 @@ const pairs: Pair[] = [
 function Page() {
   const prices = useLiveRates(COIN_RATES);
   const [sel, setSel] = useState(pairs[0]!);
+  // Chart only reloads when the pair is picked from our own selector; pairs picked
+  // inside the chart just update the trade ticket (no widget reload loop).
+  const [chartSym, setChartSym] = useState(pairs[0]!.tv);
 
   /** Keeps the order ticket on whatever market the chart is showing. */
   const syncFromChart = (tvSymbol: string) => {
@@ -119,11 +122,19 @@ function Page() {
           </div>
           <div className="text-sm text-muted-foreground">Balance: <span className="font-semibold text-foreground">{fmtUsd(wallet?.balance ?? 0)}</span></div>
         </div>
-        <div className="h-[520px]"><TradingViewChart symbol={sel.tv} onSymbolChange={syncFromChart} /></div>
+        <div className="h-[520px]"><TradingViewChart symbol={chartSym} onSymbolChange={syncFromChart} /></div>
       </Card>
 
       <Card className="glass-card p-5">
-        <div className="mb-4 font-semibold">Place a Trade — {sel.label}</div>
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className="font-semibold">Place a Trade — {sel.label}</div>
+          <Select value={sel.label} onValueChange={(v) => { const p = pairs.find((x) => x.label === v); if (p) { setSel(p); setChartSym(p.tv); } }}>
+            <SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {(pairs.some((p) => p.label === sel.label) ? pairs : [sel, ...pairs]).map((p) => <SelectItem key={p.label} value={p.label}>{p.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
         <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6 md:items-end">
           <div><Label>Amount (USD)</Label><Input type="number" min={10} value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
           <div><Label>Leverage</Label>
