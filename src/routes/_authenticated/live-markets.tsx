@@ -122,12 +122,25 @@ function Page() {
           </div>
           <div className="text-sm text-muted-foreground">Balance: <span className="font-semibold text-foreground">{fmtUsd(wallet?.balance ?? 0)}</span></div>
         </div>
-        <div className="h-[520px]"><TradingViewChart symbol={chartSym} onSymbolChange={syncFromChart} /></div>
+        <div className="relative h-[520px]">
+          <TradingViewChart symbol={chartSym} onSymbolChange={syncFromChart} />
+          {running.filter((t) => t.asset === sel.label.replace("/", "")).length > 0 && (
+            <div className="pointer-events-none absolute left-14 top-12 z-10 space-y-1.5">
+              {running.filter((t) => t.asset === sel.label.replace("/", "")).map((t) => (
+                <div key={t.id} className={`flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-semibold backdrop-blur ${t.side === "buy" ? "border-success/60 bg-success/20 text-success" : "border-destructive/60 bg-destructive/20 text-destructive"}`}>
+                  <span>{t.side === "buy" ? "↑ LONG" : "↓ SHORT"}</span>
+                  <span className="text-foreground">{fmtUsd(t.amount)} · {t.leverage}x</span>
+                  {t.expiresAt && <span className="text-muted-foreground">until {new Date(t.expiresAt).toLocaleTimeString()}</span>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </Card>
 
       <Card className="glass-card p-5">
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <div className="font-semibold">Place a Trade — {sel.label}</div>
+          <div className="font-semibold">Place a Trade</div>
           <Select value={sel.label} onValueChange={(v) => { const p = pairs.find((x) => x.label === v); if (p) { setSel(p); setChartSym(p.tv); } }}>
             <SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger>
             <SelectContent>
