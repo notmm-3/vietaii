@@ -3,7 +3,7 @@ import {
   LayoutDashboard, FileText, PieChart, BarChart3, Activity,
   Radio, Copy, Bot, Zap, ArrowDownToLine, ArrowUpFromLine,
   ArrowLeftRight, User, Users, LifeBuoy, LogOut, Shield,
-  Cpu, Gem, Wallet as WalletIcon, TrendingUp, Fingerprint, TicketPercent, CircleDollarSign, Menu, X, Bitcoin, Trophy, ChevronRight,
+  Cpu, Gem, Wallet as WalletIcon, TrendingUp, Fingerprint, TicketPercent, CircleDollarSign, Menu, X, Bitcoin, Trophy, ChevronRight, ChevronDown,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -118,6 +118,9 @@ export function AppSidebar() {
   }, [fetchBadges, setBadges]);
   const badgeFor = (i: Item) => badgeData?.items && i.title in badgeData.items ? badgeData.items[i.title] : i.badge;
   const [earnOpen, setEarnOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const isGroupOpen = (label: string, items: Item[]) => openGroups[label] ?? items.some((i) => i.url === pathname);
+  const toggleGroup = (label: string, items: Item[]) => setOpenGroups((o) => ({ ...o, [label]: !isGroupOpen(label, items) }));
   const activeGroup = useRouterState({ select: (s) => (s.location.search as { group?: string }).group });
   const go = (to: RoutePath) => { if (to === "/earnings") setEarnOpen(true); navigate({ to } as never); if (isMobile) setOpenMobile(false); };
 
@@ -135,8 +138,15 @@ export function AppSidebar() {
           if (items.length === 0) return null;
           return (
           <SidebarGroup key={g.label}>
-            {!collapsed && <SidebarGroupLabel className="text-[10px] uppercase tracking-widest">{g.label}</SidebarGroupLabel>}
-            <SidebarGroupContent>
+            {!collapsed && (
+              <SidebarGroupLabel asChild className="text-[10px] uppercase tracking-widest">
+                <button type="button" aria-expanded={isGroupOpen(g.label, items)} onClick={() => toggleGroup(g.label, items)} className="flex w-full items-center justify-between hover:text-sidebar-foreground">
+                  <span>{g.label}</span>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isGroupOpen(g.label, items) ? "" : "-rotate-90"}`} />
+                </button>
+              </SidebarGroupLabel>
+            )}
+            {(collapsed || isGroupOpen(g.label, items)) && <SidebarGroupContent>
               <SidebarMenu>
                 {items.map((item) => {
                   const active = pathname === item.url;
@@ -178,7 +188,7 @@ export function AppSidebar() {
                   );
                 })}
               </SidebarMenu>
-            </SidebarGroupContent>
+            </SidebarGroupContent>}
           </SidebarGroup>
           );
         })}

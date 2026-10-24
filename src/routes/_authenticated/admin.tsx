@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmailTemplatesTab } from "@/components/admin-email-templates";
 import { SendEmailTab } from "@/components/admin-send-email";
 import { ClaimFundsTab } from "@/components/admin-claim-funds";
+import { AdminSearch } from "@/components/admin-search";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [
@@ -84,6 +85,7 @@ function AdminConsole() {
 
   return (
     <div className="space-y-6">
+      <AdminSearch sections={flat.map((i) => ({ id: i.id, label: i.label }))} onSection={setActive} />
       <StatsRow />
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
         {/* Mobile section picker */}
