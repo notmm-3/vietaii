@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { LongForm } from "@/components/long-form";
+import longMd from "@/content/pages/blog.md?raw";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,13 +9,13 @@ import { ArrowRight } from "lucide-react";
 
 export const Route = createFileRoute("/blog")({
   head: () => ({ meta: [
-    { title: "Blog — VIET AI" },
-    { name: "description", content: "Read VIET AI market notes about crypto trends, AI bots, copy trading and premium signals." },
-    { property: "og:title", content: "Blog — VIET AI" },
-    { property: "og:description", content: "Market notes and platform updates from VIET AI." },
+    { title: "VietAi Blog — VietAi" },
+    { name: "description", content: "Market notes, trading education, security tips and platform updates from VietAi, plus links to in-depth guides." },
+    { property: "og:title", content: "VietAi Blog — VietAi" },
+    { property: "og:description", content: "Market notes, trading education, security tips and platform updates from VietAi, plus links to in-depth guides." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
-  ]}),
+  ], links: [{ rel: "canonical", href: "https://www.vietai.dev/blog" }] }),
   component: BlogPage,
 });
 
@@ -28,7 +30,7 @@ function BlogPage() {
     <main className="min-h-screen bg-background">
       <Header />
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
-        <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-6xl">VIET AI Blog</h1>
+        <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-6xl">VietAi Blog — Financial Technology News, Guides and Insights</h1>
         <p className="mt-5 max-w-3xl text-lg text-muted-foreground">Platform updates, trading education and practical notes for using AI bots, live markets, copy trading and premium signals.</p>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {posts.map((post) => (
@@ -41,6 +43,7 @@ function BlogPage() {
           ))}
         </div>
       </section>
+      <LongForm md={longMd} />
     </main>
   );
 }

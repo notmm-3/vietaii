@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { LongForm } from "@/components/long-form";
+import longMd from "@/content/pages/help.md?raw";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,13 +12,13 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/help")({
   head: () => ({ meta: [
-    { title: "Support — VIET AI" },
-    { name: "description", content: "Contact VIET AI support for help with accounts, trading tools, deposits, withdrawals and platform access." },
-    { property: "og:title", content: "Support — VIET AI" },
-    { property: "og:description", content: "Get help with VIET AI accounts and trading tools." },
+    { title: "VietAi Help Center — VietAi" },
+    { name: "description", content: "Step-by-step help for VietAi accounts, verification, deposits, withdrawals, Crypto Vault, products, security and troubleshooting." },
+    { property: "og:title", content: "VietAi Help Center — VietAi" },
+    { property: "og:description", content: "Step-by-step help for VietAi accounts, verification, deposits, withdrawals, Crypto Vault, products, security and troubleshooting." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
-  ]}),
+  ], links: [{ rel: "canonical", href: "https://www.vietai.dev/help" }] }),
   component: HelpPage,
 });
 
@@ -25,7 +27,7 @@ function HelpPage() {
     <main className="min-h-screen bg-background">
       <Header />
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
-        <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-6xl">Support Center</h1>
+        <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-6xl">VietAi Help Center — Support, Guides and Frequently Asked Questions</h1>
         <p className="mt-5 max-w-3xl text-lg text-muted-foreground">Get help with sign in, dashboards, deposits, withdrawals, AI bots, copy trading and premium signals.</p>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {[
@@ -49,6 +51,7 @@ function HelpPage() {
           </div>
         </Card>
       </section>
+      <LongForm md={longMd} />
     </main>
   );
 }
