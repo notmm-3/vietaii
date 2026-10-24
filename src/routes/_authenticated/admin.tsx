@@ -1584,7 +1584,7 @@ function DocPreview({ label, src, file }: { label: string; src?: string; file?: 
       <div className="text-xs text-muted-foreground">{label}</div>
       {src ? (
         <a href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-border/50">
-          <img src={src} alt={label} className="h-32 w-full object-cover transition hover:opacity-80" />
+          <img src={src} alt={label} className="h-48 w-full object-cover transition hover:opacity-80" />
         </a>
       ) : (
         null
@@ -1593,7 +1593,7 @@ function DocPreview({ label, src, file }: { label: string; src?: string; file?: 
         <a href={src} download={`${(file ?? label).replace(/[^a-z0-9-_]+/gi, "_")}.${ext}`} className="inline-block text-xs font-medium text-primary hover:underline">Download</a>
       )}
       {!src && (
-        <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-border/60 text-xs text-muted-foreground">Not provided</div>
+        <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-border/60 text-xs text-muted-foreground">Not provided</div>
       )}
     </div>
   );
