@@ -30,7 +30,7 @@ function BlogPage() {
     <main className="min-h-screen bg-background">
       <Header />
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
-        <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-6xl">VietAi Blog — Financial Technology News, Guides and Insights</h1>
+        <h1 className="font-[Space_Grotesk] text-3xl font-bold md:text-5xl">VietAi Blog — Financial Technology News, Guides and Insights</h1>
         <p className="mt-5 max-w-3xl text-lg text-muted-foreground">Platform updates, trading education and practical notes for using AI bots, live markets, copy trading and premium signals.</p>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {posts.map((post) => (

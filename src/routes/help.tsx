@@ -27,7 +27,7 @@ function HelpPage() {
     <main className="min-h-screen bg-background">
       <Header />
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
-        <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-6xl">VietAi Help Center — Support, Guides and Frequently Asked Questions</h1>
+        <h1 className="font-[Space_Grotesk] text-3xl font-bold md:text-5xl">VietAi Help Center — Support, Guides and Frequently Asked Questions</h1>
         <p className="mt-5 max-w-3xl text-lg text-muted-foreground">Get help with sign in, dashboards, deposits, withdrawals, AI bots, copy trading and premium signals.</p>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {[

@@ -23,7 +23,7 @@ function CareersPage() {
     <main className="min-h-screen bg-background">
       <Header />
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
-        <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-6xl">Careers at VietAi — Explore Opportunities in Financial Technology</h1>
+        <h1 className="font-[Space_Grotesk] text-3xl font-bold md:text-5xl">Careers at VietAi — Explore Opportunities in Financial Technology</h1>
         <p className="mt-5 max-w-3xl text-lg text-muted-foreground">We are building a trading platform for automation-first investors, with roles across product, engineering, market operations and customer success.</p>
         <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {[
