@@ -1,10 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
+import { EARNING_GROUPS as GROUPS } from "@/lib/earning-groups";
 import { Bot, Copy, Cpu, Gem, Radio, Zap, CircleDollarSign, PieChart, TrendingUp, Receipt } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/earnings")({
@@ -16,6 +17,9 @@ export const Route = createFileRoute("/_authenticated/earnings")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ]}),
+  validateSearch: (search: Record<string, unknown>) => ({
+    group: typeof search.group === "string" && (GROUPS as readonly string[]).includes(search.group) ? search.group : undefined,
+  }),
   component: Page,
 });
 
@@ -29,7 +33,6 @@ type Row = {
   date: string;
 };
 
-const GROUPS = ["All", "AI Bots", "Copy Trading", "Mining", "Gold Mining", "Premium Signals", "Live Trades", "Investment Plans", "Loans", "Account Statement"] as const;
 
 const ICONS: Record<string, typeof Bot> = {
   "AI Bots": Bot,
@@ -52,7 +55,9 @@ const sourceGroup = (source?: string) => {
 function Page() {
   const user = useStore((s) => s.currentUser())!;
   const s = useStore();
-  const [group, setGroup] = useState<string>("All");
+  const group = Route.useSearch().group ?? "All";
+  const navigate = useNavigate();
+  const setGroup = (g: string) => navigate({ to: "/earnings", search: { group: g === "All" ? undefined : g } });
 
   const rows = useMemo<Row[]>(() => {
     const mine = <T extends { userId: string }>(list: T[]) => list.filter((x) => x.userId === user.id);
@@ -118,10 +123,10 @@ function Page() {
         <Card className="glass-card p-4"><div className="flex items-center gap-1 text-xs text-muted-foreground"><TrendingUp className="h-3.5 w-3.5" /> Return on investment</div><div className="mt-1 text-2xl font-bold gradient-text">{roi.toFixed(2)}%</div></Card>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {GROUPS.map((g) => (
-          <Button key={g} size="sm" variant={group === g ? "default" : "outline"} className={group === g ? "gradient-primary text-primary-foreground" : ""} onClick={() => setGroup(g)}>{g}</Button>
-        ))}
+      <div className="flex items-center gap-2 text-sm">
+        <span className="text-muted-foreground">Showing:</span>
+        <Badge className="gradient-primary text-primary-foreground">{group}</Badge>
+        {group !== "All" && <Button size="sm" variant="ghost" onClick={() => setGroup("All")}>Show all</Button>}
       </div>
 
       <Card className="glass-card p-0">
