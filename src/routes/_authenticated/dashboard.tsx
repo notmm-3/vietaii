@@ -11,6 +11,7 @@ import { fmtUsd, moneySizeClass } from "@/lib/prices";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TopStories } from "@/components/top-stories";
 import { ConnectWalletDialog } from "@/components/connect-wallet-dialog";
 import {
   ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Wallet as WalletIcon, X,
@@ -230,22 +231,7 @@ function Dashboard() {
         </Card>
       </div>
 
-      <Card className="glass-card p-5">
-        <div className="mb-3 flex items-center gap-2"><Newspaper className="h-4 w-4 text-primary" /><div className="font-semibold">Top Stories</div></div>
-        <div className="space-y-3 text-sm">
-          {[
-            { time: "10 hours ago", tag: "NVDA", text: "Nvidia Stock Pops 1% on $250 Billion OpenAI Financing" },
-            { time: "11 hours ago", tag: "BTC/USD", text: "Bitcoin Steady Near $65,000 Ahead of Fed Rate Decision" },
-            { time: "11 hours ago", tag: "SPX", text: "S&P 500 Futures Jump 1% as War Jitters Ease" },
-            { time: "3 days ago", tag: "USD/JPY", text: "Dollar Pushes Yen Near ¥164 as Japan Inflation Rises" },
-          ].map((n, i) => (
-            <div key={i} className="flex items-start gap-3 border-b border-border/40 pb-3 last:border-0">
-              <Badge variant="outline" className="mt-0.5 text-xs">{n.tag}</Badge>
-              <div><div className="text-[10px] text-muted-foreground">{n.time}</div><div>{n.text}</div></div>
-            </div>
-          ))}
-        </div>
-      </Card>
+      <TopStories />
     </div>
   );
 }
