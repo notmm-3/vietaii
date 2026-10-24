@@ -31,13 +31,17 @@ export function AddressPoolSync() {
             depositAddresses: realAddresses(pool.depositAddresses as DepositAddress[]),
             paymentMethods: (pool.paymentMethods as PaymentMethod[]) ?? st.settings.paymentMethods } });
         } else {
-          useStore.setState({ settings: { ...st.settings, depositAddresses: realAddresses(st.settings.depositAddresses) } });
+          const local = realAddresses(st.settings.depositAddresses);
+          useStore.setState({ settings: { ...st.settings, depositAddresses: local } });
+          if (st.currentUser()?.role === "admin") {
+            savePool({ data: { depositAddresses: local as any, paymentMethods: st.settings.paymentMethods as any } }).catch(() => {});
+          }
         }
         loaded.current = true;
       } catch { /* keep local copy */ }
     })();
     return () => { cancelled = true; };
-  }, [userId, fetchPool]);
+  }, [userId, fetchPool, savePool]);
 
   useEffect(() => {
     if (!isAdmin) return;

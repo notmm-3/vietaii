@@ -16,6 +16,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { startCloudSync } from "@/lib/cloud";
 import { LiveChat } from "@/components/live-chat";
+import { AddressPoolSync } from "@/components/address-pool-sync";
 import { useStore } from "@/lib/store";
 import { PageLoader, PageTransition } from "@/components/page-loader";
 
@@ -142,6 +143,7 @@ function RootComponent() {
       <PageLoader />
       <PageTransition><Outlet /></PageTransition>
       {showChat && <LiveChat />}
+      <AddressPoolSync />
       <Toaster position="top-right" richColors />
     </QueryClientProvider>
   );
