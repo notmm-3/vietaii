@@ -195,16 +195,17 @@ export function AppSidebar() {
           return (
           <SidebarGroup key={g.label}>
             {!collapsed && (
-              <SidebarGroupLabel asChild className="text-[10px] uppercase tracking-widest">
-                <button type="button" aria-expanded={flyout ? panel === g.label : isGroupOpen(g.label, items)} onClick={(e) => { if (flyout && (e.target as HTMLElement).closest("[data-flyout]")) setPanel((p) => p === g.label ? null : g.label); else toggleGroup(g.label, items); }} className="flex w-full items-center justify-between hover:text-sidebar-foreground">
-                  <span>{g.label}</span>
-                  {flyout
-                    ? <span data-flyout title="Open side panel" className="flex h-5 w-5 items-center justify-center rounded hover:bg-sidebar-accent"><ChevronRight className={`h-3.5 w-3.5 transition-transform ${panel === g.label ? "rotate-180" : ""}`} /></span>
-                    : <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isGroupOpen(g.label, items) ? "" : "-rotate-90"}`} />}
-                </button>
-              </SidebarGroupLabel>
+              <div className="relative">
+                <SidebarGroupLabel className="text-[10px] uppercase tracking-widest">{g.label}</SidebarGroupLabel>
+                {flyout && (
+                  <button type="button" aria-label={`Open ${g.label} panel`} onClick={() => setPanel((p) => p === g.label ? null : g.label)}
+                    className="absolute right-1 top-1.5 flex h-5 w-5 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground">
+                    <ChevronRight className={`h-3.5 w-3.5 transition-transform ${panel === g.label ? "rotate-180" : ""}`} />
+                  </button>
+                )}
+              </div>
             )}
-            {(collapsed || isGroupOpen(g.label, items)) && <SidebarGroupContent>
+            {<SidebarGroupContent>
               <SidebarMenu>
                 {items.map((item) => {
                   const active = pathname === item.url;
