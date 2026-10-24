@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useCurrency, CURRENCY_KEY } from "@/lib/currency";
 import { getFxRates } from "@/lib/fx.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 /** Loads rates + saved currency after hydration; remounts children when the display currency changes. */
 export function CurrencySync({ children }: { children: ReactNode }) {
@@ -9,11 +10,28 @@ export function CurrencySync({ children }: { children: ReactNode }) {
   const hasRate = useCurrency((s) => !!s.rates[s.currency]);
 
   useEffect(() => {
-    try { const c = localStorage.getItem(CURRENCY_KEY); if (c) useCurrency.setState({ currency: c }); } catch { /* ignore */ }
-    const load = () => getFxRates().then((r) => useCurrency.getState().setRates(r.enabled, r.rates)).catch(() => {});
+    let local: string | null = null;
+    try { local = localStorage.getItem(CURRENCY_KEY); if (local) useCurrency.setState({ currency: local }); } catch { /* ignore */ }
+    const load = () => getFxRates().then((r) => {
+      useCurrency.setState({ enabled: r.enabled, rates: r.rates, crypto: r.crypto ?? {}, defaultCurrency: r.defaultCurrency || "USD" });
+      if (!local && !useCurrency.getState().currency.match(/^[A-Z]{3}$/)) useCurrency.setState({ currency: r.defaultCurrency });
+      if (!local && useCurrency.getState().currency === "USD" && r.defaultCurrency) useCurrency.setState({ currency: r.defaultCurrency });
+    }).catch(() => {});
     load();
-    const t = setInterval(load, 60 * 60_000);
-    return () => clearInterval(t);
+    const t = setInterval(load, 15 * 60_000);
+
+    // Account preference (saved on the profile) wins and follows the user across devices.
+    const applyUser = (meta: any) => {
+      const c = meta?.preferred_currency;
+      if (typeof c === "string" && /^[A-Z]{3}$/.test(c)) { local = c; useCurrency.getState().setCurrency(c); }
+    };
+    supabase.auth.getSession().then(({ data }) => applyUser(data.session?.user?.user_metadata));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => applyUser(s?.user?.user_metadata));
+
+    // Other tabs.
+    const onStorage = (e: StorageEvent) => { if (e.key === CURRENCY_KEY && e.newValue) useCurrency.setState({ currency: e.newValue }); };
+    window.addEventListener("storage", onStorage);
+    return () => { clearInterval(t); sub.subscription.unsubscribe(); window.removeEventListener("storage", onStorage); };
   }, []);
 
   const key = enabled && hasRate ? currency : "USD";

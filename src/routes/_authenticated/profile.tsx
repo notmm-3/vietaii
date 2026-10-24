@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 import { Camera } from "lucide-react";
+import { CurrencyPreference } from "@/components/currency-preference";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({ meta: [
@@ -72,6 +73,7 @@ function Page() {
         <label className="flex items-center justify-between rounded-lg border border-border/60 p-3"><div><div className="font-medium">Two-Factor Authentication</div><div className="text-xs text-muted-foreground">Adds an extra layer of security</div></div><Switch checked={twoFA} onCheckedChange={setTwoFA} /></label>
         <Button className="gradient-primary text-primary-foreground" onClick={() => { updateProfile({ fullName, phone, twoFA }); toast.success("Profile updated"); }}>Save Changes</Button>
       </Card>
+      <CurrencyPreference />
     </div>
   );
 }
