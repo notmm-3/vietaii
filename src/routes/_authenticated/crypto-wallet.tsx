@@ -29,6 +29,7 @@ export const Route = createFileRoute("/_authenticated/crypto-wallet")({
 });
 
 type Action = "receive" | "send" | "convert" | "sell" | "swap";
+const isMoreAction = (a: Action | null) => a === "convert" || a === "swap" || a === "sell";
 
 const COUNTRIES = [
   "United States","United Kingdom","Canada","Australia","Germany","France","Spain","Italy","Netherlands","Ireland",
@@ -131,7 +132,7 @@ function Page() {
         </div>
       </Card>
 
-      <Card className="p-0">
+      {!isMoreAction(action) && <Card className="p-0">
         <div className="flex items-center justify-between border-b border-border/60 px-5 py-4">
           <div className="font-semibold">Your assets</div>
           <span className="text-xs text-muted-foreground">{visibleCoins.length} of {COINS.length} tokens · live</span>
@@ -178,7 +179,7 @@ function Page() {
             <SlidersHorizontal className="mr-1 h-4 w-4" /> Manage tokens
           </Button>
         </div>
-      </Card>
+      </Card>}
       <Dialog open={manageOpen} onOpenChange={setManageOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
           <DialogHeader><DialogTitle>Manage tokens</DialogTitle></DialogHeader>
@@ -217,17 +218,16 @@ function WalletActions({ onAction }: { onAction: (a: Action) => void }) {
               <Button variant="ghost" size="icon" onClick={() => setMore(false)} aria-label="Back"><ArrowLeft className="h-5 w-5" /></Button>
               <h1 className="keep-heading text-xl font-bold">More actions</h1>
             </div>
-            <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {([
                 ["convert", "Transfer", "Move funds between your vault and trading account", ArrowLeftRight],
                 ["swap", "Swap", "Exchange one coin for another", Repeat],
                 ["sell", "Sell", "Sell crypto to your bank or cash method", Banknote],
               ] as const).map(([a, title, desc, Icon]) => (
                 <button key={a} onClick={() => { setMore(false); onAction(a as Action); }}
-                  className="glass-card flex w-full items-center gap-4 rounded-xl p-4 text-left transition hover:bg-muted/40">
-                  <div className="gradient-primary flex h-11 w-11 items-center justify-center rounded-full text-primary-foreground"><Icon className="h-5 w-5" /></div>
-                  <div className="flex-1"><div className="font-semibold">{title}</div><div className="text-xs text-muted-foreground">{desc}</div></div>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  className="glass-card flex w-full flex-col items-center gap-2 rounded-xl p-4 text-center transition hover:bg-muted/40">
+                  <div className="gradient-primary flex h-12 w-12 items-center justify-center rounded-full text-primary-foreground"><Icon className="h-5 w-5" /></div>
+                  <div className="font-semibold">{title}</div><div className="text-[11px] text-muted-foreground">{desc}</div>
                 </button>
               ))}
             </div>
@@ -263,7 +263,7 @@ function CoinPage({ coin, price, change, onBack }: { coin: string; price: number
 
   const amt = cryptoWallets[user.id]?.[coin] ?? 0;
   const txs = useMemo(
-    () => cryptoTxs.filter((t) => t.userId === user.id && t.coin === coin),
+    () => cryptoTxs.filter((t) => t.userId === user.id && t.coin === coin && (t.kind !== "crypto_deposit" || t.status === "completed")),
     [cryptoTxs, user.id, coin],
   );
 
@@ -299,7 +299,7 @@ function CoinPage({ coin, price, change, onBack }: { coin: string; price: number
         </div>
       </Card>
 
-      <Card className="p-0">
+      {!isMoreAction(action) && <Card className="p-0">
         <div className="border-b border-border/60 px-5 py-4 font-semibold">{coin} transaction history</div>
         <div className="divide-y divide-border/50">
           {txs.length === 0 && <div className="px-4 py-10 text-center text-sm text-muted-foreground">No {coin} activity yet</div>}
@@ -316,7 +316,7 @@ function CoinPage({ coin, price, change, onBack }: { coin: string; price: number
             </div>
           ))}
         </div>
-      </Card>
+      </Card>}
     </div>
   );
 }
