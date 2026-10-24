@@ -15,6 +15,7 @@ import { useStore } from "@/lib/store";
 import { cloudSignOut } from "@/lib/cloud";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { EARNING_GROUPS } from "@/lib/earning-groups";
 import { useServerFn } from "@tanstack/react-start";
 import { getMenuBadges } from "@/lib/admin-control.functions";
@@ -132,8 +133,8 @@ export function AppSidebar() {
   const flyoutPanel = flyout && (
     <div
       aria-hidden={!panel}
-      className={`fixed inset-y-0 z-40 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl transition-transform duration-300 ease-out md:flex ${panel ? "translate-x-0" : "-translate-x-full pointer-events-none"}`}
-      style={{ left: "var(--sidebar-width)" }}
+      className={`fixed inset-y-0 z-50 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl transition-transform duration-300 ease-out md:flex ${panel ? "translate-x-0" : "-translate-x-full pointer-events-none"}`}
+      style={{ left: "16rem" }}
     >
       <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-3">
         <span className="text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/70">{panelGroup?.label}</span>
@@ -180,7 +181,7 @@ export function AppSidebar() {
 
   return (
     <>
-    {flyoutPanel}
+    {flyoutPanel && typeof document !== "undefined" ? createPortal(flyoutPanel, document.body) : null}
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader className="p-3">
         <div className="flex items-center justify-between">
