@@ -135,7 +135,7 @@ export function AppSidebar() {
   const flyoutPanel = flyout && (
     <div
       aria-hidden={!panel}
-      className={`fixed inset-y-0 z-50 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl transition-transform duration-300 ease-out md:flex ${panel ? "translate-x-0" : "-translate-x-full pointer-events-none"}`}
+      className={`fixed inset-y-0 z-50 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl transition-all duration-300 ease-out md:flex ${panel ? "visible translate-x-0 opacity-100" : "invisible -translate-x-8 opacity-0 pointer-events-none"}`}
       style={{ left: "16rem" }}
     >
       <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-3">
