@@ -34,9 +34,9 @@ type Cache = { fetchedAt: string | null; lastAttempt: string | null; error: stri
 
 const UNIT_MS = { minutes: 60_000, hours: 3_600_000, days: 86_400_000, weeks: 604_800_000 };
 export function refreshMs(c: NewsConfig) {
-  return c.refreshMode === "default" ? DEFAULT_REFRESH_MS : Math.max(5, c.refreshValue * (c.refreshUnit === "minutes" ? 1 : 0) || 0) && c.refreshUnit === "minutes"
-    ? Math.max(5, c.refreshValue) * UNIT_MS.minutes
-    : Math.max(1, c.refreshValue) * UNIT_MS[c.refreshUnit];
+  if (c.refreshMode === "default") return DEFAULT_REFRESH_MS;
+  const min = c.refreshUnit === "minutes" ? 5 : 1;
+  return Math.max(min, c.refreshValue) * UNIT_MS[c.refreshUnit];
 }
 export function storyCount(c: NewsConfig) {
   return c.countMode === "default" ? DEFAULT_COUNT : Math.min(30, Math.max(1, Math.round(c.count)));
