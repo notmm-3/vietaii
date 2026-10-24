@@ -247,7 +247,7 @@ export function AppSidebar() {
                   );
                 })}
               </SidebarMenu>
-            </SidebarGroupContent>}
+            </SidebarGroupContent>
           </SidebarGroup>
           );
         })}
