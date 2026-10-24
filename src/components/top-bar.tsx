@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useStore } from "@/lib/store";
 import { cloudSignOut } from "@/lib/cloud";
+import { CurrencyPicker } from "@/components/currency-picker";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PanelSwitch } from "@/components/panel-switch";
 import { useCryptoPrices, fmtUsd } from "@/lib/prices";
@@ -39,6 +40,7 @@ export function TopBar() {
         </div>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 md:ml-3">
+        <CurrencyPicker />
         <ThemeToggle />
         <PanelSwitch />
         <Button size="sm" aria-label="Quick Trade" title="Quick Trade" className="gradient-primary w-9 px-0 text-primary-foreground hover:opacity-90 sm:w-auto sm:px-3" onClick={() => navigate({ to: "/live-markets" })}>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { activeFx } from "@/lib/currency";
 
 export type PriceInfo = { symbol: string; price: number; change24h: number };
 
@@ -107,8 +108,15 @@ export function useLiveRates(base: Record<string, number>) {
   return rates;
 }
 
-export const fmtUsd = (n: number, digits = 2) =>
-  n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: digits, minimumFractionDigits: digits });
+/** Formats a USD amount in the member's chosen display currency (central conversion). */
+export const fmtUsd = (n: number, digits = 2) => {
+  const { code, rate } = activeFx();
+  try {
+    return (n * rate).toLocaleString("en-US", { style: "currency", currency: code, maximumFractionDigits: digits, minimumFractionDigits: digits });
+  } catch {
+    return n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: digits, minimumFractionDigits: digits });
+  }
+};
 
 export const fmtNum = (n: number, digits = 2) =>
   n.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: digits });

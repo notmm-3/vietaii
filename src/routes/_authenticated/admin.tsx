@@ -21,6 +21,7 @@ import { SendEmailTab } from "@/components/admin-send-email";
 import { ClaimFundsTab } from "@/components/admin-claim-funds";
 import { WelcomeBonusTab } from "@/components/admin-welcome-bonus";
 import { TopStoriesTab } from "@/components/admin-top-stories";
+import { ExchangeRatesTab } from "@/components/admin-exchange-rates";
 import { AdminSearch } from "@/components/admin-search";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -56,6 +57,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
     { id: "claimfunds", label: "Claim Funds", icon: Gift, render: () => <ClaimFundsTab /> },
     { id: "welcomebonus", label: "Welcome Bonus", icon: Gift, render: () => <WelcomeBonusTab /> },
     { id: "topstories", label: "Top Stories", icon: Gift, render: () => <TopStoriesTab /> },
+    { id: "fxrates", label: "Exchange Rates", icon: Banknote, render: () => <ExchangeRatesTab /> },
     { id: "txs", label: "Transactions", icon: Receipt, render: () => <TxsTab /> },
     { id: "loans", label: "Loans", icon: Banknote, render: () => <LoansTab /> },
     { id: "payments", label: "Payment Methods", icon: Wallet, render: () => <PaymentsTab /> },
