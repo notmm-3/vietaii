@@ -191,13 +191,14 @@ export function AppSidebar() {
                     <SidebarMenuItem key={item.title}>
                       <SidebarMenuButton
                         isActive={active}
+                        className={SUBMENUS[item.url] && !collapsed ? "pr-7" : undefined}
                         title={item.title}
                         onClick={() => go(item.url)}
                       >
                         <item.icon className="h-4 w-4" />
                         {!collapsed && <span className="flex-1">{item.title}</span>}
                         {!collapsed && badgeFor(item) && (
-                          <Badge className={`ml-auto h-5 gradient-primary text-primary-foreground text-[10px] px-2${SUBMENUS[item.url] ? " mr-6" : ""}${badgeData?.glitter ? " tag-glitter" : ""}`}>{badgeFor(item)}</Badge>
+                          <Badge className={`ml-auto h-5 gradient-primary text-primary-foreground text-[10px] px-2${badgeData?.glitter ? " tag-glitter" : ""}`}>{badgeFor(item)}</Badge>
                         )}
                       </SidebarMenuButton>
                       {SUBMENUS[item.url] && flyout && (
