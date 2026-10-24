@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
+import { activeFx, useCurrency } from "@/lib/currency";
 import { toast } from "sonner";
 import { DepositSubmittedDialog, liveAddress } from "@/components/deposit-submitted-dialog";
 import { Copy, ShieldAlert, QrCode } from "lucide-react";
@@ -25,13 +26,20 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
   const active = useMemo(() => poolBackedMethods(methods, pool), [methods, pool]);
   const [methodId, setMethodId] = useState(active[0]?.id ?? "");
   const method = active.find((m) => m.id === methodId) ?? active[0];
+  useCurrency((s) => s.currency);
+  const fx = activeFx();
   const [amount, setAmount] = useState(500);
+  const [entry, setEntry] = useState(() => String(Math.round(500 * activeFx().rate * 100) / 100));
+  const feePct = useStore((s) => s.settings.depositFeePct ?? 0);
+  const feeFlat = useStore((s) => s.settings.depositFeeFlat ?? 0);
+  const fee = Math.max(0, amount) * (feePct / 100) + feeFlat;
+  const total = amount + fee;
   const [drawn, setAddr] = useState<DepositAddress | null>(null);
   const addr = liveAddress(drawn, pool);
   const [done, setDone] = useState(false);
 
   const rate = method ? (COIN_RATES[method.coin] ?? 1) : 1;
-  const coinAmount = amount / rate;
+  const coinAmount = total / rate;
 
   const draw = () => {
     if (!method) return;
@@ -60,18 +68,18 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label>Amount (USD)</Label>
-          <Input type="number" value={amount} onChange={(e) => { setAmount(Number(e.target.value)); setAddr(null); }} />
+          <Label>Amount ({fx.code})</Label>
+          <Input type="number" value={entry} onChange={(e) => { setEntry(e.target.value); setAmount((Number(e.target.value) || 0) / fx.rate); setAddr(null); }} />
           <div className="flex flex-wrap gap-2 pt-1">
-            {[100, 500, 1000, 5000].map((v) => <Button key={v} variant="outline" size="sm" onClick={() => { setAmount(v); setAddr(null); }}>{fmtUsd(v, 0)}</Button>)}
+            {[100, 500, 1000, 5000].map((v) => <Button key={v} variant="outline" size="sm" onClick={() => { setAmount(v); setEntry(String(Math.round(v * fx.rate * 100) / 100)); setAddr(null); }}>{fmtUsd(v, 0)}</Button>)}
           </div>
-          {addr === null && amount > 0 && <div className="pt-1 text-[11px] text-muted-foreground">Generate a new deposit address for this amount.</div>}
         </div>
         <div className="space-y-1 rounded-xl border border-border/60 bg-muted/30 p-3 text-sm">
           <div className="flex justify-between"><span className="text-muted-foreground">Network</span><span className="font-medium">{method.network}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">Minimum deposit</span><span className="font-medium">{fmtUsd(method.minDeposit)}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">1 {method.coin} ≈</span><span className="font-medium">{fmtUsd(rate)}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">You send</span><span className="text-right font-semibold">{coinAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {method.coin}<span className="block text-xs font-normal text-muted-foreground">≈ {fmtUsd(amount)}</span></span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Deposit fee{feePct ? ` (${feePct}%${feeFlat ? ` + ${fmtUsd(feeFlat)}` : ""})` : ""}</span><span className="font-medium">{fee > 0 ? fmtUsd(fee) : "Free"}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Total incl. fee (USD)</span><span className="font-semibold">{total.toLocaleString("en-US", { style: "currency", currency: "USD" })}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">You send</span><span className="text-right font-semibold">{coinAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {method.coin}<span className="block text-xs font-normal text-muted-foreground">≈ {fmtUsd(total)}</span></span></div>
         </div>
         {!addr && (
           <Button className="w-full gradient-primary text-primary-foreground" onClick={draw}>
