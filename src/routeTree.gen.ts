@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as CareersRouteImport } from './routes/careers'
 import { Route as CompanyRouteImport } from './routes/company'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReviewsRouteImport } from './routes/reviews'
@@ -44,6 +45,8 @@ import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedTransferRouteImport } from './routes/_authenticated/transfer'
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
 import { Route as AuthenticatedWithdrawRouteImport } from './routes/_authenticated/withdraw'
+import { Route as LearnIndexRouteImport } from './routes/learn.index'
+import { Route as LearnSlugRouteImport } from './routes/learn.$slug'
 import { Route as PlatformSlugRouteImport } from './routes/platform.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -78,6 +81,11 @@ const CareersRoute = CareersRouteImport.update({
 const CompanyRoute = CompanyRouteImport.update({
   id: '/company',
   path: '/company',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HelpRoute = HelpRouteImport.update({
@@ -226,6 +234,16 @@ const AuthenticatedWithdrawRoute = AuthenticatedWithdrawRouteImport.update({
   path: '/withdraw',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const LearnIndexRoute = LearnIndexRouteImport.update({
+  id: '/learn/',
+  path: '/learn/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearnSlugRoute = LearnSlugRouteImport.update({
+  id: '/learn/$slug',
+  path: '/learn/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlatformSlugRoute = PlatformSlugRouteImport.update({
   id: '/platform/$slug',
   path: '/platform/$slug',
@@ -239,6 +257,7 @@ export interface FileRoutesByFullPath {
   '/blog': typeof BlogRoute
   '/careers': typeof CareersRoute
   '/company': typeof CompanyRoute
+  '/faq': typeof FaqRoute
   '/help': typeof HelpRoute
   '/privacy': typeof PrivacyRoute
   '/reviews': typeof ReviewsRoute
@@ -267,7 +286,9 @@ export interface FileRoutesByFullPath {
   '/transfer': typeof AuthenticatedTransferRoute
   '/wallet': typeof AuthenticatedWalletRoute
   '/withdraw': typeof AuthenticatedWithdrawRoute
+  '/learn/$slug': typeof LearnSlugRoute
   '/platform/$slug': typeof PlatformSlugRoute
+  '/learn/': typeof LearnIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -276,6 +297,7 @@ export interface FileRoutesByTo {
   '/blog': typeof BlogRoute
   '/careers': typeof CareersRoute
   '/company': typeof CompanyRoute
+  '/faq': typeof FaqRoute
   '/help': typeof HelpRoute
   '/privacy': typeof PrivacyRoute
   '/reviews': typeof ReviewsRoute
@@ -304,7 +326,9 @@ export interface FileRoutesByTo {
   '/transfer': typeof AuthenticatedTransferRoute
   '/wallet': typeof AuthenticatedWalletRoute
   '/withdraw': typeof AuthenticatedWithdrawRoute
+  '/learn/$slug': typeof LearnSlugRoute
   '/platform/$slug': typeof PlatformSlugRoute
+  '/learn': typeof LearnIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -315,6 +339,7 @@ export interface FileRoutesById {
   '/blog': typeof BlogRoute
   '/careers': typeof CareersRoute
   '/company': typeof CompanyRoute
+  '/faq': typeof FaqRoute
   '/help': typeof HelpRoute
   '/privacy': typeof PrivacyRoute
   '/reviews': typeof ReviewsRoute
@@ -343,7 +368,9 @@ export interface FileRoutesById {
   '/_authenticated/transfer': typeof AuthenticatedTransferRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
   '/_authenticated/withdraw': typeof AuthenticatedWithdrawRoute
+  '/learn/$slug': typeof LearnSlugRoute
   '/platform/$slug': typeof PlatformSlugRoute
+  '/learn/': typeof LearnIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -354,6 +381,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/careers'
     | '/company'
+    | '/faq'
     | '/help'
     | '/privacy'
     | '/reviews'
@@ -382,7 +410,9 @@ export interface FileRouteTypes {
     | '/transfer'
     | '/wallet'
     | '/withdraw'
+    | '/learn/$slug'
     | '/platform/$slug'
+    | '/learn/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -391,6 +421,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/careers'
     | '/company'
+    | '/faq'
     | '/help'
     | '/privacy'
     | '/reviews'
@@ -419,7 +450,9 @@ export interface FileRouteTypes {
     | '/transfer'
     | '/wallet'
     | '/withdraw'
+    | '/learn/$slug'
     | '/platform/$slug'
+    | '/learn'
   id:
     | '__root__'
     | '/'
@@ -429,6 +462,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/careers'
     | '/company'
+    | '/faq'
     | '/help'
     | '/privacy'
     | '/reviews'
@@ -457,7 +491,9 @@ export interface FileRouteTypes {
     | '/_authenticated/transfer'
     | '/_authenticated/wallet'
     | '/_authenticated/withdraw'
+    | '/learn/$slug'
     | '/platform/$slug'
+    | '/learn/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -468,11 +504,14 @@ export interface RootRouteChildren {
   BlogRoute: typeof BlogRoute
   CareersRoute: typeof CareersRoute
   CompanyRoute: typeof CompanyRoute
+  FaqRoute: typeof FaqRoute
   HelpRoute: typeof HelpRoute
   PrivacyRoute: typeof PrivacyRoute
   ReviewsRoute: typeof ReviewsRoute
   TermsRoute: typeof TermsRoute
+  LearnSlugRoute: typeof LearnSlugRoute
   PlatformSlugRoute: typeof PlatformSlugRoute
+  LearnIndexRoute: typeof LearnIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -524,6 +563,13 @@ declare module '@tanstack/react-router' {
       path: '/company'
       fullPath: '/company'
       preLoaderRoute: typeof CompanyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/help': {
@@ -722,6 +768,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWithdrawRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/learn/': {
+      id: '/learn/'
+      path: '/learn'
+      fullPath: '/learn/'
+      preLoaderRoute: typeof LearnIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learn/$slug': {
+      id: '/learn/$slug'
+      path: '/learn/$slug'
+      fullPath: '/learn/$slug'
+      preLoaderRoute: typeof LearnSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/platform/$slug': {
       id: '/platform/$slug'
       path: '/platform/$slug'
@@ -798,11 +858,14 @@ const rootRouteChildren: RootRouteChildren = {
   BlogRoute: BlogRoute,
   CareersRoute: CareersRoute,
   CompanyRoute: CompanyRoute,
+  FaqRoute: FaqRoute,
   HelpRoute: HelpRoute,
   PrivacyRoute: PrivacyRoute,
   ReviewsRoute: ReviewsRoute,
   TermsRoute: TermsRoute,
+  LearnSlugRoute: LearnSlugRoute,
   PlatformSlugRoute: PlatformSlugRoute,
+  LearnIndexRoute: LearnIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

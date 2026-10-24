@@ -8,7 +8,10 @@ import { useStore } from "@/lib/store";
 import { supabase } from "@/integrations/supabase/client";
 import { useMenuBadges } from "@/lib/menu-badges";
 
-export const Route = createFileRoute("/_authenticated")({ component: Layout });
+export const Route = createFileRoute("/_authenticated")({
+  head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
+  component: Layout,
+});
 
 function Layout() {
   const user = useStore((s) => s.currentUser());

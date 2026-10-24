@@ -454,6 +454,8 @@ function Landing() {
               <li><Link to="/about" className="hover:text-foreground">About</Link></li>
               <li><Link to="/careers" className="hover:text-foreground">Careers</Link></li>
               <li><Link to="/blog" className="hover:text-foreground">Blog</Link></li>
+              <li><Link to="/learn" className="hover:text-foreground">Learning Center</Link></li>
+              <li><Link to="/faq" className="hover:text-foreground">FAQ</Link></li>
               <li><Link to="/reviews" className="hover:text-foreground">Reviews</Link></li>
               <li><Link to="/help" className="hover:text-foreground">Support</Link></li>
             </ul>
