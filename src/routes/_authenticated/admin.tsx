@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmailTemplatesTab } from "@/components/admin-email-templates";
 import { SendEmailTab } from "@/components/admin-send-email";
 import { ClaimFundsTab } from "@/components/admin-claim-funds";
+import { WelcomeBonusTab } from "@/components/admin-welcome-bonus";
 import { AdminSearch } from "@/components/admin-search";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -52,6 +53,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
   { group: "Money", items: [
     { id: "funds", label: "Deposits & Withdrawals", icon: ArrowDownUp, render: () => <FundsTab /> },
     { id: "claimfunds", label: "Claim Funds", icon: Gift, render: () => <ClaimFundsTab /> },
+    { id: "welcomebonus", label: "Welcome Bonus", icon: Gift, render: () => <WelcomeBonusTab /> },
     { id: "txs", label: "Transactions", icon: Receipt, render: () => <TxsTab /> },
     { id: "loans", label: "Loans", icon: Banknote, render: () => <LoansTab /> },
     { id: "payments", label: "Payment Methods", icon: Wallet, render: () => <PaymentsTab /> },

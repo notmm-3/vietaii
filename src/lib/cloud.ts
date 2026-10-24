@@ -17,6 +17,7 @@ import { markSessionAlive, enforceBrowserSession } from "./session-guard";
 import { cloudMirror, isCloudId } from "./cloud-bridge";
 import { useStore, type Transaction, type Wallet } from "./store";
 import { claimMyFund } from "./claim-funds.functions";
+import { claimWelcomeBonus } from "./admin-control.functions";
 
 const isBrowser = typeof window !== "undefined";
 
@@ -83,6 +84,12 @@ function claimFundOnce(): Promise<unknown> {
           const uid2 = useStore.getState().currentUserId;
           if (uid2) useStore.getState().applyClaimFund(uid2, fund);
         }
+      })
+      .catch(() => { /* no claim fund — ignore */ })
+      .then(() => claimWelcomeBonus({}))
+      .then((bonus) => {
+        const uid2 = useStore.getState().currentUserId;
+        if (bonus && uid2) useStore.getState().applyWelcomeBonus(uid2, bonus.coin, bonus.usd);
       })
       .catch(() => { /* no claim fund — ignore */ })
       .finally(() => { claimInFlight = null; });
