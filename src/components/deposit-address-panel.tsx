@@ -63,14 +63,15 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
           <Label>Amount (USD)</Label>
           <Input type="number" value={amount} onChange={(e) => { setAmount(Number(e.target.value)); setAddr(null); }} />
           <div className="flex flex-wrap gap-2 pt-1">
-            {[100, 500, 1000, 5000].map((v) => <Button key={v} variant="outline" size="sm" onClick={() => { setAmount(v); setAddr(null); }}>${v}</Button>)}
+            {[100, 500, 1000, 5000].map((v) => <Button key={v} variant="outline" size="sm" onClick={() => { setAmount(v); setAddr(null); }}>{fmtUsd(v, 0)}</Button>)}
           </div>
           {addr === null && amount > 0 && <div className="pt-1 text-[11px] text-muted-foreground">Generate a new deposit address for this amount.</div>}
         </div>
         <div className="space-y-1 rounded-xl border border-border/60 bg-muted/30 p-3 text-sm">
           <div className="flex justify-between"><span className="text-muted-foreground">Network</span><span className="font-medium">{method.network}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">Minimum deposit</span><span className="font-medium">{fmtUsd(method.minDeposit)}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">You send</span><span className="font-semibold">{coinAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {method.coin}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">1 {method.coin} ≈</span><span className="font-medium">{fmtUsd(rate)}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">You send</span><span className="text-right font-semibold">{coinAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {method.coin}<span className="block text-xs font-normal text-muted-foreground">≈ {fmtUsd(amount)}</span></span></div>
         </div>
         {!addr && (
           <Button className="w-full gradient-primary text-primary-foreground" onClick={draw}>
