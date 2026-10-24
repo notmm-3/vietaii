@@ -196,10 +196,10 @@ export function AppSidebar() {
           <SidebarGroup key={g.label}>
             {!collapsed && (
               <SidebarGroupLabel asChild className="text-[10px] uppercase tracking-widest">
-                <button type="button" aria-expanded={flyout ? panel === g.label : isGroupOpen(g.label, items)} onClick={(e) => { if (flyout && (e.target as HTMLElement).closest("[data-flyout]")) setPanel((p) => p === g.label ? null : g.label); else toggleGroup(g.label, items); }} className={`flex w-full items-center justify-between rounded-md hover:text-sidebar-foreground ${flyout && (panel === g.label || items.some((i) => i.url === pathname)) ? "text-sidebar-foreground" : ""}`}>
+                <button type="button" aria-expanded={flyout ? panel === g.label : isGroupOpen(g.label, items)} onClick={(e) => { if (flyout && (e.target as HTMLElement).closest("[data-flyout]")) setPanel((p) => p === g.label ? null : g.label); else toggleGroup(g.label, items); }} className="flex w-full items-center justify-between hover:text-sidebar-foreground">
                   <span>{g.label}</span>
                   {flyout
-                    ? <span className="flex items-center gap-1"><ChevronDown className={`h-3.5 w-3.5 transition-transform ${isGroupOpen(g.label, items) ? "" : "-rotate-90"}`} /><span data-flyout title="Open side panel" className="flex h-5 w-5 items-center justify-center rounded hover:bg-sidebar-accent"><ChevronRight className={`h-3.5 w-3.5 transition-transform ${panel === g.label ? "rotate-180" : ""}`} /></span></span>
+                    ? <span data-flyout title="Open side panel" className="flex h-5 w-5 items-center justify-center rounded hover:bg-sidebar-accent"><ChevronRight className={`h-3.5 w-3.5 transition-transform ${panel === g.label ? "rotate-180" : ""}`} /></span>
                     : <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isGroupOpen(g.label, items) ? "" : "-rotate-90"}`} />}
                 </button>
               </SidebarGroupLabel>
