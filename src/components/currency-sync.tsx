@@ -25,13 +25,17 @@ export function CurrencySync({ children }: { children: ReactNode }) {
       const c = meta?.preferred_currency;
       if (typeof c === "string" && /^[A-Z]{3}$/.test(c)) { local = c; useCurrency.getState().setCurrency(c); }
     };
-    supabase.auth.getSession().then(({ data }) => applyUser(data.session?.user?.user_metadata));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => applyUser(s?.user?.user_metadata));
+    // Fetch fresh account data so a change made on another device is picked up.
+    const fresh = () => supabase.auth.getUser().then(({ data }) => applyUser(data.user?.user_metadata)).catch(() => {});
+    supabase.auth.getSession().then(({ data }) => { if (data.session) { applyUser(data.session.user?.user_metadata); void fresh(); } });
+    const { data: sub } = supabase.auth.onAuthStateChange((e, s) => { applyUser(s?.user?.user_metadata); if (e === "SIGNED_IN") void fresh(); });
+    const onFocus = () => { void supabase.auth.getSession().then(({ data }) => { if (data.session) void fresh(); }); };
+    window.addEventListener("focus", onFocus);
 
     // Other tabs.
     const onStorage = (e: StorageEvent) => { if (e.key === CURRENCY_KEY && e.newValue) useCurrency.setState({ currency: e.newValue }); };
     window.addEventListener("storage", onStorage);
-    return () => { clearInterval(t); sub.subscription.unsubscribe(); window.removeEventListener("storage", onStorage); };
+    return () => { clearInterval(t); sub.subscription.unsubscribe(); window.removeEventListener("storage", onStorage); window.removeEventListener("focus", onFocus); };
   }, []);
 
   const key = enabled && hasRate ? currency : "USD";
