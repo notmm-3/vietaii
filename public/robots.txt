@@ -41,4 +41,4 @@ Allow: /
 User-agent: facebookexternalhit
 Allow: /
 
-Sitemap: https://www.vietai.dev/sitemap.xml
+Sitemap: https://vietai.dev/sitemap.xml

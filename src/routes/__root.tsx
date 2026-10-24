@@ -84,6 +84,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "google-site-verification", content: "fdaFSjNphT_ERfZYISpnlIW-lnBrhZmrnQOBDs037-M" },
       { title: "VIET AI — Professional Crypto Trading Platform" },
       { name: "description", content: "VIET AI is a modern crypto trading and investment platform with AI bots, copy trading, and premium signals." },
       { name: "author", content: "VIET AI" },
