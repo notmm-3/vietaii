@@ -147,3 +147,44 @@ export const saveAddressPool = createServerFn({ method: "POST" })
     await writeSetting(supabaseAdmin, "address_pool", data);
     return { ok: true };
   });
+
+export type WelcomeBonus = { enabled: boolean; usd: number; coin: string; enabledAt?: string };
+const DEFAULT_WELCOME: WelcomeBonus = { enabled: false, usd: 0, coin: "USDT" };
+
+export const getWelcomeBonus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return await readSetting<WelcomeBonus>(supabaseAdmin, "welcome_bonus", DEFAULT_WELCOME);
+  });
+
+export const saveWelcomeBonus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: WelcomeBonus) => z.object({
+    enabled: z.boolean(), usd: z.number().min(0).max(1e9), coin: z.string().trim().min(1).max(20),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const prev = await readSetting<WelcomeBonus>(supabaseAdmin, "welcome_bonus", DEFAULT_WELCOME);
+    // Only accounts created after the bonus is switched on count as "new users".
+    const enabledAt = data.enabled ? (prev.enabled && prev.enabledAt ? prev.enabledAt : new Date().toISOString()) : undefined;
+    await writeSetting(supabaseAdmin, "welcome_bonus", { ...data, enabledAt });
+    return { ok: true };
+  });
+
+/** Signed-in user: receive the welcome bonus once, if enabled and the account is new. */
+export const claimWelcomeBonus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const cfg = await readSetting<WelcomeBonus>(supabaseAdmin, "welcome_bonus", DEFAULT_WELCOME);
+    if (!cfg.enabled || !(cfg.usd > 0) || !cfg.enabledAt) return null;
+    const { data: profile } = await supabaseAdmin.from("profiles").select("created_at").eq("id", context.userId).maybeSingle();
+    if (!profile?.created_at || new Date(profile.created_at) < new Date(cfg.enabledAt)) return null;
+    const claimed = await readSetting<Record<string, string>>(supabaseAdmin, "welcome_bonus_claimed", {});
+    if (claimed[context.userId]) return null;
+    await writeSetting(supabaseAdmin, "welcome_bonus_claimed", { ...claimed, [context.userId]: new Date().toISOString() });
+    return { coin: cfg.coin, usd: cfg.usd };
+  });
