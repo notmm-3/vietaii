@@ -133,7 +133,7 @@ function RootComponent() {
   const pathname = useRouterState({ select: (st) => st.location.pathname });
   const signedIn = useStore((st) => !!st.currentUserId);
   // Floating chat: public pages always, and only the support pages once signed in.
-  const showChat = !signedIn || pathname === "/support" || pathname === "/help";
+  const showChat = !pathname.startsWith("/admin");
   useEffect(() => { startCloudSync(); }, []);
 
   return (
