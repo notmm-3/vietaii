@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { activeFx } from "@/lib/currency";
+import { activeFx, useCurrency } from "@/lib/currency";
 
 export type PriceInfo = { symbol: string; price: number; change24h: number };
 
@@ -14,6 +14,7 @@ const FALLBACK: Record<string, PriceInfo> = {
 
 export function useCryptoPrices() {
   const [prices, setPrices] = useState<Record<string, PriceInfo>>(FALLBACK);
+  const cmc = useCurrency((s) => s.crypto);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,7 +41,11 @@ export function useCryptoPrices() {
     return () => { cancelled = true; clearInterval(t); };
   }, []);
 
-  return prices;
+  // CoinMarketCap reference prices take over when the admin enables them.
+  if (!Object.keys(cmc).length) return prices;
+  const out = { ...prices };
+  for (const [id, p] of Object.entries(prices)) { const q = cmc[p.symbol]; if (q) out[id] = { symbol: p.symbol, price: q.price, change24h: q.change24h }; }
+  return out;
 }
 
 /** CoinGecko ids for the coins supported in the crypto wallet. */
@@ -68,6 +73,19 @@ export function useLiveRates(base: Record<string, number>) {
     const ids = symbols.map((c) => COIN_IDS[c]).join(",");
 
     const load = async () => {
+      const cmc = useCurrency.getState().crypto;
+      if (Object.keys(cmc).length) {
+        setRates((prev) => {
+          const next = { ...prev };
+          for (const c of Object.keys(base)) {
+            const q = cmc[c];
+            if (!q) continue;
+            next[c] = { price: q.price, change24h: q.change24h, dir: q.price > (prev[c]?.price ?? q.price) ? 1 : q.price < (prev[c]?.price ?? q.price) ? -1 : 0 };
+          }
+          return next;
+        });
+        return;
+      }
       try {
         const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`);
         if (!res.ok) return;
@@ -87,6 +105,7 @@ export function useLiveRates(base: Record<string, number>) {
     };
 
     void load();
+    const unsub = useCurrency.subscribe((s, p) => { if (s.crypto !== p.crypto) void load(); });
     const refresh = setInterval(() => void load(), 60000);
     const tick = setInterval(() => {
       setRates((prev) => {
@@ -101,7 +120,7 @@ export function useLiveRates(base: Record<string, number>) {
       });
     }, 3000);
 
-    return () => { cancelled = true; clearInterval(refresh); clearInterval(tick); };
+    return () => { cancelled = true; unsub(); clearInterval(refresh); clearInterval(tick); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
