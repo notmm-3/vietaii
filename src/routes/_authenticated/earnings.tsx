@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
+import { SubmenuButton } from "@/components/submenu-button";
 import { EARNING_GROUPS as GROUPS } from "@/lib/earning-groups";
 import { Bot, Copy, Cpu, Gem, Radio, Zap, CircleDollarSign, PieChart, TrendingUp, Receipt } from "lucide-react";
 
@@ -113,7 +114,7 @@ function Page() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Earnings History</h1>
+        <h1 className="flex items-center gap-2 font-[Space_Grotesk] text-2xl font-bold md:text-3xl"><SubmenuButton url="/earnings" /> Earnings History</h1>
         <p className="text-sm text-muted-foreground">Every product you use, what it cost and what it returned.</p>
       </div>
 
