@@ -1136,13 +1136,13 @@ function PaymentsTab() {
 
   const activeMethods = settings.paymentMethods.filter((p) => p.active).length;
   const activeDeposit = settings.depositAddresses.filter((a) => a.active).length;
-  const activeCrypto = settings.cryptoWalletAddresses.filter((a) => a.active).length;
+  const activeCrypto = activeDeposit;
   const activePayouts = settings.withdrawalMethods.filter((w) => w.active).length;
 
   const sections = [
     { id: "methods" as const, label: "Deposit methods", icon: Wallet, count: `${activeMethods}/${settings.paymentMethods.length} active` },
     { id: "deposit" as const, label: "Deposit address pool", icon: QrCode, count: `${activeDeposit}/${settings.depositAddresses.length} active` },
-    { id: "crypto" as const, label: "Crypto wallet pool", icon: QrCode, count: `${activeCrypto}/${settings.cryptoWalletAddresses.length} active` },
+    { id: "crypto" as const, label: "Crypto wallet pool", icon: QrCode, count: `${activeCrypto}/${settings.depositAddresses.length} active · from deposit pool` },
     { id: "payouts" as const, label: "Withdrawal methods", icon: ArrowDownUp, count: `${activePayouts}/${settings.withdrawalMethods.length} active` },
   ];
 
@@ -1213,12 +1213,12 @@ function PaymentsTab() {
       {section === "crypto" && (
         <AddressPoolCard
           title="Crypto wallet address pool"
-          blurb="A completely separate pool serving the users' Crypto Wallet receive addresses. Never mixed with the deposit pool."
-          addresses={settings.cryptoWalletAddresses}
-          onAdd={addCryptoWalletAddress}
-          onUpdate={updateCryptoWalletAddress}
-          onToggle={toggleCryptoWalletAddress}
-          onRemove={removeCryptoWalletAddress}
+          blurb="The Crypto Vault receive addresses come from the deposit address pool — these are the same addresses. Changes here update the deposit pool everywhere."
+          addresses={settings.depositAddresses}
+          onAdd={addDepositAddress}
+          onUpdate={updateDepositAddress}
+          onToggle={toggleDepositAddress}
+          onRemove={removeDepositAddress}
         />
       )}
 

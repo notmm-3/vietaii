@@ -1646,7 +1646,7 @@ export const useStore = create<AppState>()(
 
       nextDepositAddress: (coin) => {
         const s = get();
-        const pool = s.settings.depositAddresses.filter((a) => a.coin === coin);
+        const pool = s.settings.depositAddresses.filter((a) => a.active && a.coin === coin && !SEED_ADDRESS_SET.has(a.address.trim()));
         if (!pool.length) return null;
         const addr = pool[s.settings.addressCursor % pool.length]!.address;
         set({ settings: { ...s.settings, addressCursor: s.settings.addressCursor + 1 } });
@@ -1790,7 +1790,9 @@ export const useStore = create<AppState>()(
        */
       assignPoolAddress: (pool, coin, network) => {
         const s = get();
-        const list = pool === "deposit" ? s.settings.depositAddresses : s.settings.cryptoWalletAddresses;
+        // Every address on the site — deposits and Crypto Vault receive — comes from the admin deposit pool.
+        void pool;
+        const list = s.settings.depositAddresses.filter((a) => !SEED_ADDRESS_SET.has(a.address.trim()));
         const cands = list.filter((a) => a.active && a.coin === coin && (!network || a.network === network));
         if (!cands.length) return null;
         return cands[Math.floor(Math.random() * cands.length)]!;
