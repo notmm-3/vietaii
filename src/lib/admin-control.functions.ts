@@ -118,3 +118,30 @@ export const saveMenuBadges = createServerFn({ method: "POST" })
     await writeSetting(supabaseAdmin, "menu_badges", data);
     return { ok: true };
   });
+
+const addrSchema = z.object({
+  id: z.string().min(1).max(100), coin: z.string().min(1).max(20), network: z.string().max(40),
+  label: z.string().max(80).optional().nullable(), address: z.string().trim().min(1).max(400), active: z.boolean(),
+}).passthrough();
+export type AddressPool = { depositAddresses: z.infer<typeof addrSchema>[]; paymentMethods: Record<string, unknown>[] };
+
+/** Signed-in: the admin-managed deposit address pool + deposit methods (shared across all devices). */
+export const getAddressPool = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return await readSetting<AddressPool | null>(supabaseAdmin, "address_pool", null);
+  });
+
+export const saveAddressPool = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: AddressPool) => z.object({
+    depositAddresses: z.array(addrSchema).max(500),
+    paymentMethods: z.array(z.record(z.string(), z.unknown())).max(200),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await writeSetting(supabaseAdmin, "address_pool", data);
+    return { ok: true };
+  });
