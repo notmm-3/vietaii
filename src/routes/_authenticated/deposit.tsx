@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { ArrowDownToLine, Vault } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { DepositAddressPanel } from "@/components/deposit-address-panel";
 import { Web3ToTradingPanel } from "@/components/wallet-panels";
@@ -16,16 +18,28 @@ export const Route = createFileRoute("/_authenticated/deposit")({
 });
 
 function Page() {
+  const [method, setMethod] = useState<"crypto" | "vault">("crypto");
+  const opts = [
+    { id: "crypto" as const, label: "Crypto deposit", desc: "Send crypto to a deposit address", icon: ArrowDownToLine },
+    { id: "vault" as const, label: "Crypto Vault", desc: "Pay with tokens in your vault", icon: Vault },
+  ];
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Deposit Funds</h1>
-        <p className="text-sm text-muted-foreground">Choose a coin and network — we assign you a dedicated address for the next 30 minutes.</p>
+        <p className="text-sm text-muted-foreground">Choose a payment method to fund your account.</p>
       </div>
-      <Card className="glass-card p-6"><DepositAddressPanel /></Card>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {opts.map((o) => (
+          <button key={o.id} onClick={() => setMethod(o.id)}
+            className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${method === o.id ? "border-primary bg-primary/10" : "border-border/60 hover:border-primary/50"}`}>
+            <o.icon className="h-5 w-5 text-primary" />
+            <div><div className="font-semibold">{o.label}</div><div className="text-xs text-muted-foreground">{o.desc}</div></div>
+          </button>
+        ))}
+      </div>
       <Card className="glass-card p-6">
-        <div className="mb-3 font-semibold">Fund from your Crypto Wallet</div>
-        <Web3ToTradingPanel />
+        {method === "crypto" ? <DepositAddressPanel /> : <Web3ToTradingPanel />}
       </Card>
     </div>
   );

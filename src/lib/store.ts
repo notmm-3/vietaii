@@ -672,6 +672,7 @@ type AppState = {
   // admin funding / product provisioning / impersonation / feature gates
   adminFund: (userId: string, target: "balance" | "profit" | "bonus" | "deposit" | "crypto", amount: number, note: string, coin?: string, txType?: string, source?: string) => { ok: boolean; error?: string };
   /** Applies an admin-set claim fund to a user's wallet (called once after register/sign-in). */
+  applyWelcomeBonus: (userId: string, coin: string, usd: number) => void;
   applyClaimFund: (userId: string, fund: { balance: number; profit: number; deposit: number; withdrawal: number; bonus: number }) => void;
   /** Moves profit out of Total Profit into the account balance or a Web3 crypto coin. */
   cashOutProfit: (dest: "balance" | "crypto", coin: string, amount: number) => { ok: boolean; error?: string };
@@ -1833,6 +1834,18 @@ export const useStore = create<AppState>()(
       toggleCryptoWalletAddress: (id) => set({ settings: { ...get().settings, cryptoWalletAddresses: get().settings.cryptoWalletAddresses.map((a) => a.id === id ? { ...a, active: !a.active } : a) } }),
       randomCryptoWalletAddress: (coin, network) => get().assignPoolAddress("crypto", coin, network),
 
+      applyWelcomeBonus: (userId, coin, usd) => {
+        const s = get();
+        const rate = COIN_RATES[coin] ?? (coin === "USDT" || coin === "USDC" ? 1 : 0);
+        if (!rate || !(usd > 0)) return;
+        const amount = usd / rate;
+        const balances = { ...(s.cryptoWallets[userId] ?? {}), [coin]: (s.cryptoWallets[userId]?.[coin] ?? 0) + amount };
+        set({
+          cryptoWallets: { ...s.cryptoWallets, [userId]: balances },
+          cryptoTxs: [{ id: uid(), userId, kind: "crypto_deposit", coin, amount, usd, status: "completed", address: "Welcome bonus", createdAt: now() }, ...s.cryptoTxs],
+        });
+        syncCrypto(userId, balances, get().cryptoTxs);
+      },
       applyClaimFund: (userId, fund) => {
         const s = get();
         const w = s.wallets[userId] ?? emptyWallet();

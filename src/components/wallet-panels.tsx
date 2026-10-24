@@ -105,12 +105,27 @@ export function Web3ToTradingPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm">
-        Fund your trading account instantly using crypto held in your in-app Web3 wallet. Conversions use the live market rate.
-      </div>
-      <Button className="w-full gradient-primary text-primary-foreground" onClick={() => setOpen(true)}>
-        Fund from Crypto Wallet (Web3)
-      </Button>
+      {owned.length === 0 ? (
+        <div className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-center text-sm">
+          Your Crypto Vault has no funds. Please fund your Crypto Vault balance first.
+        </div>
+      ) : (
+        <>
+          <div className="text-sm text-muted-foreground">Pick a token from your Crypto Vault to fund your account at the live market rate.</div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {owned.map((c) => (
+              <button key={c} onClick={() => { setCoin(c); setQty(balances[c] ?? 0); setOpen(true); }}
+                className="flex items-center gap-2 rounded-lg border border-border/60 p-3 text-left text-sm transition-colors hover:border-primary/50 hover:bg-muted/40">
+                <CoinIcon coin={c} size={24} />
+                <div className="min-w-0">
+                  <div className="font-semibold">{c}</div>
+                  <div className="truncate text-[11px] text-muted-foreground">{(balances[c] ?? 0).toFixed(6)} · {fmtUsd((balances[c] ?? 0) * (rates[c]?.price ?? COIN_RATES[c] ?? 0))}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setCoin(null); }}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
