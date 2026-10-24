@@ -124,6 +124,8 @@ export function AppSidebar() {
   const toggleGroup = (label: string, items: Item[]) => setOpenGroups((o) => ({ ...o, [label]: !isGroupOpen(label, items) }));
   const activeGroup = useRouterState({ select: (s) => (s.location.search as { group?: string }).group });
   const [panel, setPanel] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const flyout = !isMobile && !collapsed;
   useEffect(() => { if (collapsed) setPanel(null); }, [collapsed]);
   const go = (to: RoutePath) => { setPanel(null); if (to === "/earnings") setEarnOpen(true); navigate({ to } as never); if (isMobile) setOpenMobile(false); };
@@ -181,7 +183,7 @@ export function AppSidebar() {
 
   return (
     <>
-    {flyoutPanel && typeof document !== "undefined" ? createPortal(flyoutPanel, document.body) : null}
+    {flyoutPanel && mounted ? createPortal(flyoutPanel, document.body) : null}
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader className="p-3">
         <div className="flex items-center justify-between">
