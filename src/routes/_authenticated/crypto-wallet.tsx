@@ -334,7 +334,7 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
   const [amount, setAmount] = useState(0.01);
   const [address, setAddress] = useState("");
   const [rawGenerated, setGenerated] = useState<{ address: string; amount: number; network?: string } | null>(null);
-  const walletPool = useStore((s) => s.settings.cryptoWalletAddresses);
+  const walletPool = useStore((s) => s.settings.depositAddresses);
   const generated = rawGenerated && walletPool.some((a) => a.active && a.address.trim() === rawGenerated.address.trim()) ? { ...rawGenerated, address: rawGenerated.address.trim() } : null;
   const [network, setNetwork] = useState<string>(NETWORKS[coin]?.[0] ?? "");
   const [dest, setDest] = useState<"trading" | "cash">("trading");
