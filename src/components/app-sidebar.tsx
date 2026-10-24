@@ -16,7 +16,11 @@ import { cloudSignOut } from "@/lib/cloud";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { EARNING_GROUPS } from "@/lib/earning-groups";
+import { EARNING_GROUPS, LEADERBOARD_GROUPS } from "@/lib/earning-groups";
+const SUBMENUS: Record<string, { label: string; options: readonly string[] }> = {
+  "/earnings": { label: "Earnings History", options: EARNING_GROUPS },
+  "/leaderboard": { label: "Leaderboard", options: LEADERBOARD_GROUPS },
+};
 import { useServerFn } from "@tanstack/react-start";
 import { getMenuBadges } from "@/lib/admin-control.functions";
 import { useMenuBadges } from "@/lib/menu-badges";
@@ -137,17 +141,17 @@ export function AppSidebar() {
       style={{ left: "16rem" }}
     >
       <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-3">
-        <span className="text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/70">Earnings History</span>
+        <span className="text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/70">{panel ? SUBMENUS[panel]?.label : ""}</span>
         <button type="button" aria-label="Close menu" onClick={() => setPanel(null)} className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-sidebar-accent">
           <ChevronRight className="h-4 w-4 rotate-180" />
         </button>
       </div>
       <div className="flex-1 overflow-y-auto p-2">
         <SidebarMenu>
-          {EARNING_GROUPS.map((eg) => (
+          {(panel ? SUBMENUS[panel]?.options ?? [] : []).map((eg) => (
             <SidebarMenuItem key={eg}>
-              <SidebarMenuButton isActive={pathname === "/earnings" && (activeGroup ?? "All") === eg}
-                onClick={() => { setPanel(null); navigate({ to: "/earnings", search: { group: eg === "All" ? undefined : eg } }); }}>
+              <SidebarMenuButton isActive={pathname === panel && (activeGroup ?? "All") === eg}
+                onClick={() => { const to = panel; setPanel(null); navigate({ to, search: { group: eg === "All" ? undefined : eg } } as never); }}>
                 <span className="flex-1">{eg}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -195,13 +199,19 @@ export function AppSidebar() {
                           <Badge className={`ml-auto h-5 gradient-primary text-primary-foreground text-[10px] px-2${badgeData?.glitter ? " tag-glitter" : ""}`}>{badgeFor(item)}</Badge>
                         )}
                       </SidebarMenuButton>
-                      {item.url === "/earnings" && !collapsed && (
+                      {SUBMENUS[item.url] && flyout && (
+                        <button type="button" aria-label={`Open ${item.title} menu`} onClick={() => setPanel((p) => p === item.url ? null : item.url)}
+                          className="absolute right-1 top-1.5 flex h-5 w-5 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent">
+                          <ChevronRight className={`h-4 w-4 transition-transform ${panel === item.url ? "rotate-180" : ""}`} />
+                        </button>
+                      )}
+                      {item.url === "/earnings" && !collapsed && !flyout && (
                         <>
-                          <button type="button" aria-label="Expand earnings menu" onClick={() => flyout ? setPanel((p) => p === "Earnings" ? null : "Earnings") : setEarnOpen((o) => !o)}
+                          <button type="button" aria-label="Expand earnings menu" onClick={() => setEarnOpen((o) => !o)}
                             className="absolute right-1 top-1.5 flex h-5 w-5 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent">
-                            <ChevronRight className={`h-4 w-4 transition-transform ${(flyout ? panel === "Earnings" : earnOpen) ? (flyout ? "rotate-180" : "rotate-90") : ""}`} />
+                            <ChevronRight className={`h-4 w-4 transition-transform ${earnOpen ? "rotate-90" : ""}`} />
                           </button>
-                          {!flyout && earnOpen && (
+                          {earnOpen && (
                             <SidebarMenuSub>
                               {EARNING_GROUPS.map((g) => (
                                 <SidebarMenuSubItem key={g}>
