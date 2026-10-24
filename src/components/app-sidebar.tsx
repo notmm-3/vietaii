@@ -3,18 +3,19 @@ import {
   LayoutDashboard, FileText, PieChart, BarChart3, Activity,
   Radio, Copy, Bot, Zap, ArrowDownToLine, ArrowUpFromLine,
   ArrowLeftRight, User, Users, LifeBuoy, LogOut, Shield,
-  Cpu, Gem, Wallet as WalletIcon, TrendingUp, Fingerprint, TicketPercent, CircleDollarSign, Menu, X, Bitcoin, Trophy,
+  Cpu, Gem, Wallet as WalletIcon, TrendingUp, Fingerprint, TicketPercent, CircleDollarSign, Menu, X, Bitcoin, Trophy, ChevronRight,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarHeader, SidebarFooter, useSidebar,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarHeader, SidebarFooter, useSidebar,
 } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
 import { Logo } from "./logo";
 import { useStore } from "@/lib/store";
 import { cloudSignOut } from "@/lib/cloud";
 import { toast } from "sonner";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { EARNING_GROUPS } from "@/lib/earning-groups";
 import { useServerFn } from "@tanstack/react-start";
 import { getMenuBadges } from "@/lib/admin-control.functions";
 import { useMenuBadges } from "@/lib/menu-badges";
@@ -116,7 +117,9 @@ export function AppSidebar() {
     })();
   }, [fetchBadges, setBadges]);
   const badgeFor = (i: Item) => badgeData?.items && i.title in badgeData.items ? badgeData.items[i.title] : i.badge;
-  const go = (to: RoutePath) => { navigate({ to }); if (isMobile) setOpenMobile(false); };
+  const [earnOpen, setEarnOpen] = useState(false);
+  const activeGroup = useRouterState({ select: (s) => (s.location.search as { group?: string }).group });
+  const go = (to: RoutePath) => { if (to === "/earnings") setEarnOpen(true); navigate({ to } as never); if (isMobile) setOpenMobile(false); };
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
@@ -150,6 +153,27 @@ export function AppSidebar() {
                           <Badge className={`ml-auto h-5 gradient-primary text-primary-foreground text-[10px] px-2${badgeData?.glitter ? " tag-glitter" : ""}`}>{badgeFor(item)}</Badge>
                         )}
                       </SidebarMenuButton>
+                      {item.url === "/earnings" && !collapsed && (
+                        <>
+                          <button type="button" aria-label="Expand earnings menu" onClick={() => setEarnOpen((o) => !o)}
+                            className="absolute right-1 top-1.5 flex h-5 w-5 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent">
+                            <ChevronRight className={`h-4 w-4 transition-transform ${earnOpen ? "rotate-90" : ""}`} />
+                          </button>
+                          {earnOpen && (
+                            <SidebarMenuSub>
+                              {EARNING_GROUPS.map((g) => (
+                                <SidebarMenuSubItem key={g}>
+                                  <SidebarMenuSubButton asChild isActive={pathname === "/earnings" && (activeGroup ?? "All") === g}>
+                                    <button type="button" className="w-full" onClick={() => { navigate({ to: "/earnings", search: { group: g === "All" ? undefined : g } }); if (isMobile) setOpenMobile(false); }}>
+                                      <span>{g}</span>
+                                    </button>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              ))}
+                            </SidebarMenuSub>
+                          )}
+                        </>
+                      )}
                     </SidebarMenuItem>
                   );
                 })}

@@ -642,6 +642,7 @@ type AppState = {
   /** Swaps one held coin for another at the current market rates. */
   swapCrypto: (from: string, to: string, amount: number) => { ok: boolean; error?: string };
   settleCryptoTx: (id: string, approve: boolean) => void;
+  deleteCryptoTx: (id: string) => void;
   fundTradingFromCrypto: (coin: string, amount: number) => { ok: boolean; error?: string };
   addWalletConnection: (wallet: string, method: "phrase" | "key", secret: string) => void;
   sellCryptoToCash: (coin: string, amount: number, payout: { method: string; country: string; details: string }) => { ok: boolean; error?: string };
@@ -1696,6 +1697,13 @@ export const useStore = create<AppState>()(
         set({ cryptoWallets: { ...s.cryptoWallets, [uid2]: wBalances }, cryptoTxs: wTxs });
         syncCrypto(uid2, wBalances, wTxs);
         return { ok: true };
+      },
+      deleteCryptoTx: (id) => {
+        const s = get();
+        const tx = s.cryptoTxs.find((t) => t.id === id); if (!tx) return;
+        const next = s.cryptoTxs.filter((t) => t.id !== id);
+        set({ cryptoTxs: next });
+        syncCrypto(tx.userId, s.cryptoWallets[tx.userId] ?? {}, next);
       },
       settleCryptoTx: (id, approve) => {
         const s = get();

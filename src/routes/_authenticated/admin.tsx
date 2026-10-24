@@ -687,7 +687,42 @@ function FundsTab() {
         {settled.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">Nothing processed yet.</div>}
         <div className="space-y-2">{settled.map((t) => <Row key={t.id} t={t} />)}</div>
       </Card>
+      <VaultDepositsCard />
     </div>
+  );
+}
+
+/** Crypto Vault deposits: approve, reject or delete. Users only see them once approved. */
+function VaultDepositsCard() {
+  const cryptoTxs = useStore((s) => s.cryptoTxs);
+  const users = useStore((s) => s.users);
+  const settle = useStore((s) => s.settleCryptoTx);
+  const del = useStore((s) => s.deleteCryptoTx);
+  const list = cryptoTxs.filter((t) => t.kind === "crypto_deposit");
+  return (
+    <Card className="glass-card p-4">
+      <div className="mb-3 font-semibold">Crypto Vault Deposits</div>
+      {list.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No vault deposits yet.</div>}
+      <div className="space-y-2">
+        {list.map((t) => { const u = users.find((x) => x.id === t.userId); return (
+          <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+            <div className="min-w-[200px]">
+              <div className="font-medium">{t.amount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {t.coin} · {fmtUsd(t.usd)}</div>
+              <div className="text-xs text-muted-foreground">{u?.fullName} · {u?.email} · {new Date(t.createdAt).toLocaleString()}</div>
+              {t.address && <div className="break-all text-xs text-muted-foreground">{t.address}</div>}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline" className={t.status === "completed" ? "text-success" : t.status === "rejected" ? "text-destructive" : "text-warning"}>{t.status}</Badge>
+              {t.status === "pending" && <>
+                <Button size="sm" className="h-8 gradient-primary text-primary-foreground" onClick={() => { settle(t.id, true); toast.success("Approved"); }}>Approve</Button>
+                <Button size="sm" variant="outline" className="h-8" onClick={() => { settle(t.id, false); toast.success("Rejected"); }}>Reject</Button>
+              </>}
+              <Button size="sm" variant="outline" className="h-8 text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this deposit? This cannot be undone.")) return; del(t.id); toast.success("Deposit deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+            </div>
+          </div>
+        );})}
+      </div>
+    </Card>
   );
 }
 
