@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { LongForm } from "@/components/long-form";
+import longMd from "@/content/pages/reviews.md?raw";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,13 +17,13 @@ import { Star, Quote } from "lucide-react";
 
 export const Route = createFileRoute("/reviews")({
   head: () => ({ meta: [
-    { title: "Reviews — VIET AI Trader Feedback" },
-    { name: "description", content: "Read verified trader reviews of VIET AI and share your own experience with our AI bots, copy trading, signals and cloud mining." },
-    { property: "og:title", content: "Reviews — VIET AI" },
-    { property: "og:description", content: "Real trader feedback on VIET AI trading, mining and copy trading." },
+    { title: "VietAi Reviews — Member Experiences" },
+    { name: "description", content: "Read VietAi member reviews, understand how ratings and moderation work, and share your own experience." },
+    { property: "og:title", content: "VietAi Reviews — Member Experiences" },
+    { property: "og:description", content: "Read VietAi member reviews, understand how ratings and moderation work, and share your own experience." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
-  ]}),
+  ], links: [{ rel: "canonical", href: "https://www.vietai.dev/reviews" }] }),
   component: ReviewsPage,
 });
 
@@ -64,7 +66,7 @@ function ReviewsPage() {
       </header>
 
       <section className="mx-auto max-w-7xl px-4 py-14 md:px-8">
-        <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-5xl">Trader Reviews</h1>
+        <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-5xl">VietAi Reviews — User Experiences and Platform Feedback</h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">What traders say about VIET AI bots, copy trading, premium signals and cloud mining.</p>
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/40 px-5 py-3">
@@ -116,6 +118,7 @@ function ReviewsPage() {
           </div>
         </div>
       </section>
+      <LongForm md={longMd} />
     </main>
   );
 }

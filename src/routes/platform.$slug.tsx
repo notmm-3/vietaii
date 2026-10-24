@@ -6,6 +6,18 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Logo } from "@/components/logo";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { LongForm } from "@/components/long-form";
+
+const LONG = import.meta.glob("../content/pages/*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const longFor = (slug: string) => LONG[`../content/pages/${slug}.md`];
+const HEADINGS: Record<string, { h1: string; desc: string }> = {
+  "live-markets": { h1: "Live Financial Markets — Explore Global Market Information With VietAi", desc: "Learn how crypto, forex, indices and gold markets work, how to read live prices and charts, and how to use VietAi Live Markets safely." },
+  "ai-bots": { h1: "AI Trading Bots — Explore Automated Trading Technology With VietAi", desc: "How AI trading bots work, strategy types, risk levels, performance metrics and a step-by-step guide to VietAi trading bots." },
+  mining: { h1: "Cloud Mining — Understanding Digital Mining Technology", desc: "Learn how crypto mining, hash rate and difficulty work, what cloud mining is, and how VietAi mining packages operate and their risks." },
+  "gold-mining": { h1: "Gold Mining and Gold-Related Investment Technology", desc: "How gold mining and gold prices work, digital gold products, VietAi gold products, calculations and the risks to consider." },
+  "copy-trading": { h1: "Copy Trading — Explore Trading Strategies and Market Participation", desc: "How copy trading works, how to evaluate trader ROI, win rate and drawdown, and how to use VietAi copy trading responsibly." },
+  "premium-signals": { h1: "Premium Trading Signals — Market Analysis and Trading Insights", desc: "Understand trading signals, entries, stop-loss, take-profit and risk-to-reward, and how VietAi premium signal packages work." },
+};
 import heroTrading from "@/assets/hero-trading.jpg";
 import aiBots from "@/assets/ai-bots.jpg";
 import miningFarm from "@/assets/mining-farm.jpg";
@@ -107,8 +119,9 @@ const PRODUCTS: Product[] = [
 export const Route = createFileRoute("/platform/$slug")({
   head: ({ params }) => {
     const p = PRODUCTS.find((x) => x.slug === params.slug);
-    const title = `${p?.name ?? "Platform"} — VIET AI`;
-    const description = p?.tagline ?? "Explore the VIET AI trading and investment platform.";
+    const hd = HEADINGS[params.slug];
+    const title = hd ? `${hd.h1.split(" — ")[0]} — VietAi` : `${p?.name ?? "Platform"} — VietAi`;
+    const description = hd?.desc ?? p?.tagline ?? "Explore the VietAi trading and investment platform.";
     return {
       meta: [
         { title },
@@ -118,6 +131,7 @@ export const Route = createFileRoute("/platform/$slug")({
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
       ],
+      links: [{ rel: "canonical", href: `https://www.vietai.dev/platform/${params.slug}` }],
     };
   },
   component: Page,
@@ -158,7 +172,7 @@ function Page() {
         <img src={product.image} alt={`${product.name} on VIET AI`} className="absolute inset-0 h-full w-full object-cover opacity-20" loading="lazy" />
         <div className="relative mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-24">
           <Badge className="bg-primary/15 text-primary">Platform</Badge>
-          <h1 className="mt-4 font-[Space_Grotesk] text-3xl font-bold md:text-5xl">{product.name}</h1>
+          <h1 className="mt-4 max-w-4xl font-[Space_Grotesk] text-3xl font-bold md:text-5xl">{HEADINGS[slug]?.h1 ?? product.name}</h1>
           <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{product.tagline}</p>
           <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{product.intro}</p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -193,6 +207,8 @@ function Page() {
           ))}
         </div>
       </section>
+
+      {longFor(slug) && <LongForm md={longFor(slug)} />}
 
       <section className="mx-auto max-w-7xl px-4 pb-16 md:px-8">
         <Card className="glass-card gradient-primary p-8 text-center text-primary-foreground">

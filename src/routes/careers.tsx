@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { LongForm } from "@/components/long-form";
+import longMd from "@/content/pages/careers.md?raw";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
@@ -6,13 +8,13 @@ import { BriefcaseBusiness, Code2, Headphones, Shield } from "lucide-react";
 
 export const Route = createFileRoute("/careers")({
   head: () => ({ meta: [
-    { title: "Careers — VIET AI" },
-    { name: "description", content: "Explore fintech, trading operations, support and engineering career paths at VIET AI." },
-    { property: "og:title", content: "Careers — VIET AI" },
-    { property: "og:description", content: "Join the team building VIET AI's trading platform." },
+    { title: "Careers at VietAi — VietAi" },
+    { name: "description", content: "Career areas, work environment, application process and FAQs for working at VietAi in financial technology." },
+    { property: "og:title", content: "Careers at VietAi — VietAi" },
+    { property: "og:description", content: "Career areas, work environment, application process and FAQs for working at VietAi in financial technology." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
-  ]}),
+  ], links: [{ rel: "canonical", href: "https://www.vietai.dev/careers" }] }),
   component: CareersPage,
 });
 
@@ -21,7 +23,7 @@ function CareersPage() {
     <main className="min-h-screen bg-background">
       <Header />
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
-        <h1 className="font-[Space_Grotesk] text-4xl font-bold md:text-6xl">Careers at VIET AI</h1>
+        <h1 className="font-[Space_Grotesk] text-3xl font-bold md:text-5xl">Careers at VietAi — Explore Opportunities in Financial Technology</h1>
         <p className="mt-5 max-w-3xl text-lg text-muted-foreground">We are building a trading platform for automation-first investors, with roles across product, engineering, market operations and customer success.</p>
         <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {[
@@ -38,6 +40,7 @@ function CareersPage() {
           ))}
         </div>
       </section>
+      <LongForm md={longMd} />
     </main>
   );
 }
