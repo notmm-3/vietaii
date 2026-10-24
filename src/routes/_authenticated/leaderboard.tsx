@@ -1,10 +1,8 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { LEADERBOARD_GROUPS } from "@/lib/earning-groups";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { SubmenuButton } from "@/components/submenu-button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { Trophy, Bot, Copy, Cpu, Gem, PieChart, Zap, Medal } from "lucide-react";
 
@@ -41,8 +39,6 @@ function Page() {
   const plans = useStore((s) => s.investmentPlans);
   const signals = useStore((s) => s.signals);
   const filter = Route.useSearch().group ?? "All";
-  const nav = useNavigate();
-  const setFilter = (c: string) => nav({ to: "/leaderboard", search: { group: c === "All" ? undefined : c } });
 
   const rows = useMemo<(Row & { week: number; today: number })[]>(() => [
     ...bots.filter((b) => b.active).map((b) => ({ id: b.id, name: b.name, category: "AI Bots", icon: Bot, roi: b.roi, users: b.users ?? 0, metric: `${b.roi}% ROI` })),
@@ -56,20 +52,21 @@ function Page() {
     ...signals.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name, category: "Signals", icon: Zap, roi: s.successRate, users: 0, metric: `${s.successRate}% success` })),
   ].map((r) => { const w = weekly(r.category + r.id, r.roi, r.users); return { ...r, users: w.users, week: w.week, today: w.today }; }).sort((a, b) => b.week - a.week), [bots, traders, miningPlans, plans, signals]);
 
-  const cats = LEADERBOARD_GROUPS;
   const shown = rows.filter((r) => filter === "All" || r.category === filter).slice(0, 50);
   const medal = ["text-warning", "text-muted-foreground", "text-accent"];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 font-[Space_Grotesk] text-2xl font-bold md:text-3xl"><Trophy className="h-7 w-7 text-warning" /> Leaderboard</h1>
+        <h1 className="flex items-center gap-2 font-[Space_Grotesk] text-2xl font-bold md:text-3xl"><Trophy className="h-7 w-7 text-warning" /><SubmenuButton url="/leaderboard" /> Leaderboard</h1>
         <p className="text-sm text-muted-foreground">Profit earned this week by each service. Updates daily.</p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <SubmenuButton url="/leaderboard" />
-        {cats.map((c) => <Button key={c} size="sm" variant={filter === c ? "default" : "outline"} onClick={() => setFilter(c)}>{c}</Button>)}
-      </div>
+      {filter !== "All" && (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Showing:</span>
+          <Badge className="gradient-primary text-primary-foreground">{filter}</Badge>
+        </div>
+      )}
       <Card className="glass-card divide-y divide-border/40 p-0">
         {shown.length === 0 && <div className="py-10 text-center text-sm text-muted-foreground">Nothing to rank yet.</div>}
         {shown.map((r, i) => (
