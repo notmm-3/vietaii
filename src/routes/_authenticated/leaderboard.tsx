@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { LEADERBOARD_GROUPS } from "@/lib/earning-groups";
+import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_authenticated/leaderboard")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ]}),
+  validateSearch: (s: Record<string, unknown>): { group?: string } => ({ group: typeof s.group === "string" ? s.group : undefined }),
   component: Page,
 });
 
@@ -37,7 +39,9 @@ function Page() {
   const miningPlans = useStore((s) => s.miningPlans);
   const plans = useStore((s) => s.investmentPlans);
   const signals = useStore((s) => s.signals);
-  const [filter, setFilter] = useState("All");
+  const filter = Route.useSearch().group ?? "All";
+  const nav = useNavigate();
+  const setFilter = (c: string) => nav({ to: "/leaderboard", search: { group: c === "All" ? undefined : c } });
 
   const rows = useMemo<(Row & { week: number; today: number })[]>(() => [
     ...bots.filter((b) => b.active).map((b) => ({ id: b.id, name: b.name, category: "AI Bots", icon: Bot, roi: b.roi, users: b.users ?? 0, metric: `${b.roi}% ROI` })),
@@ -51,7 +55,7 @@ function Page() {
     ...signals.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name, category: "Signals", icon: Zap, roi: s.successRate, users: 0, metric: `${s.successRate}% success` })),
   ].map((r) => { const w = weekly(r.category + r.id, r.roi, r.users); return { ...r, users: w.users, week: w.week, today: w.today }; }).sort((a, b) => b.week - a.week), [bots, traders, miningPlans, plans, signals]);
 
-  const cats = ["All", "AI Bots", "Copy Trading", "Mining", "Gold Mining", "Investment Plans", "Signals"];
+  const cats = LEADERBOARD_GROUPS;
   const shown = rows.filter((r) => filter === "All" || r.category === filter).slice(0, 50);
   const medal = ["text-warning", "text-muted-foreground", "text-accent"];
 
