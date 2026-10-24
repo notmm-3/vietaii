@@ -24,6 +24,7 @@ const SUBMENUS: Record<string, { label: string; options: readonly string[] }> = 
 import { useServerFn } from "@tanstack/react-start";
 import { getMenuBadges } from "@/lib/admin-control.functions";
 import { useMenuBadges } from "@/lib/menu-badges";
+import { useSubmenu } from "@/lib/submenu";
 
 type RoutePath =
   | "/dashboard"
@@ -127,11 +128,11 @@ export function AppSidebar() {
   const isGroupOpen = (label: string, items: Item[]) => openGroups[label] ?? items.some((i) => i.url === pathname);
   const toggleGroup = (label: string, items: Item[]) => setOpenGroups((o) => ({ ...o, [label]: !isGroupOpen(label, items) }));
   const activeGroup = useRouterState({ select: (s) => (s.location.search as { group?: string }).group });
-  const [panel, setPanel] = useState<string | null>(null);
+  const { panel, setPanel } = useSubmenu();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const flyout = !isMobile && !collapsed;
-  useEffect(() => { if (collapsed) setPanel(null); }, [collapsed]);
+  useEffect(() => { if (collapsed) setPanel(null); }, [collapsed, setPanel]);
   const go = (to: RoutePath) => { setPanel(null); if (to === "/earnings") setEarnOpen(true); navigate({ to } as never); if (isMobile) setOpenMobile(false); };
 
   const flyoutPanel = flyout && (
@@ -205,18 +206,18 @@ export function AppSidebar() {
                           <ChevronRight className={`h-4 w-4 transition-transform ${panel === item.url ? "rotate-180" : ""}`} />
                         </button>
                       )}
-                      {item.url === "/earnings" && !collapsed && !flyout && (
+                      {SUBMENUS[item.url] && !collapsed && !flyout && (
                         <>
-                          <button type="button" aria-label="Expand earnings menu" onClick={() => setEarnOpen((o) => !o)}
+                          <button type="button" aria-label={`Expand ${item.title} menu`} onClick={() => setPanel((p) => p === item.url ? null : item.url)}
                             className="absolute right-1 top-1.5 flex h-5 w-5 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent">
-                            <ChevronRight className={`h-4 w-4 transition-transform ${earnOpen ? "rotate-90" : ""}`} />
+                            <ChevronRight className={`h-4 w-4 transition-transform ${panel === item.url ? "rotate-90" : ""}`} />
                           </button>
-                          {earnOpen && (
+                          {panel === item.url && (
                             <SidebarMenuSub>
-                              {EARNING_GROUPS.map((g) => (
+                              {SUBMENUS[item.url].options.map((g) => (
                                 <SidebarMenuSubItem key={g}>
-                                  <SidebarMenuSubButton asChild isActive={pathname === "/earnings" && (activeGroup ?? "All") === g}>
-                                    <button type="button" className="w-full" onClick={() => { navigate({ to: "/earnings", search: { group: g === "All" ? undefined : g } }); if (isMobile) setOpenMobile(false); }}>
+                                  <SidebarMenuSubButton asChild isActive={pathname === item.url && (activeGroup ?? "All") === g}>
+                                    <button type="button" className="w-full" onClick={() => { navigate({ to: item.url, search: { group: g === "All" ? undefined : g } } as never); if (isMobile) setOpenMobile(false); }}>
                                       <span>{g}</span>
                                     </button>
                                   </SidebarMenuSubButton>
