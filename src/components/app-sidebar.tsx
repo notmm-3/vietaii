@@ -130,8 +130,6 @@ export function AppSidebar() {
   useEffect(() => { if (collapsed) setPanel(null); }, [collapsed]);
   const go = (to: RoutePath) => { setPanel(null); if (to === "/earnings") setEarnOpen(true); navigate({ to } as never); if (isMobile) setOpenMobile(false); };
 
-  const panelGroup = groups.find((g) => g.label === panel);
-  const panelItems = panelGroup ? panelGroup.items.filter((i) => !i.feature || featureEnabled(i.feature, user?.id)) : [];
   const flyoutPanel = flyout && (
     <div
       aria-hidden={!panel}
@@ -139,41 +137,19 @@ export function AppSidebar() {
       style={{ left: "16rem" }}
     >
       <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-3">
-        <span className="text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/70">{panelGroup?.label}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/70">Earnings History</span>
         <button type="button" aria-label="Close menu" onClick={() => setPanel(null)} className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-sidebar-accent">
           <ChevronRight className="h-4 w-4 rotate-180" />
         </button>
       </div>
       <div className="flex-1 overflow-y-auto p-2">
         <SidebarMenu>
-          {panelItems.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton isActive={pathname === item.url} onClick={() => go(item.url)}>
-                <item.icon className="h-4 w-4" />
-                <span className="flex-1">{item.title}</span>
-                {badgeFor(item) && <Badge className={`ml-auto h-5 gradient-primary text-primary-foreground text-[10px] px-2${badgeData?.glitter ? " tag-glitter" : ""}`}>{badgeFor(item)}</Badge>}
+          {EARNING_GROUPS.map((eg) => (
+            <SidebarMenuItem key={eg}>
+              <SidebarMenuButton isActive={pathname === "/earnings" && (activeGroup ?? "All") === eg}
+                onClick={() => { setPanel(null); navigate({ to: "/earnings", search: { group: eg === "All" ? undefined : eg } }); }}>
+                <span className="flex-1">{eg}</span>
               </SidebarMenuButton>
-              {item.url === "/earnings" && (
-                <>
-                  <button type="button" aria-label="Expand earnings menu" onClick={() => setEarnOpen((o) => !o)}
-                    className="absolute right-1 top-1.5 flex h-5 w-5 items-center justify-center rounded-md hover:bg-sidebar-accent">
-                    <ChevronRight className={`h-4 w-4 transition-transform ${earnOpen ? "rotate-90" : ""}`} />
-                  </button>
-                  {earnOpen && (
-                    <SidebarMenuSub>
-                      {EARNING_GROUPS.map((eg) => (
-                        <SidebarMenuSubItem key={eg}>
-                          <SidebarMenuSubButton asChild isActive={pathname === "/earnings" && (activeGroup ?? "All") === eg}>
-                            <button type="button" className="w-full" onClick={() => { setPanel(null); navigate({ to: "/earnings", search: { group: eg === "All" ? undefined : eg } }); }}>
-                              <span>{eg}</span>
-                            </button>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      ))}
-                    </SidebarMenuSub>
-                  )}
-                </>
-              )}
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
@@ -200,12 +176,6 @@ export function AppSidebar() {
             {!collapsed && (
               <div className="relative">
                 <SidebarGroupLabel className="text-[10px] uppercase tracking-widest">{g.label}</SidebarGroupLabel>
-                {flyout && (
-                  <button type="button" aria-label={`Open ${g.label} panel`} onClick={() => setPanel((p) => p === g.label ? null : g.label)}
-                    className="absolute right-1 top-1.5 flex h-5 w-5 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground">
-                    <ChevronRight className={`h-3.5 w-3.5 transition-transform ${panel === g.label ? "rotate-180" : ""}`} />
-                  </button>
-                )}
               </div>
             )}
             <SidebarGroupContent>
@@ -227,11 +197,11 @@ export function AppSidebar() {
                       </SidebarMenuButton>
                       {item.url === "/earnings" && !collapsed && (
                         <>
-                          <button type="button" aria-label="Expand earnings menu" onClick={() => setEarnOpen((o) => !o)}
+                          <button type="button" aria-label="Expand earnings menu" onClick={() => flyout ? setPanel((p) => p === "Earnings" ? null : "Earnings") : setEarnOpen((o) => !o)}
                             className="absolute right-1 top-1.5 flex h-5 w-5 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent">
-                            <ChevronRight className={`h-4 w-4 transition-transform ${earnOpen ? "rotate-90" : ""}`} />
+                            <ChevronRight className={`h-4 w-4 transition-transform ${(flyout ? panel === "Earnings" : earnOpen) ? (flyout ? "rotate-180" : "rotate-90") : ""}`} />
                           </button>
-                          {earnOpen && (
+                          {!flyout && earnOpen && (
                             <SidebarMenuSub>
                               {EARNING_GROUPS.map((g) => (
                                 <SidebarMenuSubItem key={g}>
