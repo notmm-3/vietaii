@@ -507,6 +507,10 @@ type AppState = {
   settings: {
     transferFeePct: number;
     transferFeeFlat: number;
+    depositFeePct?: number;
+    depositFeeFlat?: number;
+    withdrawFeePct?: number;
+    withdrawFeeFlat?: number;
     loanFeePct: number;
     loanFeeFlat: number;
     loanDailyRatePct: number;
@@ -609,6 +613,7 @@ type AppState = {
   adjustInvestment: (id: string, delta: number) => void;
 
   setTransferFee: (pct: number, flat: number) => void;
+  setDepositWithdrawFees: (f: { depositFeePct: number; depositFeeFlat: number; withdrawFeePct: number; withdrawFeeFlat: number }) => void;
   transferFunds: (email: string, amount: number) => { ok: boolean; error?: string; fee?: number };
   referredUsers: (userId: string) => User[];
 
@@ -1376,6 +1381,7 @@ export const useStore = create<AppState>()(
         investments: get().investments.map((x) => x.id === id ? { ...x, amount: Math.max(0, x.amount + delta) } : x),
       }),
 
+      setDepositWithdrawFees: (f) => set({ settings: { ...get().settings, depositFeePct: Math.max(0, f.depositFeePct), depositFeeFlat: Math.max(0, f.depositFeeFlat), withdrawFeePct: Math.max(0, f.withdrawFeePct), withdrawFeeFlat: Math.max(0, f.withdrawFeeFlat) } }),
       setTransferFee: (pct, flat) => set({ settings: { ...get().settings, transferFeePct: Math.max(0, pct), transferFeeFlat: Math.max(0, flat) } }),
       referredUsers: (userId) => {
         const s = get();
@@ -2270,6 +2276,8 @@ export const useStore = create<AppState>()(
           persisted.settings = {
             transferFeePct: st.transferFeePct ?? 1.5,
             transferFeeFlat: st.transferFeeFlat ?? 2,
+            depositFeePct: st.depositFeePct ?? 0, depositFeeFlat: st.depositFeeFlat ?? 0,
+            withdrawFeePct: st.withdrawFeePct ?? 0, withdrawFeeFlat: st.withdrawFeeFlat ?? 0,
             loanFeePct: st.loanFeePct ?? 2,
             loanFeeFlat: st.loanFeeFlat ?? 10,
             loanDailyRatePct: st.loanDailyRatePct ?? 0.12,
