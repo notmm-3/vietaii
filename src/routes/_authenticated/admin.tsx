@@ -1496,51 +1496,69 @@ function KycTab() {
           {entries.map((e) => {
             const s = e.submission;
             const fullName = [s?.firstName, s?.middleName, s?.lastName].filter(Boolean).join(" ");
+            const status = s?.status ?? (e.user.verified ? "verified" : "none");
+            const badge = status === "verified" ? "bg-success/20 text-success" : status === "pending" ? "bg-warning/20 text-warning" : status === "declined" ? "bg-destructive/20 text-destructive" : "bg-muted text-muted-foreground";
+            const approve = () => { setKycStatus(e.user.id, "verified"); toast.success("KYC approved"); };
+            const decline = () => { setKycStatus(e.user.id, "declined"); toast.success("KYC declined — the user can submit again"); };
+            const revoke = () => { if (!window.confirm("Revoke this user's verification? They will need to complete KYC again.")) return; revokeKyc(e.user.id); toast.success("Verification revoked"); };
+            const actions = (
+              <div className="flex flex-wrap gap-2">
+                {s && status !== "verified" && <Button size="sm" className="bg-success/20 text-success hover:bg-success/30" onClick={approve}>Approve</Button>}
+                {s && status === "pending" && <Button size="sm" variant="outline" className="text-destructive" onClick={decline}>Decline</Button>}
+                {status === "verified" && <Button size="sm" variant="outline" className="text-destructive" onClick={revoke}><ShieldOff className="mr-1 h-3.5 w-3.5" />Revoke</Button>}
+                {s && <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteKyc(e.user.id); toast.success("Submission deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>}
+              </div>
+            );
             return (
-              <div key={e.user.id} className="space-y-3 rounded-lg border border-border/40 p-3 text-sm">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-[240px] flex-1">
-                    <div className="font-medium">{e.user.fullName}</div>
-                    <div className="font-mono text-xs text-muted-foreground">{e.user.email} · {e.user.phone ?? "no phone"}</div>
-                    {s?.submittedAt && <div className="text-xs text-muted-foreground">Submitted {new Date(s.submittedAt).toLocaleString()}</div>}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge className={s?.status === "verified" ? "bg-success/20 text-success" : s?.status === "pending" ? "bg-warning/20 text-warning" : s?.status === "declined" ? "bg-destructive/20 text-destructive" : "bg-muted text-muted-foreground"}>{s?.status ?? "none"}</Badge>
-                    {s && s.status !== "none" && (
-                      <>
-                        {s.status !== "verified" && <Button size="sm" className="bg-success/20 text-success hover:bg-success/30" onClick={() => { setKycStatus(e.user.id, "verified"); toast.success("KYC approved"); }}>Approve</Button>}
-                        {s.status !== "declined" && <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setKycStatus(e.user.id, "declined"); toast.success("KYC declined — the user can submit again"); }}>Decline</Button>}
-                        <Button size="sm" variant="outline" onClick={() => { revokeKyc(e.user.id); toast.success("Verification revoked — the user must complete KYC again"); }}>Revoke</Button>
-                        <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteKyc(e.user.id); toast.success("Submission deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
-                      </>
-                    )}
-                    {(!s || s.status === "none") && e.user.verified && (
-                      <Button size="sm" variant="outline" onClick={() => { revokeKyc(e.user.id); toast.success("Verification revoked — the user must complete KYC again"); }}>Revoke verification</Button>
-                    )}
-                  </div>
+              <div key={e.user.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+                <div className="min-w-[200px] flex-1">
+                  <div className="font-medium">{fullName || e.user.fullName}</div>
+                  <div className="break-all font-mono text-xs text-muted-foreground">{e.user.email}</div>
+                  {s?.submittedAt && <div className="text-xs text-muted-foreground">Submitted {new Date(s.submittedAt).toLocaleString()}</div>}
                 </div>
-
-                {s && s.status !== "none" && (
-                  <div className="grid gap-4 border-t border-border/40 pt-3 md:grid-cols-2">
-                    <dl className="space-y-1 text-xs">
-                      <Field label="Legal name" value={fullName || "—"} />
-                      <Field label="First name" value={s.firstName ?? "—"} />
-                      <Field label="Middle name" value={s.middleName || "—"} />
-                      <Field label="Last name" value={s.lastName ?? "—"} />
-                      <Field label="Document type" value={s.docType ?? "—"} />
-                      <Field label="User ID" value={e.user.id} />
-                      <Field label="Email" value={s.email ?? "—"} />
-                      <Field label="Phone" value={s.phone ?? "—"} />
-                      <Field label="Address" value={s.address ?? "—"} />
-                      {s.autoNote && <Field label="Review note" value={s.autoNote} />}
-                    </dl>
-                    <div className="grid grid-cols-2 gap-3">
-                      <DocPreview label={s.idBack ? "ID — front" : "ID document"} src={s.idImage} file={`${fullName || e.user.email}-id-front`} />
-                      {s.idBack && <DocPreview label="ID — back" src={s.idBack} file={`${fullName || e.user.email}-id-back`} />}
-                      <DocPreview label="Selfie" src={s.selfie} file={`${fullName || e.user.email}-selfie`} />
-                    </div>
-                  </div>
-                )}
+                <Badge className={`capitalize ${badge}`}>{status === "none" ? "not submitted" : status}</Badge>
+                {s && status !== "none" ? (
+                  <Dialog>
+                    <DialogTrigger asChild><Button size="sm" variant="outline"><Fingerprint className="mr-1 h-3.5 w-3.5" />Review</Button></DialogTrigger>
+                    <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+                      <DialogHeader><DialogTitle className="flex items-center gap-2">KYC review — {fullName || e.user.fullName} <Badge className={`capitalize ${badge}`}>{status}</Badge></DialogTitle></DialogHeader>
+                      <div className="space-y-5">
+                        <section>
+                          <div className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Personal details</div>
+                          <dl className="grid gap-x-6 gap-y-1.5 rounded-lg border border-border/40 p-3 text-sm sm:grid-cols-2">
+                            <Field label="First name" value={s.firstName || "—"} />
+                            <Field label="Middle name" value={s.middleName || "—"} />
+                            <Field label="Last name" value={s.lastName || "—"} />
+                            <Field label="Email" value={s.email || "—"} />
+                            <Field label="Phone" value={s.phone || "—"} />
+                            <Field label="Address" value={s.address || "—"} />
+                            <Field label="Document type" value={s.docType || "—"} />
+                            <Field label="Submitted" value={s.submittedAt ? new Date(s.submittedAt).toLocaleString() : "—"} />
+                          </dl>
+                        </section>
+                        <section>
+                          <div className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Account</div>
+                          <dl className="grid gap-x-6 gap-y-1.5 rounded-lg border border-border/40 p-3 text-sm sm:grid-cols-2">
+                            <Field label="Account name" value={e.user.fullName || "—"} />
+                            <Field label="Account email" value={e.user.email} />
+                            <Field label="Account phone" value={e.user.phone ?? "—"} />
+                            <Field label="User ID" value={e.user.id} />
+                            {s.autoNote && <Field label="Review note" value={s.autoNote} />}
+                          </dl>
+                        </section>
+                        <section>
+                          <div className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Documents</div>
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            <DocPreview label={s.idBack ? "ID — front" : "ID document"} src={s.idImage} file={`${fullName || e.user.email}-id-front`} />
+                            <DocPreview label="ID — back" src={s.idBack} file={`${fullName || e.user.email}-id-back`} />
+                            <DocPreview label="Selfie" src={s.selfie} file={`${fullName || e.user.email}-selfie`} />
+                          </div>
+                        </section>
+                        <div className="border-t border-border/40 pt-3">{actions}</div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                ) : status === "verified" ? actions : null}
               </div>
             );
           })}
@@ -1566,7 +1584,7 @@ function DocPreview({ label, src, file }: { label: string; src?: string; file?: 
       <div className="text-xs text-muted-foreground">{label}</div>
       {src ? (
         <a href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-border/50">
-          <img src={src} alt={label} className="h-32 w-full object-cover transition hover:opacity-80" />
+          <img src={src} alt={label} className="h-48 w-full object-cover transition hover:opacity-80" />
         </a>
       ) : (
         null
@@ -1575,7 +1593,7 @@ function DocPreview({ label, src, file }: { label: string; src?: string; file?: 
         <a href={src} download={`${(file ?? label).replace(/[^a-z0-9-_]+/gi, "_")}.${ext}`} className="inline-block text-xs font-medium text-primary hover:underline">Download</a>
       )}
       {!src && (
-        <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-border/60 text-xs text-muted-foreground">Not provided</div>
+        <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-border/60 text-xs text-muted-foreground">Not provided</div>
       )}
     </div>
   );
