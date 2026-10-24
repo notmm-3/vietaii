@@ -205,7 +205,7 @@ export function AppSidebar() {
                 )}
               </div>
             )}
-            {<SidebarGroupContent>
+            <SidebarGroupContent>
               <SidebarMenu>
                 {items.map((item) => {
                   const active = pathname === item.url;
