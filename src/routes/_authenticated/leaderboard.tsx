@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LEADERBOARD_GROUPS } from "@/lib/earning-groups";
 import { useMemo } from "react";
+import { SubmenuButton } from "@/components/submenu-button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -65,7 +66,8 @@ function Page() {
         <h1 className="flex items-center gap-2 font-[Space_Grotesk] text-2xl font-bold md:text-3xl"><Trophy className="h-7 w-7 text-warning" /> Leaderboard</h1>
         <p className="text-sm text-muted-foreground">Profit earned this week by each service. Updates daily.</p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <SubmenuButton url="/leaderboard" />
         {cats.map((c) => <Button key={c} size="sm" variant={filter === c ? "default" : "outline"} onClick={() => setFilter(c)}>{c}</Button>)}
       </div>
       <Card className="glass-card divide-y divide-border/40 p-0">
