@@ -1,0 +1,88 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const SITE = "https://vietai.dev";
+
+const rowSchema = z.object({ label: z.string().max(60), value: z.string().max(200) });
+const input = z.object({
+  kind: z.string().min(1).max(40),
+  title: z.string().min(1).max(120),
+  message: z.string().max(2000).default(""),
+  rows: z.array(rowSchema).max(12).default([]),
+  path: z.string().max(80).optional(),
+  /** Another recipient: admins may target anyone; members only for "transfer_received". */
+  toEmail: z.string().email().max(255).optional(),
+  toName: z.string().max(120).optional(),
+  idKey: z.string().max(120).optional(),
+});
+
+async function deliver(to: string, data: Record<string, unknown>, idKey?: string) {
+  const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+  try {
+    const r = await sendTemplateEmail("account-notification", to, { templateData: data, idempotencyKey: idKey });
+    return { sent: r.sent };
+  } catch (e) {
+    console.error("[notify] email failed", e);
+    return { sent: false };
+  }
+}
+
+/** Sends one account email (deposit, withdrawal, loan, vault, transfer, support…). */
+export const sendAccountEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => input.parse(d))
+  .handler(async ({ data, context }) => {
+    const selfEmail = (context.claims as { email?: string }).email ?? "";
+    let to = selfEmail;
+    let name = data.toName;
+    let payload = { title: data.title, message: data.message, rows: data.rows };
+
+    if (data.toEmail && data.toEmail.toLowerCase() !== selfEmail.toLowerCase()) {
+      const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+      if (isAdmin) {
+        to = data.toEmail;
+      } else if (data.kind === "transfer_received") {
+        const amount = data.rows.find((r) => r.label === "Amount")?.value ?? "";
+        to = data.toEmail;
+        name = undefined;
+        payload = {
+          title: "You received funds",
+          message: `${selfEmail} sent you ${amount} through an internal VietAi transfer. It is already in your trading balance.`,
+          rows: [{ label: "Amount", value: amount }, { label: "From", value: selfEmail }],
+        };
+      } else {
+        return { sent: false };
+      }
+    }
+    if (!to) return { sent: false };
+    return deliver(to, {
+      ...payload, name,
+      ctaLabel: "Open VietAi", ctaUrl: `${SITE}${data.path ?? "/dashboard"}`,
+    }, data.idKey ? `${data.kind}-${data.idKey}` : undefined);
+  });
+
+// Basic per-isolate throttle for the public chat receipt.
+const recent = new Map<string, number>();
+
+/** Public: confirms a support/live-chat message was received (fixed wording). */
+export const sendSupportReceipt = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({
+    email: z.string().email().max(255),
+    name: z.string().max(120).default(""),
+    subject: z.string().max(120).default(""),
+    chatId: z.string().max(80).optional(),
+  }).parse(d))
+  .handler(async ({ data }) => {
+    const key = data.email.toLowerCase();
+    const last = recent.get(key) ?? 0;
+    if (Date.now() - last < 5 * 60_000) return { sent: false };
+    recent.set(key, Date.now());
+    return deliver(data.email, {
+      name: data.name || undefined,
+      title: "We received your message",
+      message: "Thanks for contacting VietAi support. Our agents are busy right now, but your message is in the queue and you'll get a reply in the chat and by email as soon as an agent responds.",
+      rows: data.subject ? [{ label: "Subject", value: data.subject }] : [],
+      ctaLabel: "Visit VietAi", ctaUrl: `${SITE}/support`,
+    }, data.chatId ? `support-receipt-${data.chatId}` : undefined);
+  });
