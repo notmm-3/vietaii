@@ -1676,6 +1676,7 @@ export const useStore = create<AppState>()(
         const depTxs = [{ id: uid(), userId: uid2, kind: "crypto_deposit" as const, coin, amount, usd, status: "pending" as const, address: address ?? undefined, createdAt: now() }, ...s.cryptoTxs];
         set({ cryptoTxs: depTxs });
         syncCrypto(uid2, s.cryptoWallets[uid2] ?? {}, depTxs);
+        notifyEmail({ kind: "vault_receive", idKey: depTxs[0]!.id, path: "/crypto-wallet", title: "Crypto receive request created", message: "Send the exact amount to the address below. Your Crypto Vault is credited once the payment is confirmed.", rows: [{ label: "Amount", value: `${amount.toFixed(6)} ${coin}` }, { label: "Value", value: `$${usd.toFixed(2)}` }, { label: "Network", value: picked?.network ?? network ?? coin }, { label: "Address", value: address }] });
         return { ok: true, address, amount, network: picked?.network };
       },
       cryptoWithdrawRequest: (coin, amount, address) => {
@@ -1690,6 +1691,7 @@ export const useStore = create<AppState>()(
         const wTxs = [{ id: uid(), userId: uid2, kind: "crypto_withdraw" as const, coin, amount, usd: amount * rate, status: "pending" as const, address: address.trim(), createdAt: now() }, ...s.cryptoTxs];
         set({ cryptoWallets: { ...s.cryptoWallets, [uid2]: wBalances }, cryptoTxs: wTxs });
         syncCrypto(uid2, wBalances, wTxs);
+        notifyEmail({ kind: "vault_send", idKey: wTxs[0]!.id, path: "/crypto-wallet", title: "Crypto send request received", message: "Your send request is being processed. We'll email you again once it is completed.", rows: [{ label: "Amount", value: `${amount} ${coin}` }, { label: "Value", value: usd(amount * rate) }, { label: "To address", value: address.trim().slice(0, 200) }] });
         return { ok: true };
       },
       swapCrypto: (from, to, amount) => {
@@ -1708,6 +1710,7 @@ export const useStore = create<AppState>()(
         const wTxs = [{ id: uid(), userId: uid2, kind: "swap" as const, coin: to, amount: received, usd, status: "completed" as const, address: `from ${amount} ${from}`, createdAt: now() }, ...s.cryptoTxs];
         set({ cryptoWallets: { ...s.cryptoWallets, [uid2]: wBalances }, cryptoTxs: wTxs });
         syncCrypto(uid2, wBalances, wTxs);
+        notifyEmail({ kind: "vault_swap", idKey: wTxs[0]!.id, path: "/crypto-wallet", title: "Swap completed", message: "Your Crypto Vault swap has been completed at the live market rate.", rows: [{ label: "From", value: `${amount} ${from}` }, { label: "To", value: `${received.toFixed(6)} ${to}` }, { label: "Value", value: usd(usdV) }] });
         return { ok: true };
       },
       deleteCryptoTx: (id) => {
@@ -1728,6 +1731,18 @@ export const useStore = create<AppState>()(
         const settledTxs = s.cryptoTxs.map((t) => t.id === id ? { ...t, status: approve ? "completed" as const : "rejected" as const } : t);
         set({ cryptoWallets, cryptoTxs: settledTxs });
         syncCrypto(tx.userId, cryptoWallets[tx.userId] ?? {}, settledTxs);
+        const owner = s.users.find((u) => u.id === tx.userId);
+        if (owner?.email) {
+          const what = tx.kind === "crypto_deposit" ? "Crypto Vault deposit" : "Crypto Vault withdrawal";
+          notifyEmail({
+            kind: "vault_settle", idKey: `${id}-${approve}`, toEmail: owner.email, toName: owner.fullName, path: "/crypto-wallet",
+            title: `${what} ${approve ? "approved" : "declined"}`,
+            message: approve
+              ? (tx.kind === "crypto_deposit" ? "Your crypto has arrived and is now in your Crypto Vault." : "Your crypto has been sent to the address you provided.")
+              : (tx.kind === "crypto_deposit" ? "We couldn't confirm this deposit. Contact support if you believe this is a mistake." : "Your withdrawal was declined and the crypto has been returned to your Crypto Vault."),
+            rows: [{ label: "Amount", value: `${tx.amount.toFixed(6)} ${tx.coin}` }, { label: "Value", value: usd(tx.usd) }],
+          });
+        }
       },
       fundTradingFromCrypto: (coin, amount) => {
         const s = get();
@@ -2019,6 +2034,7 @@ export const useStore = create<AppState>()(
         const senderEmail = (email ?? u?.email ?? "").trim();
         if (!subject.trim() || !body.trim()) return { ok: false, error: "Subject and message are required" };
         if (!senderEmail) return { ok: false, error: "An email address is required" };
+        const firstInChat = !chatId || !s.supportMessages.some((m) => m.chatId === chatId);
         set({
           supportMessages: [{
             id: uid(), userId: u?.id ?? null, name: senderName, email: senderEmail,
@@ -2027,6 +2043,7 @@ export const useStore = create<AppState>()(
             status: "open", createdAt: now(),
           }, ...s.supportMessages],
         });
+        if (firstInChat) supportReceipt(senderEmail, senderName, subject.trim().slice(0, 120), chatId);
         return { ok: true };
       },
       replySupportMessage: (id, reply) => {
@@ -2039,6 +2056,7 @@ export const useStore = create<AppState>()(
             ? [{ id: uid(), userId: msg.userId, title: `Support reply: ${msg.subject}`, body: reply, read: false, createdAt: now() }, ...s.notifications]
             : s.notifications,
         });
+        if (msg.email) notifyEmail({ kind: "support_reply", idKey: `${id}-${reply.length}`, toEmail: msg.email, toName: msg.name, path: "/support", title: `Support reply: ${msg.subject}`.slice(0, 120), message: reply.slice(0, 2000) });
       },
       sendAdminEmail: ({ to, subject, body, template }) => {
         const s = get();
@@ -2063,6 +2081,7 @@ export const useStore = create<AppState>()(
         const loan = s.loans.find((l) => l.id === loanId); if (!loan) return { ok: false, error: "Loan not found" };
         if (loan.feePaid) return { ok: false, error: "Fee already settled" };
         set({ loans: s.loans.map((l) => l.id === loanId ? { ...l, feePaid: true, feePaidAt: now() } : l) });
+        notifyEmail({ kind: "loan_fee", idKey: loanId, path: "/loans", title: "Loan fee payment received", message: "We received your loan processing fee payment. It will be confirmed shortly.", rows: [{ label: "Loan", value: usd(loan.amount) }, { label: "Fee", value: usd(loan.fee) }] });
         return { ok: true };
       },
 
