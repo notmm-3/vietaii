@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { loadCloudReviews } from "@/lib/reviews-cloud";
-import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey } from "@/lib/store";
+import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey, type LoanRatePeriod, LOAN_PERIOD_DAYS } from "@/lib/store";
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
@@ -1767,7 +1767,7 @@ function LoansTab() {
                 <div className="min-w-[240px] flex-1">
                   <div className="font-medium">{u?.fullName ?? "Unknown"}</div>
                   <div className="font-mono text-xs text-muted-foreground">{u?.email ?? ""} · {u?.phone ?? "no phone"}</div>
-                  <div className="text-xs text-muted-foreground">${l.amount.toLocaleString()} · {l.days} days · repay ${l.repayAmount.toFixed(2)}</div>
+                  <div className="text-xs text-muted-foreground">${l.amount.toLocaleString()} · {l.days} days · repay ${l.repayAmount.toFixed(2)} · {l.feeDeferred ? "fee paid later" : l.feePaid ? "fee paid" : "fee unpaid"}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge className={l.status === "active" ? "bg-warning/20 text-warning" : l.status === "repaid" ? "bg-success/20 text-success" : l.status === "pending" ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"}>{l.status}</Badge>
