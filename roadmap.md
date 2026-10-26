@@ -8,3 +8,7 @@
 - Flashing bot risk tags, weekly subscriber growth, Live Markets show-more removed, Portfolio mining/gold/plans sections, profit cash-out
 - Remix setup: done (new-user setup step reattached)
 - Admin login, profit cash-out history, random shared pool, pool-only deposit methods: done
+
+## Open
+- Dark mode default; deposit/withdraw fees charged; loans pay-fee-later + admin interest period + summary; account emails (deposit, withdraw, vault, loan, transfer, live chat)
+- Phone number at sign-up (verify saved); fix Claim Funds for admin setup + user claim on signup/sign-in
