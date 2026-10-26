@@ -49,6 +49,8 @@ export type Transaction = {
   details?: string;
   /** Where the money came from — shown to the user on their statement. */
   source?: string;
+  /** Deposit/withdrawal fee charged from the amount. */
+  fee?: number;
   createdAt: string;
 };
 
@@ -246,6 +248,8 @@ export type Loan = {
   status: "pending" | "active" | "repaid" | "declined";
   feePaid?: boolean;
   feePaidAt?: string;
+  /** Member chose to pay the processing fee later — it's added to the repayment. */
+  feeDeferred?: boolean;
   createdAt: string;
 };
 
@@ -545,6 +549,8 @@ type AppState = {
     loanFeePct: number;
     loanFeeFlat: number;
     loanDailyRatePct: number;
+    /** Period the loan interest rate applies to. */
+    loanRatePeriod?: LoanRatePeriod;
     depositAddresses: DepositAddress[];
     addressCursor: number;
     paymentMethods: PaymentMethod[];
@@ -671,11 +677,11 @@ type AppState = {
   deleteSpinPrize: (id: string) => void;
 
   loanQuote: (amount: number, days: number) => { fee: number; interest: number; repay: number };
-  applyLoan: (amount: number, days: number) => { ok: boolean; error?: string };
+  applyLoan: (amount: number, days: number, payFeeLater?: boolean) => { ok: boolean; error?: string; id?: string };
   approveLoan: (id: string) => void;
   declineLoan: (id: string) => void;
   repayLoan: (id: string) => { ok: boolean; error?: string };
-  setLoanFees: (pct: number, flat: number, daily: number) => void;
+  setLoanFees: (pct: number, flat: number, daily: number, period?: LoanRatePeriod) => void;
 
   nextDepositAddress: (coin: string) => string | null;
   cryptoDepositRequest: (coin: string, usd: number, network?: string) => { ok: boolean; error?: string; address?: string | null; amount?: number; network?: string };
