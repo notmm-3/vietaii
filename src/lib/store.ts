@@ -1194,10 +1194,13 @@ export const useStore = create<AppState>()(
         const s = get(); const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
         const w = s.wallets[uid2]; if (!w || w.balance < amount) return { ok: false, error: "Insufficient balance" };
+        const fee = Math.min(amount, withdrawFeeFor(s.settings, amount));
+        const id = uid();
         set({
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - amount } },
-          transactions: [{ id: uid(), userId: uid2, type: "withdrawal", amount, status: "pending", method, details, createdAt: now() }, ...s.transactions],
+          transactions: [{ id, userId: uid2, type: "withdrawal", amount, fee, status: "pending", method, details, note: fee > 0 ? `Withdrawal fee $${fee.toFixed(2)} — you receive $${(amount - fee).toFixed(2)}` : undefined, createdAt: now() }, ...s.transactions],
         });
+        notifyEmail({ kind: "withdraw_request", idKey: id, path: "/withdraw", title: "Withdrawal request received", message: "Your withdrawal request is being reviewed. We'll email you once it is processed.", rows: [{ label: "Amount", value: money(amount) }, { label: "Fee", value: money(fee) }, { label: "You receive", value: money(amount - fee) }, ...(method ? [{ label: "Method", value: method }] : [])] });
         return { ok: true };
       },
       approveTx: (id) => {
@@ -1205,12 +1208,14 @@ export const useStore = create<AppState>()(
         const s = get(); const tx = s.transactions.find((t) => t.id === id); if (!tx || tx.status !== "pending") return;
         const w = s.wallets[tx.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
         let nw = w;
-        if (tx.type === "deposit") nw = { ...w, balance: w.balance + tx.amount, totalDeposit: w.totalDeposit + tx.amount };
+        const fee = txFee(s.settings, tx);
+        if (tx.type === "deposit") nw = { ...w, balance: w.balance + tx.amount - fee, totalDeposit: w.totalDeposit + tx.amount };
         if (tx.type === "withdrawal") nw = { ...w, totalWithdrawal: w.totalWithdrawal + tx.amount };
         set({
           wallets: { ...s.wallets, [tx.userId]: nw },
-          transactions: s.transactions.map((t) => t.id === id ? { ...t, status: "approved" } : t),
+          transactions: s.transactions.map((t) => t.id === id ? { ...t, status: "approved", fee } : t),
         });
+        emailTxOutcome(s, tx, true, fee);
       },
       rejectTx: (id) => {
         cloudMirror.settleTx?.(id, false);
@@ -1219,6 +1224,7 @@ export const useStore = create<AppState>()(
           const w = s.wallets[tx.userId]; if (w) set({ wallets: { ...s.wallets, [tx.userId]: { ...w, balance: w.balance + tx.amount } } });
         }
         set({ transactions: get().transactions.map((t) => t.id === id ? { ...t, status: "rejected" } : t) });
+        emailTxOutcome(s, tx, false, 0);
       },
       /** Force any transaction into any status, applying the matching wallet effect once. */
       setTxStatus: (id, status) => {
@@ -1230,19 +1236,21 @@ export const useStore = create<AppState>()(
         const wasCredited = tx.status === "approved";
         const willCredit = status === "approved";
         const sign = tx.type === "withdrawal" ? -1 : 1;
+        const fee = tx.type === "deposit" ? txFee(s.settings, tx) : 0;
         if (!wasCredited && willCredit) {
-          if (tx.type === "deposit") { nw.balance += tx.amount; nw.totalDeposit += tx.amount; }
+          if (tx.type === "deposit") { nw.balance += tx.amount - fee; nw.totalDeposit += tx.amount; }
           else if (tx.type === "withdrawal") { nw.totalWithdrawal += tx.amount; }
           else if (sign > 0) { nw.balance += tx.amount; if (tx.type === "profit" || tx.type === "trade") nw.totalProfit += tx.amount; }
         } else if (wasCredited && !willCredit) {
-          if (tx.type === "deposit") { nw.balance -= tx.amount; nw.totalDeposit -= tx.amount; }
+          if (tx.type === "deposit") { nw.balance -= tx.amount - fee; nw.totalDeposit -= tx.amount; }
           else if (tx.type === "withdrawal") { nw.totalWithdrawal -= tx.amount; nw.balance += tx.amount; }
           else if (sign > 0) { nw.balance -= tx.amount; if (tx.type === "profit" || tx.type === "trade") nw.totalProfit -= tx.amount; }
         }
         set({
           wallets: { ...s.wallets, [tx.userId]: nw },
-          transactions: s.transactions.map((t) => t.id === id ? { ...t, status } : t),
+          transactions: s.transactions.map((t) => t.id === id ? { ...t, status, ...(tx.type === "deposit" ? { fee } : {}) } : t),
         });
+        if (status !== "pending" && (tx.type === "deposit" || tx.type === "withdrawal")) emailTxOutcome(s, tx, status === "approved", fee);
       },
       deleteTx: (id) => set({ transactions: get().transactions.filter((t) => t.id !== id) }),
       addTxType: (label) => {
