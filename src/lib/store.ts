@@ -1420,6 +1420,9 @@ export const useStore = create<AppState>()(
             ...s.notifications,
           ],
         });
+        const tid = uid();
+        notifyEmail({ kind: "transfer_sent", idKey: tid, path: "/transfer", title: "Transfer sent", message: `You sent funds to ${target.email}.`, rows: [{ label: "Amount", value: money(amount) }, { label: "Fee", value: money(fee) }, { label: "Total debited", value: money(total) }] });
+        notifyEmail({ kind: "transfer_received", idKey: tid, toEmail: target.email, path: "/wallet", title: "You received funds", rows: [{ label: "Amount", value: money(amount) }] });
         return { ok: true, fee };
       },
 
@@ -1620,30 +1623,43 @@ export const useStore = create<AppState>()(
         const st = get().settings;
         const a = Math.max(0, amount), d = Math.max(0, days);
         const fee = a * (st.loanFeePct / 100) + st.loanFeeFlat;
-        const interest = a * (st.loanDailyRatePct / 100) * d;
+        const periodDays = LOAN_PERIOD_DAYS[st.loanRatePeriod ?? "day"] ?? 1;
+        const interest = a * (st.loanDailyRatePct / 100) * (d / periodDays);
         return { fee, interest, repay: a + interest };
       },
-      applyLoan: (amount, days) => {
+      applyLoan: (amount, days, payFeeLater) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
         if (!(days >= 1 && days <= 365)) return { ok: false, error: "Period must be between 1 and 365 days" };
         const q = get().loanQuote(amount, days);
-        set({ loans: [{ id: uid(), userId: uid2, amount, days, fee: q.fee, interest: q.interest, repayAmount: q.repay, status: "pending", feePaid: false, createdAt: now() }, ...s.loans] });
-        return { ok: true };
+        const id = uid();
+        const repay = payFeeLater ? q.repay + q.fee : q.repay;
+        set({ loans: [{ id, userId: uid2, amount, days, fee: q.fee, interest: q.interest, repayAmount: repay, status: "pending", feePaid: false, feeDeferred: !!payFeeLater, createdAt: now() }, ...s.loans] });
+        notifyEmail({ kind: "loan_apply", idKey: id, path: "/loans", title: "Loan application received", message: payFeeLater ? "Your loan application is under review. You chose to pay the processing fee later — it is added to your repayment." : "Your loan application was created. Pay the processing fee to start the review.", rows: [{ label: "Amount", value: money(amount) }, { label: "Duration", value: `${days} days` }, { label: "Processing fee", value: money(q.fee) }, { label: "Total interest", value: money(q.interest) }, { label: "Total payback", value: money(repay) }] });
+        return { ok: true, id };
       },
       approveLoan: (id) => {
         const s = get();
         const loan = s.loans.find((l) => l.id === id); if (!loan || loan.status !== "pending") return;
         const w = s.wallets[loan.userId] ?? emptyWallet();
-        const credited = Math.max(0, loan.amount - loan.fee);
+        const credited = loan.feeDeferred || loan.feePaid ? loan.amount : Math.max(0, loan.amount - loan.fee);
+        const note = loan.feeDeferred ? `Loan of $${loan.amount.toLocaleString()} approved (fee $${loan.fee.toFixed(2)} added to repayment)` : loan.feePaid ? `Loan of $${loan.amount.toLocaleString()} approved` : `Loan of $${loan.amount.toLocaleString()} approved ($${loan.fee.toFixed(2)} fee deducted)`;
         set({
           wallets: { ...s.wallets, [loan.userId]: { ...w, balance: w.balance + credited } },
           loans: s.loans.map((l) => l.id === id ? { ...l, status: "active" as const } : l),
-          transactions: [{ id: uid(), userId: loan.userId, type: "adjustment", amount: credited, status: "approved", note: `Loan of $${loan.amount.toLocaleString()} approved ($${loan.fee.toFixed(2)} fee deducted)`, createdAt: now() }, ...s.transactions],
+          transactions: [{ id: uid(), userId: loan.userId, type: "adjustment", amount: credited, status: "approved", note, createdAt: now() }, ...s.transactions],
         });
+        const owner = s.users.find((u) => u.id === loan.userId);
+        if (owner?.email) notifyEmail({ kind: "loan_approved", idKey: id, toEmail: owner.email, toName: owner.fullName, path: "/loans", title: "Your loan was approved", message: "The loan has been added to your trading balance.", rows: [{ label: "Credited", value: money(credited) }, { label: "Total payback", value: money(loan.repayAmount) }, { label: "Duration", value: `${loan.days} days` }] });
       },
-      declineLoan: (id) => set({ loans: get().loans.map((l) => l.id === id && l.status === "pending" ? { ...l, status: "declined" as const } : l) }),
+      declineLoan: (id) => {
+        const s = get();
+        const loan = s.loans.find((l) => l.id === id && l.status === "pending"); if (!loan) return;
+        set({ loans: s.loans.map((l) => l.id === id ? { ...l, status: "declined" as const } : l) });
+        const owner = s.users.find((u) => u.id === loan.userId);
+        if (owner?.email) notifyEmail({ kind: "loan_declined", idKey: id, toEmail: owner.email, toName: owner.fullName, path: "/loans", title: "Your loan application was declined", message: "Unfortunately we couldn't approve this loan. Contact support for more details.", rows: [{ label: "Amount", value: money(loan.amount) }] });
+      },
       repayLoan: (id) => {
         const s = get();
         const loan = s.loans.find((l) => l.id === id); if (!loan || loan.status !== "active") return { ok: false, error: "Loan is not active" };
@@ -1653,9 +1669,10 @@ export const useStore = create<AppState>()(
           loans: s.loans.map((l) => l.id === id ? { ...l, status: "repaid" as const } : l),
           transactions: [{ id: uid(), userId: loan.userId, type: "adjustment", amount: -loan.repayAmount, status: "approved", note: "Loan repayment", createdAt: now() }, ...s.transactions],
         });
+        notifyEmail({ kind: "loan_repaid", idKey: id, path: "/loans", title: "Loan repaid", message: "Thank you — your loan has been fully repaid.", rows: [{ label: "Paid", value: money(loan.repayAmount) }] });
         return { ok: true };
       },
-      setLoanFees: (pct, flat, daily) => set({ settings: { ...get().settings, loanFeePct: Math.max(0, pct), loanFeeFlat: Math.max(0, flat), loanDailyRatePct: Math.max(0, daily) } }),
+      setLoanFees: (pct, flat, daily, period) => set({ settings: { ...get().settings, loanFeePct: Math.max(0, pct), loanFeeFlat: Math.max(0, flat), loanDailyRatePct: Math.max(0, daily), loanRatePeriod: period ?? get().settings.loanRatePeriod ?? "day" } }),
 
       nextDepositAddress: (coin) => {
         const s = get();
