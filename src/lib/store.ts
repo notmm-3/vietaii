@@ -385,6 +385,36 @@ export const NETWORKS: Record<string, string[]> = {
 
 const emptyWallet = (): Wallet => ({ balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 });
 
+export type LoanRatePeriod = "day" | "week" | "month" | "year";
+export const LOAN_PERIOD_DAYS: Record<LoanRatePeriod, number> = { day: 1, week: 7, month: 30, year: 365 };
+
+type FeeSettings = { depositFeePct?: number; depositFeeFlat?: number; withdrawFeePct?: number; withdrawFeeFlat?: number };
+export const depositFeeFor = (st: FeeSettings, amount: number) => Math.max(0, amount) * ((st.depositFeePct ?? 0) / 100) + (st.depositFeeFlat ?? 0);
+export const withdrawFeeFor = (st: FeeSettings, amount: number) => Math.max(0, amount) * ((st.withdrawFeePct ?? 0) / 100) + (st.withdrawFeeFlat ?? 0);
+/** Fee for a deposit/withdrawal: the one recorded on the transaction, else the current admin setting. */
+function txFee(st: FeeSettings, tx: { type: string; amount: number; fee?: number }) {
+  if (typeof tx.fee === "number") return tx.fee;
+  if (tx.type === "deposit") return Math.min(tx.amount, depositFeeFor(st, tx.amount));
+  if (tx.type === "withdrawal") return Math.min(tx.amount, withdrawFeeFor(st, tx.amount));
+  return 0;
+}
+function emailTxOutcome(s: { users: { id: string; email: string; fullName: string }[] }, tx: { id: string; userId: string; type: string; amount: number }, approved: boolean, fee: number) {
+  if (tx.type !== "deposit" && tx.type !== "withdrawal") return;
+  const owner = s.users.find((u) => u.id === tx.userId); if (!owner?.email) return;
+  const dep = tx.type === "deposit";
+  notifyEmail({
+    kind: dep ? "deposit_outcome" : "withdraw_outcome", idKey: `${tx.id}-${approved}`, toEmail: owner.email, toName: owner.fullName,
+    path: dep ? "/deposit" : "/withdraw",
+    title: `${dep ? "Deposit" : "Withdrawal"} ${approved ? "approved" : "declined"}`,
+    message: approved
+      ? (dep ? "Your deposit has been confirmed and added to your trading balance." : "Your withdrawal has been processed and sent to your chosen method.")
+      : (dep ? "We couldn't confirm this deposit. Contact support if you believe this is a mistake." : "Your withdrawal was declined and the amount has been returned to your balance."),
+    rows: approved
+      ? [{ label: "Amount", value: money(tx.amount) }, { label: "Fee", value: money(fee) }, { label: dep ? "Credited" : "You receive", value: money(tx.amount - fee) }]
+      : [{ label: "Amount", value: money(tx.amount) }],
+  });
+}
+
 /**
  * Derives the dashboard wallet stats from actual activity so they stay correct
  * no matter which product earned the money:
