@@ -114,14 +114,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="light">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem('vietai-theme')==='dark'){document.documentElement.classList.remove('light')}}catch(e){}`,
+            __html: `try{if(localStorage.getItem('vietai-theme')==='light'){document.documentElement.classList.add('light')}}catch(e){}`,
           }}
         />
         {children}

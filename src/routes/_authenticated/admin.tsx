@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { loadCloudReviews } from "@/lib/reviews-cloud";
-import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey } from "@/lib/store";
+import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey, type LoanRatePeriod, LOAN_PERIOD_DAYS } from "@/lib/store";
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
@@ -1722,6 +1722,7 @@ function LoansTab() {
   const [feePct, setFeePct] = useState(settings.loanFeePct);
   const [feeFlat, setFeeFlat] = useState(settings.loanFeeFlat);
   const [daily, setDaily] = useState(settings.loanDailyRatePct);
+  const [period, setPeriod] = useState<LoanRatePeriod>(settings.loanRatePeriod ?? "day");
   const userMap = Object.fromEntries(users.map((u) => [u.id, u]));
   const list = loans.filter((l) => filter === "all" || l.status === filter);
 
@@ -1732,9 +1733,22 @@ function LoansTab() {
         <div className="grid gap-3 md:grid-cols-3">
           <div><Label className="text-xs">Processing fee (%)</Label><Input type="number" step="0.1" value={feePct} onChange={(e) => setFeePct(Number(e.target.value))} /></div>
           <div><Label className="text-xs">Flat fee (USD)</Label><Input type="number" step="0.5" value={feeFlat} onChange={(e) => setFeeFlat(Number(e.target.value))} /></div>
-          <div><Label className="text-xs">Daily interest (%)</Label><Input type="number" step="0.01" value={daily} onChange={(e) => setDaily(Number(e.target.value))} /></div>
+          <div><Label className="text-xs">Interest rate (%)</Label><Input type="number" step="0.01" value={daily} onChange={(e) => setDaily(Number(e.target.value))} /></div>
         </div>
-        <Button className="gradient-primary text-primary-foreground" onClick={() => { setLoanFees(feePct, feeFlat, daily); toast.success("Loan fee settings saved"); }}>Save Fees</Button>
+        <div className="max-w-xs">
+          <Label className="text-xs">Interest rate applies per</Label>
+          <Select value={period} onValueChange={(v) => setPeriod(v as LoanRatePeriod)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="day">Day</SelectItem>
+              <SelectItem value="week">Week</SelectItem>
+              <SelectItem value="month">Month (30 days)</SelectItem>
+              <SelectItem value="year">Year (365 days)</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="mt-1 text-[11px] text-muted-foreground">Example: {daily}% per {period} on a $1,000 loan for 30 days = ${(1000 * daily / 100 * 30 / LOAN_PERIOD_DAYS[period]).toFixed(2)} interest.</p>
+        </div>
+        <Button className="gradient-primary text-primary-foreground" onClick={() => { setLoanFees(feePct, feeFlat, daily, period); toast.success("Loan fee settings saved"); }}>Save Fees</Button>
       </Card>
 
       <div className="flex flex-wrap gap-2">
@@ -1753,7 +1767,7 @@ function LoansTab() {
                 <div className="min-w-[240px] flex-1">
                   <div className="font-medium">{u?.fullName ?? "Unknown"}</div>
                   <div className="font-mono text-xs text-muted-foreground">{u?.email ?? ""} · {u?.phone ?? "no phone"}</div>
-                  <div className="text-xs text-muted-foreground">${l.amount.toLocaleString()} · {l.days} days · repay ${l.repayAmount.toFixed(2)}</div>
+                  <div className="text-xs text-muted-foreground">${l.amount.toLocaleString()} · {l.days} days · repay ${l.repayAmount.toFixed(2)} · {l.feeDeferred ? "fee paid later" : l.feePaid ? "fee paid" : "fee unpaid"}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge className={l.status === "active" ? "bg-warning/20 text-warning" : l.status === "repaid" ? "bg-success/20 text-success" : l.status === "pending" ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"}>{l.status}</Badge>

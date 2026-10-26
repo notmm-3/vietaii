@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { notifyEmail, supportReceipt, usd as money } from "./notify";
 import { persist } from "zustand/middleware";
 import { cloudMirror } from "./cloud-bridge";
 
@@ -48,6 +49,8 @@ export type Transaction = {
   details?: string;
   /** Where the money came from — shown to the user on their statement. */
   source?: string;
+  /** Deposit/withdrawal fee charged from the amount. */
+  fee?: number;
   createdAt: string;
 };
 
@@ -245,6 +248,8 @@ export type Loan = {
   status: "pending" | "active" | "repaid" | "declined";
   feePaid?: boolean;
   feePaidAt?: string;
+  /** Member chose to pay the processing fee later — it's added to the repayment. */
+  feeDeferred?: boolean;
   createdAt: string;
 };
 
@@ -384,6 +389,36 @@ export const NETWORKS: Record<string, string[]> = {
 
 const emptyWallet = (): Wallet => ({ balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 });
 
+export type LoanRatePeriod = "day" | "week" | "month" | "year";
+export const LOAN_PERIOD_DAYS: Record<LoanRatePeriod, number> = { day: 1, week: 7, month: 30, year: 365 };
+
+type FeeSettings = { depositFeePct?: number; depositFeeFlat?: number; withdrawFeePct?: number; withdrawFeeFlat?: number };
+export const depositFeeFor = (st: FeeSettings, amount: number) => Math.max(0, amount) * ((st.depositFeePct ?? 0) / 100) + (st.depositFeeFlat ?? 0);
+export const withdrawFeeFor = (st: FeeSettings, amount: number) => Math.max(0, amount) * ((st.withdrawFeePct ?? 0) / 100) + (st.withdrawFeeFlat ?? 0);
+/** Fee for a deposit/withdrawal: the one recorded on the transaction, else the current admin setting. */
+function txFee(st: FeeSettings, tx: { type: string; amount: number; fee?: number }) {
+  if (typeof tx.fee === "number") return tx.fee;
+  if (tx.type === "deposit") return Math.min(tx.amount, depositFeeFor(st, tx.amount));
+  if (tx.type === "withdrawal") return Math.min(tx.amount, withdrawFeeFor(st, tx.amount));
+  return 0;
+}
+function emailTxOutcome(s: { users: { id: string; email: string; fullName: string }[] }, tx: { id: string; userId: string; type: string; amount: number }, approved: boolean, fee: number) {
+  if (tx.type !== "deposit" && tx.type !== "withdrawal") return;
+  const owner = s.users.find((u) => u.id === tx.userId); if (!owner?.email) return;
+  const dep = tx.type === "deposit";
+  notifyEmail({
+    kind: dep ? "deposit_outcome" : "withdraw_outcome", idKey: `${tx.id}-${approved}`, toEmail: owner.email, toName: owner.fullName,
+    path: dep ? "/deposit" : "/withdraw",
+    title: `${dep ? "Deposit" : "Withdrawal"} ${approved ? "approved" : "declined"}`,
+    message: approved
+      ? (dep ? "Your deposit has been confirmed and added to your trading balance." : "Your withdrawal has been processed and sent to your chosen method.")
+      : (dep ? "We couldn't confirm this deposit. Contact support if you believe this is a mistake." : "Your withdrawal was declined and the amount has been returned to your balance."),
+    rows: approved
+      ? [{ label: "Amount", value: money(tx.amount) }, { label: "Fee", value: money(fee) }, { label: dep ? "Credited" : "You receive", value: money(tx.amount - fee) }]
+      : [{ label: "Amount", value: money(tx.amount) }],
+  });
+}
+
 /**
  * Derives the dashboard wallet stats from actual activity so they stay correct
  * no matter which product earned the money:
@@ -514,6 +549,8 @@ type AppState = {
     loanFeePct: number;
     loanFeeFlat: number;
     loanDailyRatePct: number;
+    /** Period the loan interest rate applies to. */
+    loanRatePeriod?: LoanRatePeriod;
     depositAddresses: DepositAddress[];
     addressCursor: number;
     paymentMethods: PaymentMethod[];
@@ -640,11 +677,11 @@ type AppState = {
   deleteSpinPrize: (id: string) => void;
 
   loanQuote: (amount: number, days: number) => { fee: number; interest: number; repay: number };
-  applyLoan: (amount: number, days: number) => { ok: boolean; error?: string };
+  applyLoan: (amount: number, days: number, payFeeLater?: boolean) => { ok: boolean; error?: string; id?: string };
   approveLoan: (id: string) => void;
   declineLoan: (id: string) => void;
   repayLoan: (id: string) => { ok: boolean; error?: string };
-  setLoanFees: (pct: number, flat: number, daily: number) => void;
+  setLoanFees: (pct: number, flat: number, daily: number, period?: LoanRatePeriod) => void;
 
   nextDepositAddress: (coin: string) => string | null;
   cryptoDepositRequest: (coin: string, usd: number, network?: string) => { ok: boolean; error?: string; address?: string | null; amount?: number; network?: string };
@@ -1193,10 +1230,13 @@ export const useStore = create<AppState>()(
         const s = get(); const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
         const w = s.wallets[uid2]; if (!w || w.balance < amount) return { ok: false, error: "Insufficient balance" };
+        const fee = Math.min(amount, withdrawFeeFor(s.settings, amount));
+        const id = uid();
         set({
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - amount } },
-          transactions: [{ id: uid(), userId: uid2, type: "withdrawal", amount, status: "pending", method, details, createdAt: now() }, ...s.transactions],
+          transactions: [{ id, userId: uid2, type: "withdrawal", amount, fee, status: "pending", method, details, note: fee > 0 ? `Withdrawal fee $${fee.toFixed(2)} — you receive $${(amount - fee).toFixed(2)}` : undefined, createdAt: now() }, ...s.transactions],
         });
+        notifyEmail({ kind: "withdraw_request", idKey: id, path: "/withdraw", title: "Withdrawal request received", message: "Your withdrawal request is being reviewed. We'll email you once it is processed.", rows: [{ label: "Amount", value: money(amount) }, { label: "Fee", value: money(fee) }, { label: "You receive", value: money(amount - fee) }, ...(method ? [{ label: "Method", value: method }] : [])] });
         return { ok: true };
       },
       approveTx: (id) => {
@@ -1204,12 +1244,14 @@ export const useStore = create<AppState>()(
         const s = get(); const tx = s.transactions.find((t) => t.id === id); if (!tx || tx.status !== "pending") return;
         const w = s.wallets[tx.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
         let nw = w;
-        if (tx.type === "deposit") nw = { ...w, balance: w.balance + tx.amount, totalDeposit: w.totalDeposit + tx.amount };
+        const fee = txFee(s.settings, tx);
+        if (tx.type === "deposit") nw = { ...w, balance: w.balance + tx.amount - fee, totalDeposit: w.totalDeposit + tx.amount };
         if (tx.type === "withdrawal") nw = { ...w, totalWithdrawal: w.totalWithdrawal + tx.amount };
         set({
           wallets: { ...s.wallets, [tx.userId]: nw },
-          transactions: s.transactions.map((t) => t.id === id ? { ...t, status: "approved" } : t),
+          transactions: s.transactions.map((t) => t.id === id ? { ...t, status: "approved", fee } : t),
         });
+        emailTxOutcome(s, tx, true, fee);
       },
       rejectTx: (id) => {
         cloudMirror.settleTx?.(id, false);
@@ -1218,6 +1260,7 @@ export const useStore = create<AppState>()(
           const w = s.wallets[tx.userId]; if (w) set({ wallets: { ...s.wallets, [tx.userId]: { ...w, balance: w.balance + tx.amount } } });
         }
         set({ transactions: get().transactions.map((t) => t.id === id ? { ...t, status: "rejected" } : t) });
+        emailTxOutcome(s, tx, false, 0);
       },
       /** Force any transaction into any status, applying the matching wallet effect once. */
       setTxStatus: (id, status) => {
@@ -1229,19 +1272,21 @@ export const useStore = create<AppState>()(
         const wasCredited = tx.status === "approved";
         const willCredit = status === "approved";
         const sign = tx.type === "withdrawal" ? -1 : 1;
+        const fee = tx.type === "deposit" ? txFee(s.settings, tx) : 0;
         if (!wasCredited && willCredit) {
-          if (tx.type === "deposit") { nw.balance += tx.amount; nw.totalDeposit += tx.amount; }
+          if (tx.type === "deposit") { nw.balance += tx.amount - fee; nw.totalDeposit += tx.amount; }
           else if (tx.type === "withdrawal") { nw.totalWithdrawal += tx.amount; }
           else if (sign > 0) { nw.balance += tx.amount; if (tx.type === "profit" || tx.type === "trade") nw.totalProfit += tx.amount; }
         } else if (wasCredited && !willCredit) {
-          if (tx.type === "deposit") { nw.balance -= tx.amount; nw.totalDeposit -= tx.amount; }
+          if (tx.type === "deposit") { nw.balance -= tx.amount - fee; nw.totalDeposit -= tx.amount; }
           else if (tx.type === "withdrawal") { nw.totalWithdrawal -= tx.amount; nw.balance += tx.amount; }
           else if (sign > 0) { nw.balance -= tx.amount; if (tx.type === "profit" || tx.type === "trade") nw.totalProfit -= tx.amount; }
         }
         set({
           wallets: { ...s.wallets, [tx.userId]: nw },
-          transactions: s.transactions.map((t) => t.id === id ? { ...t, status } : t),
+          transactions: s.transactions.map((t) => t.id === id ? { ...t, status, ...(tx.type === "deposit" ? { fee } : {}) } : t),
         });
+        if (status !== "pending" && (tx.type === "deposit" || tx.type === "withdrawal")) emailTxOutcome(s, tx, status === "approved", fee);
       },
       deleteTx: (id) => set({ transactions: get().transactions.filter((t) => t.id !== id) }),
       addTxType: (label) => {
@@ -1419,6 +1464,9 @@ export const useStore = create<AppState>()(
             ...s.notifications,
           ],
         });
+        const tid = uid();
+        notifyEmail({ kind: "transfer_sent", idKey: tid, path: "/transfer", title: "Transfer sent", message: `You sent funds to ${target.email}.`, rows: [{ label: "Amount", value: money(amount) }, { label: "Fee", value: money(fee) }, { label: "Total debited", value: money(total) }] });
+        notifyEmail({ kind: "transfer_received", idKey: tid, toEmail: target.email, path: "/wallet", title: "You received funds", rows: [{ label: "Amount", value: money(amount) }] });
         return { ok: true, fee };
       },
 
@@ -1619,30 +1667,43 @@ export const useStore = create<AppState>()(
         const st = get().settings;
         const a = Math.max(0, amount), d = Math.max(0, days);
         const fee = a * (st.loanFeePct / 100) + st.loanFeeFlat;
-        const interest = a * (st.loanDailyRatePct / 100) * d;
+        const periodDays = LOAN_PERIOD_DAYS[st.loanRatePeriod ?? "day"] ?? 1;
+        const interest = a * (st.loanDailyRatePct / 100) * (d / periodDays);
         return { fee, interest, repay: a + interest };
       },
-      applyLoan: (amount, days) => {
+      applyLoan: (amount, days, payFeeLater) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
         if (!(days >= 1 && days <= 365)) return { ok: false, error: "Period must be between 1 and 365 days" };
         const q = get().loanQuote(amount, days);
-        set({ loans: [{ id: uid(), userId: uid2, amount, days, fee: q.fee, interest: q.interest, repayAmount: q.repay, status: "pending", feePaid: false, createdAt: now() }, ...s.loans] });
-        return { ok: true };
+        const id = uid();
+        const repay = payFeeLater ? q.repay + q.fee : q.repay;
+        set({ loans: [{ id, userId: uid2, amount, days, fee: q.fee, interest: q.interest, repayAmount: repay, status: "pending", feePaid: false, feeDeferred: !!payFeeLater, createdAt: now() }, ...s.loans] });
+        notifyEmail({ kind: "loan_apply", idKey: id, path: "/loans", title: "Loan application received", message: payFeeLater ? "Your loan application is under review. You chose to pay the processing fee later — it is added to your repayment." : "Your loan application was created. Pay the processing fee to start the review.", rows: [{ label: "Amount", value: money(amount) }, { label: "Duration", value: `${days} days` }, { label: "Processing fee", value: money(q.fee) }, { label: "Total interest", value: money(q.interest) }, { label: "Total payback", value: money(repay) }] });
+        return { ok: true, id };
       },
       approveLoan: (id) => {
         const s = get();
         const loan = s.loans.find((l) => l.id === id); if (!loan || loan.status !== "pending") return;
         const w = s.wallets[loan.userId] ?? emptyWallet();
-        const credited = Math.max(0, loan.amount - loan.fee);
+        const credited = loan.feeDeferred || loan.feePaid ? loan.amount : Math.max(0, loan.amount - loan.fee);
+        const note = loan.feeDeferred ? `Loan of $${loan.amount.toLocaleString()} approved (fee $${loan.fee.toFixed(2)} added to repayment)` : loan.feePaid ? `Loan of $${loan.amount.toLocaleString()} approved` : `Loan of $${loan.amount.toLocaleString()} approved ($${loan.fee.toFixed(2)} fee deducted)`;
         set({
           wallets: { ...s.wallets, [loan.userId]: { ...w, balance: w.balance + credited } },
           loans: s.loans.map((l) => l.id === id ? { ...l, status: "active" as const } : l),
-          transactions: [{ id: uid(), userId: loan.userId, type: "adjustment", amount: credited, status: "approved", note: `Loan of $${loan.amount.toLocaleString()} approved ($${loan.fee.toFixed(2)} fee deducted)`, createdAt: now() }, ...s.transactions],
+          transactions: [{ id: uid(), userId: loan.userId, type: "adjustment", amount: credited, status: "approved", note, createdAt: now() }, ...s.transactions],
         });
+        const owner = s.users.find((u) => u.id === loan.userId);
+        if (owner?.email) notifyEmail({ kind: "loan_approved", idKey: id, toEmail: owner.email, toName: owner.fullName, path: "/loans", title: "Your loan was approved", message: "The loan has been added to your trading balance.", rows: [{ label: "Credited", value: money(credited) }, { label: "Total payback", value: money(loan.repayAmount) }, { label: "Duration", value: `${loan.days} days` }] });
       },
-      declineLoan: (id) => set({ loans: get().loans.map((l) => l.id === id && l.status === "pending" ? { ...l, status: "declined" as const } : l) }),
+      declineLoan: (id) => {
+        const s = get();
+        const loan = s.loans.find((l) => l.id === id && l.status === "pending"); if (!loan) return;
+        set({ loans: s.loans.map((l) => l.id === id ? { ...l, status: "declined" as const } : l) });
+        const owner = s.users.find((u) => u.id === loan.userId);
+        if (owner?.email) notifyEmail({ kind: "loan_declined", idKey: id, toEmail: owner.email, toName: owner.fullName, path: "/loans", title: "Your loan application was declined", message: "Unfortunately we couldn't approve this loan. Contact support for more details.", rows: [{ label: "Amount", value: money(loan.amount) }] });
+      },
       repayLoan: (id) => {
         const s = get();
         const loan = s.loans.find((l) => l.id === id); if (!loan || loan.status !== "active") return { ok: false, error: "Loan is not active" };
@@ -1652,9 +1713,10 @@ export const useStore = create<AppState>()(
           loans: s.loans.map((l) => l.id === id ? { ...l, status: "repaid" as const } : l),
           transactions: [{ id: uid(), userId: loan.userId, type: "adjustment", amount: -loan.repayAmount, status: "approved", note: "Loan repayment", createdAt: now() }, ...s.transactions],
         });
+        notifyEmail({ kind: "loan_repaid", idKey: id, path: "/loans", title: "Loan repaid", message: "Thank you — your loan has been fully repaid.", rows: [{ label: "Paid", value: money(loan.repayAmount) }] });
         return { ok: true };
       },
-      setLoanFees: (pct, flat, daily) => set({ settings: { ...get().settings, loanFeePct: Math.max(0, pct), loanFeeFlat: Math.max(0, flat), loanDailyRatePct: Math.max(0, daily) } }),
+      setLoanFees: (pct, flat, daily, period) => set({ settings: { ...get().settings, loanFeePct: Math.max(0, pct), loanFeeFlat: Math.max(0, flat), loanDailyRatePct: Math.max(0, daily), loanRatePeriod: period ?? get().settings.loanRatePeriod ?? "day" } }),
 
       nextDepositAddress: (coin) => {
         const s = get();
@@ -1691,7 +1753,7 @@ export const useStore = create<AppState>()(
         const wTxs = [{ id: uid(), userId: uid2, kind: "crypto_withdraw" as const, coin, amount, usd: amount * rate, status: "pending" as const, address: address.trim(), createdAt: now() }, ...s.cryptoTxs];
         set({ cryptoWallets: { ...s.cryptoWallets, [uid2]: wBalances }, cryptoTxs: wTxs });
         syncCrypto(uid2, wBalances, wTxs);
-        notifyEmail({ kind: "vault_send", idKey: wTxs[0]!.id, path: "/crypto-wallet", title: "Crypto send request received", message: "Your send request is being processed. We'll email you again once it is completed.", rows: [{ label: "Amount", value: `${amount} ${coin}` }, { label: "Value", value: usd(amount * rate) }, { label: "To address", value: address.trim().slice(0, 200) }] });
+        notifyEmail({ kind: "vault_send", idKey: wTxs[0]!.id, path: "/crypto-wallet", title: "Crypto send request received", message: "Your send request is being processed. We'll email you again once it is completed.", rows: [{ label: "Amount", value: `${amount} ${coin}` }, { label: "Value", value: money(amount * rate) }, { label: "To address", value: address.trim().slice(0, 200) }] });
         return { ok: true };
       },
       swapCrypto: (from, to, amount) => {
@@ -1710,7 +1772,7 @@ export const useStore = create<AppState>()(
         const wTxs = [{ id: uid(), userId: uid2, kind: "swap" as const, coin: to, amount: received, usd, status: "completed" as const, address: `from ${amount} ${from}`, createdAt: now() }, ...s.cryptoTxs];
         set({ cryptoWallets: { ...s.cryptoWallets, [uid2]: wBalances }, cryptoTxs: wTxs });
         syncCrypto(uid2, wBalances, wTxs);
-        notifyEmail({ kind: "vault_swap", idKey: wTxs[0]!.id, path: "/crypto-wallet", title: "Swap completed", message: "Your Crypto Vault swap has been completed at the live market rate.", rows: [{ label: "From", value: `${amount} ${from}` }, { label: "To", value: `${received.toFixed(6)} ${to}` }, { label: "Value", value: usd(usdV) }] });
+        notifyEmail({ kind: "vault_swap", idKey: wTxs[0]!.id, path: "/crypto-wallet", title: "Swap completed", message: "Your Crypto Vault swap has been completed at the live market rate.", rows: [{ label: "From", value: `${amount} ${from}` }, { label: "To", value: `${received.toFixed(6)} ${to}` }, { label: "Value", value: `$${usd.toFixed(2)}` }] });
         return { ok: true };
       },
       deleteCryptoTx: (id) => {
@@ -1740,7 +1802,7 @@ export const useStore = create<AppState>()(
             message: approve
               ? (tx.kind === "crypto_deposit" ? "Your crypto has arrived and is now in your Crypto Vault." : "Your crypto has been sent to the address you provided.")
               : (tx.kind === "crypto_deposit" ? "We couldn't confirm this deposit. Contact support if you believe this is a mistake." : "Your withdrawal was declined and the crypto has been returned to your Crypto Vault."),
-            rows: [{ label: "Amount", value: `${tx.amount.toFixed(6)} ${tx.coin}` }, { label: "Value", value: usd(tx.usd) }],
+            rows: [{ label: "Amount", value: `${tx.amount.toFixed(6)} ${tx.coin}` }, { label: "Value", value: money(tx.usd) }],
           });
         }
       },
@@ -2081,7 +2143,7 @@ export const useStore = create<AppState>()(
         const loan = s.loans.find((l) => l.id === loanId); if (!loan) return { ok: false, error: "Loan not found" };
         if (loan.feePaid) return { ok: false, error: "Fee already settled" };
         set({ loans: s.loans.map((l) => l.id === loanId ? { ...l, feePaid: true, feePaidAt: now() } : l) });
-        notifyEmail({ kind: "loan_fee", idKey: loanId, path: "/loans", title: "Loan fee payment received", message: "We received your loan processing fee payment. It will be confirmed shortly.", rows: [{ label: "Loan", value: usd(loan.amount) }, { label: "Fee", value: usd(loan.fee) }] });
+        notifyEmail({ kind: "loan_fee", idKey: loanId, path: "/loans", title: "Loan fee payment received", message: "We received your loan processing fee payment. It will be confirmed shortly.", rows: [{ label: "Loan", value: money(loan.amount) }, { label: "Fee", value: money(loan.fee) }] });
         return { ok: true };
       },
 
