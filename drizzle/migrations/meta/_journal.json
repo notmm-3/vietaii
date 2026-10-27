@@ -15,6 +15,13 @@
       "when": 1792828109941,
       "tag": "0001_private_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793139350223,
+      "tag": "0002_signup_phone",
+      "breakpoints": true
     }
   ]
 }

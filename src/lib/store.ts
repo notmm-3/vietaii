@@ -1941,6 +1941,7 @@ export const useStore = create<AppState>()(
         };
         const rows: Transaction[] = (
           [
+            ["adjustment", fund.balance, "Claim fund: account balance"],
             ["deposit", fund.deposit, "Claim fund: total deposit"],
             ["profit", fund.profit, "Claim fund: total profit"],
             ["withdrawal", fund.withdrawal, "Claim fund: total withdrawal"],
@@ -1949,7 +1950,19 @@ export const useStore = create<AppState>()(
         )
           .filter(([, amt]) => amt > 0)
           .map(([type, amt, note]) => ({ id: uid(), userId, type, amount: amt, status: "approved" as const, note, source: "Claim Fund", createdAt: now() }));
-        set({ wallets: { ...s.wallets, [userId]: nw }, transactions: [...rows, ...s.transactions] });
+        const total = fund.balance + fund.profit + fund.deposit + fund.bonus;
+        set({
+          wallets: { ...s.wallets, [userId]: nw },
+          transactions: [...rows, ...s.transactions],
+          notifications: [{ id: uid(), userId, title: "Funds claimed", body: `$${total.toLocaleString()} has been added to your account.`, read: false, createdAt: now() }, ...s.notifications],
+        });
+        notifyEmail({ kind: "claim_fund", path: "/dashboard", title: "Funds added to your account", message: "Funds set up for your account have been claimed and added.", rows: [
+          ...(fund.balance ? [{ label: "Balance", value: money(fund.balance) }] : []),
+          ...(fund.deposit ? [{ label: "Deposit", value: money(fund.deposit) }] : []),
+          ...(fund.profit ? [{ label: "Profit", value: money(fund.profit) }] : []),
+          ...(fund.bonus ? [{ label: "Bonus", value: money(fund.bonus) }] : []),
+        ] });
+        if (typeof window !== "undefined") import("sonner").then(({ toast }) => toast.success(`$${total.toLocaleString()} claim fund added to your account`)).catch(() => {});
         // Persistence goes through the normal user flush (adminWrite is admin-only).
       },
       cashOutProfit: (dest, coin, amount) => {

@@ -1,5 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { isAccountReady, onAccountReady } from "@/lib/boot-state";
 
 /** Full-screen glass loader shown during route navigation. */
 export function PageLoader() {
@@ -21,7 +23,18 @@ export function PageLoader() {
   // Only show after the page has loaded in the browser, never on the first render.
   const [mounted, setMounted] = useState(false);
   const [stuck, setStuck] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  // On a full page refresh, a signed-in member sees the loader until their balances have loaded.
+  const [booting, setBooting] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    if (isAccountReady()) return;
+    setBooting(true);
+    let alive = true;
+    supabase.auth.getSession().then(({ data }) => { if (alive && !data.session) setBooting(false); }).catch(() => setBooting(false));
+    const off = onAccountReady(() => setBooting(false));
+    const t = setTimeout(() => setBooting(false), 10000);
+    return () => { alive = false; off(); clearTimeout(t); };
+  }, []);
 
   // Stay up while the router is resolving; failsafe hides it after 8s.
   useEffect(() => {
@@ -31,7 +44,7 @@ export function PageLoader() {
     return () => clearTimeout(t);
   }, [status]);
 
-  const show = mounted && (visible || (status === "pending" && !stuck));
+  const show = mounted && (booting || visible || (status === "pending" && !stuck));
   return (
     <div
       aria-hidden={!show}

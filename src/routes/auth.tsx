@@ -158,7 +158,7 @@ function RegisterForm() {
       </div>
       <div className="space-y-2"><Label>Phone</Label>
         <div className="relative"><Phone className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="pl-9" />
+          <Input type="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+1 555 000 1234" className="pl-9" />
         </div>
       </div>
       <div className="space-y-2"><Label>Password</Label>

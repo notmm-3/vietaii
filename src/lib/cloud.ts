@@ -1,3 +1,4 @@
+import { markAccountReady } from "./boot-state";
 import { supabase } from "@/integrations/supabase/client";
 import {
   cloudAdminWrite,
@@ -100,13 +101,15 @@ function claimFundOnce(): Promise<unknown> {
 export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
   try {
     const { data } = await supabase.auth.getSession();
-    if (!data.session) return { ok: false, error: "Not signed in" };
+    if (!data.session) { markAccountReady(); return { ok: false, error: "Not signed in" }; }
     const payload = await cloudBootstrap();
     useStore.getState().hydrateCloud(payload);
+    markAccountReady();
     // Apply any admin-set claim fund waiting for this email (server marks it claimed, so this runs once).
     await claimFundOnce();
     return { ok: true };
   } catch (e) {
+    markAccountReady();
     return { ok: false, error: e instanceof Error ? e.message : "Could not load your account" };
   }
 }
