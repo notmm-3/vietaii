@@ -12,4 +12,4 @@
 ## Open
 - Dark mode default; deposit/withdraw fees charged; loans pay-fee-later + admin interest period + summary; account emails (deposit, withdraw, vault, loan, transfer, live chat)
 - Phone number at sign-up (verify saved); fix Claim Funds for admin setup + user claim on signup/sign-in
-- Refresh shows loading screen until balances load; rename Leaderboard menu to Market Analysis; restyle its table
+- [x] Refresh loader, Market Analysis rename, table restyle
