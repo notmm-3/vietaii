@@ -8,9 +8,9 @@ import { Trophy, Bot, Copy, Cpu, Gem, PieChart, Zap, Medal } from "lucide-react"
 
 export const Route = createFileRoute("/_authenticated/leaderboard")({
   head: () => ({ meta: [
-    { title: "Leaderboard — VIET AI" },
+    { title: "Market Analysis — VIET AI" },
     { name: "description", content: "See the top-earning AI bots, copy traders, mining, gold mining, investment plans and signals on VIET AI." },
-    { property: "og:title", content: "Leaderboard — VIET AI" },
+    { property: "og:title", content: "Market Analysis — VIET AI" },
     { property: "og:description", content: "The highest-earning services on VIET AI, ranked." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -58,7 +58,7 @@ function Page() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 font-[Space_Grotesk] text-2xl font-bold md:text-3xl"><Trophy className="h-7 w-7 text-warning" /><SubmenuButton url="/leaderboard" /> Leaderboard</h1>
+        <h1 className="flex items-center gap-2 font-[Space_Grotesk] text-2xl font-bold md:text-3xl"><Trophy className="h-7 w-7 text-warning" /><SubmenuButton url="/leaderboard" /> Market Analysis</h1>
         <p className="text-sm text-muted-foreground">Profit earned this week by each service. Updates daily.</p>
       </div>
       {filter !== "All" && (

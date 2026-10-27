@@ -19,7 +19,7 @@ import { createPortal } from "react-dom";
 import { EARNING_GROUPS, LEADERBOARD_GROUPS } from "@/lib/earning-groups";
 const SUBMENUS: Record<string, { label: string; options: readonly string[] }> = {
   "/earnings": { label: "Earnings History", options: EARNING_GROUPS },
-  "/leaderboard": { label: "Leaderboard", options: LEADERBOARD_GROUPS },
+  "/leaderboard": { label: "Market Analysis", options: LEADERBOARD_GROUPS },
 };
 import { useServerFn } from "@tanstack/react-start";
 import { getMenuBadges } from "@/lib/admin-control.functions";
@@ -93,7 +93,7 @@ export const groups: { label: string; items: Item[] }[] = [
   ]},
   { label: "Growth & Rewards", items: [
     { title: "Referral Program", url: "/referrals", icon: Users, badge: "5%" },
-    { title: "Leaderboard", url: "/leaderboard", icon: Trophy, badge: "Top" },
+    { title: "Market Analysis", url: "/leaderboard", icon: Trophy, badge: "Top" },
     { title: "Spin & Win", url: "/spin", icon: TicketPercent, badge: "Win", feature: "spin" },
   ]},
   { label: "Support & Help", items: [
