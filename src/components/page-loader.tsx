@@ -1,5 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { isAccountReady, onAccountReady } from "@/lib/boot-state";
 
 /** Full-screen glass loader shown during route navigation. */
@@ -26,13 +27,13 @@ export function PageLoader() {
   const [booting, setBooting] = useState(false);
   useEffect(() => {
     setMounted(true);
-    let signedIn = false;
-    try { signedIn = Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token")); } catch { /* ignore */ }
-    if (!signedIn || isAccountReady()) return;
+    if (isAccountReady()) return;
     setBooting(true);
+    let alive = true;
+    supabase.auth.getSession().then(({ data }) => { if (alive && !data.session) setBooting(false); }).catch(() => setBooting(false));
     const off = onAccountReady(() => setBooting(false));
     const t = setTimeout(() => setBooting(false), 10000);
-    return () => { off(); clearTimeout(t); };
+    return () => { alive = false; off(); clearTimeout(t); };
   }, []);
 
   // Stay up while the router is resolving; failsafe hides it after 8s.
