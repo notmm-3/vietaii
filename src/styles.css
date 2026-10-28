@@ -267,3 +267,31 @@
 .hide-page-headers h1:not(.keep-heading) ~ p { display: none !important; }
 @keyframes tag-glitter { 0%,100% { filter: brightness(1) hue-rotate(0deg); box-shadow: 0 0 0 transparent; } 50% { filter: brightness(1.35) hue-rotate(40deg); box-shadow: 0 0 10px currentColor; } }
 .tag-glitter { animation: tag-glitter 1.6s ease-in-out infinite; }
+
+/* ===== Homepage-only presentation (scoped to .home-page) ===== */
+.home-page { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; }
+.home-page .h-display { font-family: "Manrope", "Inter", sans-serif; letter-spacing: -0.02em; }
+.home-page .h-mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.home-page .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+.home-page .reveal.in { opacity: 1; transform: none; }
+.home-page .rise { opacity: 0; animation: home-rise .9s cubic-bezier(.2,.7,.2,1) forwards; }
+.home-page .zoom-img { transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.home-page .group:hover .zoom-img { transform: scale(1.06); }
+.home-page .lift { transition: transform .35s ease, box-shadow .35s ease, border-color .35s ease; }
+.home-page .lift:hover { transform: translateY(-4px); box-shadow: var(--shadow-glow); border-color: color-mix(in oklab, var(--primary) 45%, transparent); }
+.home-page .float { animation: home-float 7s ease-in-out infinite; }
+.home-page .kenburns { animation: home-kb 30s ease-in-out infinite alternate; }
+.home-page .draw path.line { stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: home-draw 2.6s ease-out .4s forwards; }
+.home-page .btn-shine { position: relative; overflow: hidden; transition: transform .25s ease, box-shadow .25s ease; }
+.home-page .btn-shine:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
+.home-page .btn-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, color-mix(in oklab, var(--primary-foreground) 35%, transparent) 50%, transparent 70%); transform: translateX(-120%); transition: transform .8s ease; }
+.home-page .btn-shine:hover::after { transform: translateX(120%); }
+@keyframes home-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes home-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes home-kb { from { transform: scale(1.05); } to { transform: scale(1.15) translate(-1.5%, -1%); } }
+@keyframes home-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .home-page .reveal, .home-page .rise { opacity: 1; transform: none; animation: none; transition: none; }
+  .home-page .float, .home-page .kenburns, .home-page .zoom-img { animation: none; transition: none; }
+  .home-page .draw path.line { stroke-dashoffset: 0; animation: none; }
+}
