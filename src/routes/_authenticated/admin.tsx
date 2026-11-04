@@ -1080,6 +1080,8 @@ function SettingsTab() {
         <Button className="gradient-primary text-primary-foreground" onClick={() => { setDW(dw); toast.success("Deposit & withdrawal fees saved"); }}>Save Fees</Button>
       </div>
 
+      <ServiceLimitCard />
+
       <div className="border-t border-border/50 pt-4">
         <div className="font-semibold">Platform features</div>
         <p className="mb-3 text-xs text-muted-foreground">Turning a feature off hides it from every user's menu instantly. Per-user overrides live in the Users section.</p>
