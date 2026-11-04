@@ -18,6 +18,7 @@ import { markSessionAlive, enforceBrowserSession } from "./session-guard";
 import { cloudMirror, isCloudId } from "./cloud-bridge";
 import { useStore, type Transaction, type Wallet } from "./store";
 import { claimMyFund } from "./claim-funds.functions";
+import { getServiceLimit } from "./admin-control.functions";
 import { claimWelcomeBonus } from "./admin-control.functions";
 
 const isBrowser = typeof window !== "undefined";
