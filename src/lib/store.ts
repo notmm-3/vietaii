@@ -652,6 +652,7 @@ type AppState = {
   adjustInvestment: (id: string, delta: number) => void;
 
   setTransferFee: (pct: number, flat: number) => void;
+  setServiceLimit: (n: number) => void;
   setDepositWithdrawFees: (f: { depositFeePct: number; depositFeeFlat: number; withdrawFeePct: number; withdrawFeeFlat: number }) => void;
   transferFunds: (email: string, amount: number) => { ok: boolean; error?: string; fee?: number };
   referredUsers: (userId: string) => User[];
@@ -1176,6 +1177,7 @@ export const useStore = create<AppState>()(
         const bot = s.bots.find((b) => b.id === botId); if (!bot) return { ok: false, error: "Bot not found" };
         if (invest < bot.minInvestment) return { ok: false, error: `Min investment $${bot.minInvestment}` };
         const w = s.wallets[uid2]; if (!w || w.balance < invest) return { ok: false, error: "Insufficient balance" };
+        const limitErr = serviceLimitError(s, uid2); if (limitErr) return { ok: false, error: limitErr };
         set({
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - invest } },
           botActivations: [...s.botActivations, { id: uid(), userId: uid2, botId, invested: invest, earnings: 0, active: true, activatedAt: now() }],
@@ -1208,6 +1210,7 @@ export const useStore = create<AppState>()(
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
         const w = s.wallets[uid2]; if (!w || w.balance < invest) return { ok: false, error: "Insufficient balance" };
+        const limitErr = serviceLimitError(s, uid2); if (limitErr) return { ok: false, error: limitErr };
         set({
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - invest } },
           copyPositions: [...s.copyPositions, { id: uid(), userId: uid2, traderId, invested: invest, currentValue: invest, active: true, startedAt: now() }],
@@ -1376,6 +1379,7 @@ export const useStore = create<AppState>()(
         if (units < 1) return { ok: false, error: "Minimum 1 unit" };
         const cost = plan.pricePerUnit * units;
         const w = s.wallets[uid2]; if (!w || w.balance < cost) return { ok: false, error: "Insufficient balance" };
+        const limitErr = serviceLimitError(s, uid2); if (limitErr) return { ok: false, error: limitErr };
         set({
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - cost } },
           miningContracts: [...s.miningContracts, { id: uid(), userId: uid2, planId, units, invested: cost, mined: 0, active: true, startedAt: now() }],
