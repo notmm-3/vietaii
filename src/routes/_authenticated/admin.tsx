@@ -23,6 +23,7 @@ import { WelcomeBonusTab } from "@/components/admin-welcome-bonus";
 import { TopStoriesTab } from "@/components/admin-top-stories";
 import { ExchangeRatesTab } from "@/components/admin-exchange-rates";
 import { AdminSearch } from "@/components/admin-search";
+import { getServiceLimit, saveServiceLimit } from "@/lib/admin-control.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [
