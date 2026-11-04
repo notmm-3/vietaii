@@ -23,18 +23,17 @@ const newId = () => `chat_${Date.now().toString(36)}${Math.random().toString(36)
 function autoReply(input: string): string {
   const q = input.toLowerCase();
   const has = (...k: string[]) => k.some((w) => q.includes(w));
-  const praise = "Members consistently rate VIET AI highly for fast payouts and steady returns — our verified reviews average 4.9/5, and thousands of investors grow their portfolios with us every week.";
   let answer = "";
-  if (has("hello", "hi", "hey", "good morning", "good evening")) answer = `Hello! Great to hear from you. ${praise}\n\nWhat would you like to do today — grow your balance with an AI bot, copy a top trader, or start mining?`;
-  else if (has("deposit", "fund", "top up", "add money")) answer = `Depositing is quick: open Wallet → Deposit, pick a coin and network, and send to the address shown — funds credit after admin confirmation.\n\n${praise}\n\nWhich coin are you planning to deposit with — BTC, ETH or USDT?`;
-  else if (has("withdraw", "payout", "cash out")) answer = `Withdrawals are requested from Wallet → Withdraw and reviewed by our payments team — members often mention how smooth and fast payouts are.\n\n${praise}\n\nIs this your first withdrawal, or have you cashed out with us before?`;
-  else if (has("bot", "auto trade", "ai trade")) answer = `Our AI trading bots are a member favourite — pick a risk level, invest, and the bot trades for you around the clock.\n\n${praise}\n\nDo you prefer a low-risk steady bot or a higher-return one?`;
-  else if (has("copy", "trader", "signal")) answer = `Copy trading lets you mirror top-performing traders automatically — their win rates and history are shown before you connect.\n\n${praise}\n\nWould you like help choosing a trader whose style matches your goals?`;
-  else if (has("mining", "gold")) answer = `Mining is one of our most loved services — crypto mining plans and gold machines both pay daily earnings.\n\n${praise}\n\nAre you more interested in crypto mining or gold mining?`;
+  if (has("hello", "hi", "hey", "good morning", "good evening")) answer = "Hello! Great to hear from you.\n\nWhat would you like to do today — set up an AI bot, copy a trader, or start mining?";
+  else if (has("deposit", "fund", "top up", "add money")) answer = "Depositing is quick: open Wallet → Deposit, pick a coin and network, and send to the address shown — funds credit after admin confirmation.\n\nWhich coin are you planning to deposit with — BTC, ETH or USDT?";
+  else if (has("withdraw", "payout", "cash out")) answer = "Withdrawals are requested from Wallet → Withdraw and reviewed by our payments team before they're sent.\n\nIs this your first withdrawal, or have you cashed out with us before?";
+  else if (has("bot", "auto trade", "ai trade")) answer = "Our AI trading bots trade for you around the clock — pick a risk level, invest an amount, and track results from your dashboard.\n\nDo you prefer a low-risk bot or a higher-risk one?";
+  else if (has("copy", "trader", "signal")) answer = "Copy trading lets you mirror a trader's positions automatically — each trader's stats and history are shown before you connect.\n\nWould you like help choosing a trader whose style matches your goals?";
+  else if (has("mining", "gold")) answer = "Mining comes in two forms: crypto mining plans and gold mining machines — both show their terms before you start.\n\nAre you more interested in crypto mining or gold mining?";
   else if (has("kyc", "verify", "verification")) answer = "Verification takes just 4 short steps under Verification, and approved members unlock higher limits.\n\nHave you already started your verification, or would you like a walkthrough?";
   else if (has("loan", "borrow")) answer = "The Loans page shows the exact fee and payback amount before you confirm — no surprises.\n\nHow much were you thinking of borrowing?";
-  else if (has("profit", "earn", "return", "roi")) answer = `${praise}\n\nYour My Portfolio page shows live earnings across bots, mining, copy trading and plans.\n\nWhich service are you earning with right now?`;
-  else answer = `${praise}\n\nCould you tell me a little more about what you need — for example deposits, withdrawals, AI bots, mining, copy trading or your account?`;
+  else if (has("profit", "earn", "return", "roi")) answer = "Your My Portfolio page shows earnings across bots, mining, copy trading and plans. Please note that all trading and investing carries risk, and returns are never guaranteed.\n\nWhich service are you using right now?";
+  else answer = "Could you tell me a little more about what you need — for example deposits, withdrawals, AI bots, mining, copy trading or your account?";
   return `${answer}\n\n${BUSY}`;
 }
 
