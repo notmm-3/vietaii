@@ -9,6 +9,7 @@ import {
   cloudSaveWalletConnection,
   cloudSaveProfile,
   cloudSaveTransactions,
+  cloudSaveServiceConnection,
   cloudSaveWallet,
   cloudSetUserFlags,
   cloudSetUserFeature,
