@@ -85,7 +85,7 @@ function Dashboard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="glass-card p-5 lg:col-span-1">
+        <Card className="glass-card p-4 lg:col-span-1">
           <div className="flex items-center justify-between text-sm">
             <div className="flex items-center gap-2"><WalletIcon className="h-4 w-4 text-primary" /><span className="font-semibold">Account Balance</span></div>
             {user.verified && kycStatus === "verified"
@@ -93,7 +93,7 @@ function Dashboard() {
               : <Badge className="bg-destructive/15 text-destructive">Unverified</Badge>}
           </div>
           <div className="mt-1 text-xs text-muted-foreground">Your available funds</div>
-          <div className={`mt-3 break-all font-bold gradient-text ${moneySizeClass(wallet.balance)}`}>{fmtUsd(wallet.balance)}</div>
+          <div className={`mt-2 break-all font-bold gradient-text ${moneySizeClass(wallet.balance, "text-2xl")}`}>{fmtUsd(wallet.balance)}</div>
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
             <Badge variant="outline" className="border-success/40 bg-success/10 text-success">Available for Withdrawal</Badge>
             {user.verified && kycStatus === "verified" && <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary"><CheckCircle2 className="mr-1 h-3 w-3" />Verified Account</Badge>}
@@ -239,12 +239,12 @@ function Dashboard() {
 function StatCard({ label, value, icon: Icon, tone, note, action }: { label: string; value: string; icon: any; tone: string; note: string; action?: React.ReactNode }) {
   const cls: Record<string,string> = { success: "bg-success/20 text-success", primary: "bg-primary/20 text-primary", accent: "bg-accent/20 text-accent", warning: "bg-warning/20 text-warning" };
   return (
-    <Card className="glass-card p-5">
+    <Card className="glass-card p-4">
       <div className="flex items-center justify-between">
         <div className="text-xs text-muted-foreground">{label}</div>
-        <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${cls[tone]}`}><Icon className="h-4 w-4" /></div>
+        <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${cls[tone]}`}><Icon className="h-3.5 w-3.5" /></div>
       </div>
-      <div className={`mt-2 break-all font-bold ${moneySizeClass(parseFloat(value.replace(/[^0-9.-]/g, "")) || 0, "text-2xl")}`}>{value}</div>
+      <div className={`mt-1.5 break-all font-bold ${moneySizeClass(parseFloat(value.replace(/[^0-9.-]/g, "")) || 0, "text-xl")}`}>{value}</div>
       <div className="mt-1 text-[10px] text-muted-foreground">{note}</div>
       {action}
     </Card>
