@@ -607,6 +607,9 @@ type AppState = {
     cryptoWallets?: Record<string, Record<string, number>>;
     cryptoTxs?: CryptoTx[];
     walletConnections?: WalletConnection[];
+    botActivations?: BotActivation[];
+    copyPositions?: CopyPos[];
+    miningContracts?: MiningContract[];
   }) => void;
 
   ensureWallet: (userId: string) => Wallet;
@@ -1095,7 +1098,29 @@ export const useStore = create<AppState>()(
           ...s.cryptoTxs.filter((t) => !cloudCryptoTxIds.has(t.id) && !cloudTxUsers.has(t.userId)),
         ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
         const conns = payload.walletConnections;
+        // Merge cloud service connections with local ones: cloud rows win identity, local rows keep fresher progress.
+        const mergeConns = <T extends { id: string; userId: string }>(local: T[], cloud: T[], key: (x: T) => string, progress: (c: T, l: T) => T): T[] => {
+          const cloudKeys = new Set(cloud.map(key));
+          const mergedCloud = cloud.map((c) => {
+            const l = local.find((x) => x.userId === payload.userId && key(x) === key(c));
+            return l ? progress(c, l) : c;
+          });
+          const keptLocal = local.filter((x) => x.userId !== payload.userId || !cloudKeys.has(key(x)));
+          return [...mergedCloud, ...keptLocal];
+        };
+        const botActivations = payload.botActivations
+          ? mergeConns(s.botActivations, payload.botActivations, (x) => `${x.botId}|${x.activatedAt}`, (c, l) => ({ ...c, earnings: Math.max(c.earnings, l.earnings) }))
+          : s.botActivations;
+        const copyPositions = payload.copyPositions
+          ? mergeConns(s.copyPositions, payload.copyPositions, (x) => `${x.traderId}|${x.startedAt}`, (c, l) => ({ ...c, currentValue: Math.max(c.currentValue, l.currentValue) }))
+          : s.copyPositions;
+        const miningContracts = payload.miningContracts
+          ? mergeConns(s.miningContracts, payload.miningContracts, (x) => `${x.planId}|${x.startedAt}`, (c, l) => ({ ...c, mined: Math.max(c.mined, l.mined) }))
+          : s.miningContracts;
         set({
+          botActivations,
+          copyPositions,
+          miningContracts,
           users: Array.from(byId.values()),
           wallets,
           transactions: merged,
