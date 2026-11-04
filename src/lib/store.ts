@@ -551,6 +551,8 @@ type AppState = {
     loanDailyRatePct: number;
     /** Period the loan interest rate applies to. */
     loanRatePeriod?: LoanRatePeriod;
+    /** Max total active service connections per user (AI bots + mining + gold mining + copy trading). Default 4. */
+    serviceLimit?: number;
     depositAddresses: DepositAddress[];
     addressCursor: number;
     paymentMethods: PaymentMethod[];
@@ -995,6 +997,7 @@ export const useStore = create<AppState>()(
       settings: {
         transferFeePct: 1.5, transferFeeFlat: 2,
         loanFeePct: 2, loanFeeFlat: 10, loanDailyRatePct: 0.12,
+        serviceLimit: 4,
         depositAddresses: [],
         addressCursor: 0,
         paymentMethods: seedPaymentMethods,
@@ -1428,6 +1431,7 @@ export const useStore = create<AppState>()(
 
       setDepositWithdrawFees: (f) => set({ settings: { ...get().settings, depositFeePct: Math.max(0, f.depositFeePct), depositFeeFlat: Math.max(0, f.depositFeeFlat), withdrawFeePct: Math.max(0, f.withdrawFeePct), withdrawFeeFlat: Math.max(0, f.withdrawFeeFlat) } }),
       setTransferFee: (pct, flat) => set({ settings: { ...get().settings, transferFeePct: Math.max(0, pct), transferFeeFlat: Math.max(0, flat) } }),
+      setServiceLimit: (n) => set({ settings: { ...get().settings, serviceLimit: Math.max(0, Math.floor(n)) } }),
       referredUsers: (userId) => {
         const s = get();
         const me = s.users.find((u) => u.id === userId);
