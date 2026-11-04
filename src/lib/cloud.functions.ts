@@ -31,27 +31,19 @@ export const cloudSaveServiceConnection = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const userId = context.userId;
-    if (data.kind === "bot") {
-      if (data.active) {
-        const { error } = await supabaseAdmin.from("bot_activations").insert({ user_id: userId, bot_id: data.botId, invested: data.invested, current_earnings: data.earnings, active: true, activated_at: data.activatedAt });
-        if (error) throw new Error(error.message);
-      } else {
-        await supabaseAdmin.from("bot_activations").update({ active: false, current_earnings: data.earnings }).eq("user_id", userId).eq("bot_id", data.botId).eq("active", true);
-      }
-    } else if (data.kind === "copy") {
-      if (data.active) {
-        const { error } = await supabaseAdmin.from("copy_positions").insert({ user_id: userId, trader_id: data.traderId, invested: data.invested, current_value: data.currentValue, pnl: 0, active: true, started_at: data.startedAt });
-        if (error) throw new Error(error.message);
-      } else {
-        await supabaseAdmin.from("copy_positions").update({ active: false, current_value: data.currentValue }).eq("user_id", userId).eq("trader_id", data.traderId).eq("active", true);
-      }
+    const refId = data.kind === "bot" ? data.botId : data.kind === "copy" ? data.traderId : data.planId;
+    const units = data.kind === "mining" ? data.units : 1;
+    const progress = data.kind === "bot" ? data.earnings : data.kind === "copy" ? data.currentValue : data.mined;
+    const startedAt = data.kind === "bot" ? data.activatedAt : data.startedAt;
+    if (data.active) {
+      const { error } = await supabaseAdmin.from("service_connections").insert({
+        user_id: userId, kind: data.kind, ref_id: refId, units, invested: data.invested, progress, active: true, started_at: startedAt,
+      });
+      if (error) throw new Error(error.message);
     } else {
-      if (data.active) {
-        const { error } = await supabaseAdmin.from("mining_contracts").insert({ user_id: userId, plan_id: data.planId, units: data.units, invested: data.invested, mined: data.mined, active: true, started_at: data.startedAt });
-        if (error) throw new Error(error.message);
-      } else {
-        await supabaseAdmin.from("mining_contracts").update({ active: false, mined: data.mined }).eq("user_id", userId).eq("plan_id", data.planId).eq("active", true);
-      }
+      await supabaseAdmin.from("service_connections")
+        .update({ active: false, progress })
+        .eq("user_id", userId).eq("kind", data.kind).eq("ref_id", refId).eq("active", true);
     }
     return { ok: true };
   });
