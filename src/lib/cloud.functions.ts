@@ -18,6 +18,44 @@ const txSchema = z.object({
   createdAt: z.string().optional(),
 });
 
+const connSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("bot"), botId: z.string(), invested: z.number(), earnings: z.number(), active: z.boolean(), activatedAt: z.string() }),
+  z.object({ kind: z.literal("copy"), traderId: z.string(), invested: z.number(), currentValue: z.number(), active: z.boolean(), startedAt: z.string() }),
+  z.object({ kind: z.literal("mining"), planId: z.string(), units: z.number(), invested: z.number(), mined: z.number(), active: z.boolean(), startedAt: z.string() }),
+]);
+
+/** Persists a service activation so bots, copy positions and mining contracts follow the user across devices. */
+export const cloudSaveServiceConnection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => connSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const userId = context.userId;
+    if (data.kind === "bot") {
+      if (data.active) {
+        const { error } = await supabaseAdmin.from("bot_activations").insert({ user_id: userId, bot_id: data.botId, invested: data.invested, current_earnings: data.earnings, active: true, activated_at: data.activatedAt });
+        if (error) throw new Error(error.message);
+      } else {
+        await supabaseAdmin.from("bot_activations").update({ active: false, current_earnings: data.earnings }).eq("user_id", userId).eq("bot_id", data.botId).eq("active", true);
+      }
+    } else if (data.kind === "copy") {
+      if (data.active) {
+        const { error } = await supabaseAdmin.from("copy_positions").insert({ user_id: userId, trader_id: data.traderId, invested: data.invested, current_value: data.currentValue, pnl: 0, active: true, started_at: data.startedAt });
+        if (error) throw new Error(error.message);
+      } else {
+        await supabaseAdmin.from("copy_positions").update({ active: false, current_value: data.currentValue }).eq("user_id", userId).eq("trader_id", data.traderId).eq("active", true);
+      }
+    } else {
+      if (data.active) {
+        const { error } = await supabaseAdmin.from("mining_contracts").insert({ user_id: userId, plan_id: data.planId, units: data.units, invested: data.invested, mined: data.mined, active: true, started_at: data.startedAt });
+        if (error) throw new Error(error.message);
+      } else {
+        await supabaseAdmin.from("mining_contracts").update({ active: false, mined: data.mined }).eq("user_id", userId).eq("plan_id", data.planId).eq("active", true);
+      }
+    }
+    return { ok: true };
+  });
+
 /** Loads the signed-in user's persisted profile, wallet and transactions (all users for admins). */
 export const cloudBootstrap = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
