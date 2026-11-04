@@ -93,6 +93,7 @@ function Page() {
     }
     for (const t of mine(s.transactions)) {
       if (t.type === "withdrawal" || t.type === "deposit") continue;
+      if (t.source === "Claim Fund") continue; // claim credits are visible to admins only
       out.push({
         id: t.id,
         group: sourceGroup(t.source),
