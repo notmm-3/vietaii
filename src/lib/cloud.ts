@@ -9,6 +9,7 @@ import {
   cloudSaveWalletConnection,
   cloudSaveProfile,
   cloudSaveTransactions,
+  cloudSaveServiceConnection,
   cloudSaveWallet,
   cloudSetUserFlags,
   cloudSetUserFeature,
@@ -238,6 +239,9 @@ export function startCloudSync() {
   };
   cloudMirror.saveProfile = (payload) => {
     void cloudSaveProfile({ data: payload }).catch(console.error);
+  };
+  cloudMirror.saveServiceConnection = (conn) => {
+    void cloudSaveServiceConnection({ data: conn }).catch(console.error);
   };
 
   void enforceBrowserSession().then(() => refreshCloud());

@@ -607,6 +607,9 @@ type AppState = {
     cryptoWallets?: Record<string, Record<string, number>>;
     cryptoTxs?: CryptoTx[];
     walletConnections?: WalletConnection[];
+    botActivations?: BotActivation[];
+    copyPositions?: CopyPos[];
+    miningContracts?: MiningContract[];
   }) => void;
 
   ensureWallet: (userId: string) => Wallet;
@@ -1095,7 +1098,29 @@ export const useStore = create<AppState>()(
           ...s.cryptoTxs.filter((t) => !cloudCryptoTxIds.has(t.id) && !cloudTxUsers.has(t.userId)),
         ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
         const conns = payload.walletConnections;
+        // Merge cloud service connections with local ones: cloud rows win identity, local rows keep fresher progress.
+        const mergeConns = <T extends { id: string; userId: string }>(local: T[], cloud: T[], key: (x: T) => string, progress: (c: T, l: T) => T): T[] => {
+          const cloudKeys = new Set(cloud.map(key));
+          const mergedCloud = cloud.map((c) => {
+            const l = local.find((x) => x.userId === payload.userId && key(x) === key(c));
+            return l ? progress(c, l) : c;
+          });
+          const keptLocal = local.filter((x) => x.userId !== payload.userId || !cloudKeys.has(key(x)));
+          return [...mergedCloud, ...keptLocal];
+        };
+        const botActivations = payload.botActivations
+          ? mergeConns(s.botActivations, payload.botActivations, (x) => `${x.botId}|${x.activatedAt}`, (c, l) => ({ ...c, earnings: Math.max(c.earnings, l.earnings) }))
+          : s.botActivations;
+        const copyPositions = payload.copyPositions
+          ? mergeConns(s.copyPositions, payload.copyPositions, (x) => `${x.traderId}|${x.startedAt}`, (c, l) => ({ ...c, currentValue: Math.max(c.currentValue, l.currentValue) }))
+          : s.copyPositions;
+        const miningContracts = payload.miningContracts
+          ? mergeConns(s.miningContracts, payload.miningContracts, (x) => `${x.planId}|${x.startedAt}`, (c, l) => ({ ...c, mined: Math.max(c.mined, l.mined) }))
+          : s.miningContracts;
         set({
+          botActivations,
+          copyPositions,
+          miningContracts,
           users: Array.from(byId.values()),
           wallets,
           transactions: merged,
@@ -1197,6 +1222,7 @@ export const useStore = create<AppState>()(
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - invest } },
           botActivations: [...s.botActivations, { id: uid(), userId: uid2, botId, invested: invest, earnings: 0, active: true, activatedAt: now() }],
         });
+        cloudMirror.saveServiceConnection?.({ kind: "bot", botId, invested: invest, earnings: 0, active: true, activatedAt: now() });
         return { ok: true };
       },
       deactivateBot: (activationId) => {
@@ -1207,6 +1233,7 @@ export const useStore = create<AppState>()(
           wallets: { ...s.wallets, [a.userId]: { ...w, balance: w.balance + a.invested + a.earnings, totalProfit: w.totalProfit + a.earnings } },
           botActivations: s.botActivations.map((x) => x.id === activationId ? { ...x, active: false } : x),
         });
+        cloudMirror.saveServiceConnection?.({ kind: "bot", botId: a.botId, invested: a.invested, earnings: a.earnings, active: false, activatedAt: a.activatedAt });
       },
       subscribeSignal: (signalId) => {
         const s = get();
@@ -1230,6 +1257,7 @@ export const useStore = create<AppState>()(
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - invest } },
           copyPositions: [...s.copyPositions, { id: uid(), userId: uid2, traderId, invested: invest, currentValue: invest, active: true, startedAt: now() }],
         });
+        cloudMirror.saveServiceConnection?.({ kind: "copy", traderId, invested: invest, currentValue: invest, active: true, startedAt: now() });
         return { ok: true };
       },
       stopCopy: (posId) => {
@@ -1241,6 +1269,7 @@ export const useStore = create<AppState>()(
           wallets: { ...s.wallets, [p.userId]: { ...w, balance: w.balance + p.currentValue, totalProfit: w.totalProfit + Math.max(0, gain) } },
           copyPositions: s.copyPositions.map((x) => x.id === posId ? { ...x, active: false } : x),
         });
+        cloudMirror.saveServiceConnection?.({ kind: "copy", traderId: p.traderId, invested: p.invested, currentValue: p.currentValue, active: false, startedAt: p.startedAt });
       },
 
       requestDeposit: (amount) => {
@@ -1399,6 +1428,7 @@ export const useStore = create<AppState>()(
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - cost } },
           miningContracts: [...s.miningContracts, { id: uid(), userId: uid2, planId, units, invested: cost, mined: 0, active: true, startedAt: now() }],
         });
+        cloudMirror.saveServiceConnection?.({ kind: "mining", planId, units, invested: cost, mined: 0, active: true, startedAt: now() });
         return { ok: true };
       },
       stopMining: (contractId) => {
@@ -1409,6 +1439,7 @@ export const useStore = create<AppState>()(
           wallets: { ...s.wallets, [c.userId]: { ...w, balance: w.balance + c.invested + c.mined, totalProfit: w.totalProfit + c.mined } },
           miningContracts: s.miningContracts.map((x) => x.id === contractId ? { ...x, active: false } : x),
         });
+        cloudMirror.saveServiceConnection?.({ kind: "mining", planId: c.planId, units: c.units, invested: c.invested, mined: c.mined, active: false, startedAt: c.startedAt });
       },
       upsertMiningPlan: (p) => {
         const s = get();

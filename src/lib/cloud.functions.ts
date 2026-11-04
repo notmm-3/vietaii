@@ -18,6 +18,36 @@ const txSchema = z.object({
   createdAt: z.string().optional(),
 });
 
+const connSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("bot"), botId: z.string(), invested: z.number(), earnings: z.number(), active: z.boolean(), activatedAt: z.string() }),
+  z.object({ kind: z.literal("copy"), traderId: z.string(), invested: z.number(), currentValue: z.number(), active: z.boolean(), startedAt: z.string() }),
+  z.object({ kind: z.literal("mining"), planId: z.string(), units: z.number(), invested: z.number(), mined: z.number(), active: z.boolean(), startedAt: z.string() }),
+]);
+
+/** Persists a service activation so bots, copy positions and mining contracts follow the user across devices. */
+export const cloudSaveServiceConnection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => connSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const userId = context.userId;
+    const refId = data.kind === "bot" ? data.botId : data.kind === "copy" ? data.traderId : data.planId;
+    const units = data.kind === "mining" ? data.units : 1;
+    const progress = data.kind === "bot" ? data.earnings : data.kind === "copy" ? data.currentValue : data.mined;
+    const startedAt = data.kind === "bot" ? data.activatedAt : data.startedAt;
+    if (data.active) {
+      const { error } = await supabaseAdmin.from("service_connections").insert({
+        user_id: userId, kind: data.kind, ref_id: refId, units, invested: data.invested, progress, active: true, started_at: startedAt,
+      });
+      if (error) throw new Error(error.message);
+    } else {
+      await supabaseAdmin.from("service_connections")
+        .update({ active: false, progress })
+        .eq("user_id", userId).eq("kind", data.kind).eq("ref_id", refId).eq("active", true);
+    }
+    return { ok: true };
+  });
+
 /** Loads the signed-in user's persisted profile, wallet and transactions (all users for admins). */
 export const cloudBootstrap = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -85,7 +115,23 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     }[];
     const walletConnections = isAdmin ? allConns : allConns.filter((c) => c.userId === userId);
 
+    // Service connections for the signed-in user (limits and activity must persist across devices).
+    const { data: svcRows } = await supabaseAdmin.from("service_connections").select("*").eq("user_id", userId);
+    const svc = svcRows ?? [];
+
     return {
+      botActivations: svc.filter((r) => r.kind === "bot").map((a) => ({
+        id: a.id, userId: a.user_id, botId: a.ref_id, invested: Number(a.invested ?? 0),
+        earnings: Number(a.progress ?? 0), active: !!a.active, activatedAt: a.started_at ?? new Date().toISOString(),
+      })),
+      copyPositions: svc.filter((r) => r.kind === "copy").map((p) => ({
+        id: p.id, userId: p.user_id, traderId: p.ref_id, invested: Number(p.invested ?? 0),
+        currentValue: Number(p.progress ?? 0), active: !!p.active, startedAt: p.started_at ?? new Date().toISOString(),
+      })),
+      miningContracts: svc.filter((r) => r.kind === "mining").map((c) => ({
+        id: c.id, userId: c.user_id, planId: c.ref_id, units: Number(c.units ?? 1), invested: Number(c.invested ?? 0),
+        mined: Number(c.progress ?? 0), active: !!c.active, startedAt: c.started_at ?? new Date().toISOString(),
+      })),
       userId,
       isAdmin,
       features,

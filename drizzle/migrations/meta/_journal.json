@@ -22,6 +22,20 @@
       "when": 1793139350223,
       "tag": "0002_signup_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793814450513,
+      "tag": "0003_create_mining_contracts",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793814802391,
+      "tag": "0004_create_service_connections",
+      "breakpoints": true
     }
   ]
 }

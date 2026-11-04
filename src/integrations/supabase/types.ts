@@ -415,6 +415,39 @@ export type Database = {
         }
         Relationships: []
       }
+      mining_contracts: {
+        Row: {
+          active: boolean
+          id: string
+          invested: number
+          mined: number
+          plan_id: string
+          started_at: string
+          units: number
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          id?: string
+          invested?: number
+          mined?: number
+          plan_id: string
+          started_at?: string
+          units?: number
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          invested?: number
+          mined?: number
+          plan_id?: string
+          started_at?: string
+          units?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       mining_plans: {
         Row: {
           active: boolean | null
@@ -633,6 +666,42 @@ export type Database = {
           rating?: number
           user_id?: string | null
           user_name?: string
+        }
+        Relationships: []
+      }
+      service_connections: {
+        Row: {
+          active: boolean
+          id: string
+          invested: number
+          kind: string
+          progress: number
+          ref_id: string
+          started_at: string
+          units: number
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          id?: string
+          invested?: number
+          kind: string
+          progress?: number
+          ref_id: string
+          started_at?: string
+          units?: number
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          invested?: number
+          kind?: string
+          progress?: number
+          ref_id?: string
+          started_at?: string
+          units?: number
+          user_id?: string
         }
         Relationships: []
       }
