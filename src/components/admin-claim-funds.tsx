@@ -103,7 +103,10 @@ export function ClaimFundsTab() {
               </div>
             ))}
           </div>
-          <Button loading={saving} onClick={() => void submit()} className="gradient-primary text-primary-foreground">Save Claim Fund</Button>
+          <div className="flex gap-2">
+            <Button loading={saving} onClick={() => void submit()} className="gradient-primary text-primary-foreground">{editing ? "Update Claim Fund" : "Save Claim Fund"}</Button>
+            {editing && <Button variant="outline" onClick={cancelEdit}><X className="mr-1 h-4 w-4" />Cancel</Button>}
+          </div>
         </div>
       </Card>
 
@@ -127,6 +130,11 @@ export function ClaimFundsTab() {
               <Badge variant="outline" className={e.claimed ? "border-success/40 text-success" : "border-warning/40 text-warning"}>
                 {e.claimed ? "Claimed" : "Waiting"}
               </Badge>
+              {!e.claimed && (
+                <Button size="sm" variant="ghost" aria-label="Edit claim fund" onClick={() => startEdit(e)}>
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="ghost"
