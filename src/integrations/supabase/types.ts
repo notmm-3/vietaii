@@ -669,6 +669,42 @@ export type Database = {
         }
         Relationships: []
       }
+      service_connections: {
+        Row: {
+          active: boolean
+          id: string
+          invested: number
+          kind: string
+          progress: number
+          ref_id: string
+          started_at: string
+          units: number
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          id?: string
+          invested?: number
+          kind: string
+          progress?: number
+          ref_id: string
+          started_at?: string
+          units?: number
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          invested?: number
+          kind?: string
+          progress?: number
+          ref_id?: string
+          started_at?: string
+          units?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       signal_subscriptions: {
         Row: {
           active: boolean | null
