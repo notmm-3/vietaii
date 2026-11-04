@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { Trash2, Gift } from "lucide-react";
+import { Trash2, Gift, Pencil, X } from "lucide-react";
 import { fmtUsd } from "@/lib/prices";
 import { supabase } from "@/integrations/supabase/client";
 import { getClaimFunds, setClaimFund, deleteClaimFund, type ClaimFundEntry } from "@/lib/claim-funds.functions";
@@ -26,6 +26,19 @@ export function ClaimFundsTab() {
   const [email, setEmail] = useState("");
   const [amounts, setAmounts] = useState<Record<string, string>>({ balance: "", profit: "", deposit: "", withdrawal: "", bonus: "" });
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+
+  const startEdit = (e: ClaimFundEntry) => {
+    setEditing(e.email);
+    setEmail(e.email);
+    setAmounts({ balance: String(e.balance || ""), profit: String(e.profit || ""), deposit: String(e.deposit || ""), withdrawal: String(e.withdrawal || ""), bonus: String(e.bonus || "") });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const cancelEdit = () => {
+    setEditing(null);
+    setEmail("");
+    setAmounts({ balance: "", profit: "", deposit: "", withdrawal: "", bonus: "" });
+  };
   const load = useServerFn(getClaimFunds);
   const save = useServerFn(setClaimFund);
   const remove = useServerFn(deleteClaimFund);
@@ -51,9 +64,8 @@ export function ClaimFundsTab() {
           bonus: Number(amounts.bonus) || 0,
         },
       });
-      toast.success(`Claim fund saved for ${email.trim()}`);
-      setEmail("");
-      setAmounts({ balance: "", profit: "", deposit: "", withdrawal: "", bonus: "" });
+      toast.success(`Claim fund ${editing ? "updated" : "saved"} for ${email.trim()}`);
+      cancelEdit();
       await refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save");
@@ -67,7 +79,7 @@ export function ClaimFundsTab() {
       <Card className="glass-card p-5">
         <div className="mb-1 flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg gradient-primary"><Gift className="h-4 w-4 text-primary-foreground" /></div>
-          <div className="font-semibold">Add a Claim Fund</div>
+          <div className="font-semibold">{editing ? `Edit Claim Fund — ${editing}` : "Add a Claim Fund"}</div>
         </div>
         <p className="mb-4 text-xs text-muted-foreground">
           When a user registers or signs in with this email, their wallet is immediately credited with the amounts below.
@@ -91,7 +103,10 @@ export function ClaimFundsTab() {
               </div>
             ))}
           </div>
-          <Button loading={saving} onClick={() => void submit()} className="gradient-primary text-primary-foreground">Save Claim Fund</Button>
+          <div className="flex gap-2">
+            <Button loading={saving} onClick={() => void submit()} className="gradient-primary text-primary-foreground">{editing ? "Update Claim Fund" : "Save Claim Fund"}</Button>
+            {editing && <Button variant="outline" onClick={cancelEdit}><X className="mr-1 h-4 w-4" />Cancel</Button>}
+          </div>
         </div>
       </Card>
 
@@ -115,6 +130,11 @@ export function ClaimFundsTab() {
               <Badge variant="outline" className={e.claimed ? "border-success/40 text-success" : "border-warning/40 text-warning"}>
                 {e.claimed ? "Claimed" : "Waiting"}
               </Badge>
+              {!e.claimed && (
+                <Button size="sm" variant="ghost" aria-label="Edit claim fund" onClick={() => startEdit(e)}>
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="ghost"

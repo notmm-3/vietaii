@@ -1047,6 +1047,24 @@ function ReviewsTab() {
     </div>
   );
 }
+function ServiceLimitCard() {
+  const limit = useStore((s) => s.settings.serviceLimit ?? 4);
+  const setServiceLimit = useStore((s) => s.setServiceLimit);
+  const [value, setValue] = useState(limit);
+  return (
+    <div className="space-y-3 border-t border-border/50 pt-4">
+      <div className="font-semibold">Service Connection Limit</div>
+      <p className="text-xs text-muted-foreground">
+        One shared limit for every member's active services — AI trading bots, crypto mining, gold mining and copy trading combined. A member at the limit must disconnect a service before starting another. Default is 4; set 0 for no limit.
+      </p>
+      <div className="flex items-end gap-3">
+        <div className="flex-1"><Label>Total active services per member</Label><Input type="number" min={0} step={1} value={value} onChange={(e) => setValue(Number(e.target.value))} /></div>
+        <Button className="gradient-primary text-primary-foreground" onClick={() => { setServiceLimit(value); toast.success(value > 0 ? `Service limit set to ${value}` : "Service limit removed"); }}>Save Limit</Button>
+      </div>
+    </div>
+  );
+}
+
 function SettingsTab() {
   const settings = useStore((s) => s.settings);
   const setTransferFee = useStore((s) => s.setTransferFee);
@@ -1079,6 +1097,8 @@ function SettingsTab() {
         </div>
         <Button className="gradient-primary text-primary-foreground" onClick={() => { setDW(dw); toast.success("Deposit & withdrawal fees saved"); }}>Save Fees</Button>
       </div>
+
+      <ServiceLimitCard />
 
       <div className="border-t border-border/50 pt-4">
         <div className="font-semibold">Platform features</div>

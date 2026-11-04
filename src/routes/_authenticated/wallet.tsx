@@ -20,7 +20,8 @@ function Page() {
   const user = useStore((s) => s.currentUser())!;
   const wallet = useStore((s) => s.wallets[user.id]);
   const transactions = useStore((s) => s.transactions);
-  const txs = transactions.filter((t) => t.userId === user.id);
+  // Claim Fund credits are visible to admins only.
+  const txs = transactions.filter((t) => t.userId === user.id && t.source !== "Claim Fund");
   const navigate = useNavigate();
 
   const actions = [

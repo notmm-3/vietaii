@@ -402,6 +402,21 @@ function txFee(st: FeeSettings, tx: { type: string; amount: number; fee?: number
   if (tx.type === "withdrawal") return Math.min(tx.amount, withdrawFeeFor(st, tx.amount));
   return 0;
 }
+/** Active service connections (AI bots + mining/gold contracts + copy positions) for a user. */
+export function activeServiceCount(s: { botActivations: { userId: string; active: boolean }[]; miningContracts: { userId: string; active: boolean }[]; copyPositions: { userId: string; active: boolean }[] }, userId: string) {
+  return s.botActivations.filter((x) => x.userId === userId && x.active).length
+    + s.miningContracts.filter((x) => x.userId === userId && x.active).length
+    + s.copyPositions.filter((x) => x.userId === userId && x.active).length;
+}
+/** Error message when the user is at the admin-set service connection limit, else null. */
+function serviceLimitError(s: { settings: { serviceLimit?: number }; botActivations: { userId: string; active: boolean }[]; miningContracts: { userId: string; active: boolean }[]; copyPositions: { userId: string; active: boolean }[] }, userId: string) {
+  const limit = s.settings.serviceLimit ?? 4;
+  if (limit <= 0) return null;
+  const used = activeServiceCount(s, userId);
+  return used >= limit
+    ? `Service limit reached — you can run up to ${limit} services in total (AI bots, mining, gold mining and copy trading combined). Disconnect one to start another.`
+    : null;
+}
 function emailTxOutcome(s: { users: { id: string; email: string; fullName: string }[] }, tx: { id: string; userId: string; type: string; amount: number }, approved: boolean, fee: number) {
   if (tx.type !== "deposit" && tx.type !== "withdrawal") return;
   const owner = s.users.find((u) => u.id === tx.userId); if (!owner?.email) return;
@@ -551,6 +566,8 @@ type AppState = {
     loanDailyRatePct: number;
     /** Period the loan interest rate applies to. */
     loanRatePeriod?: LoanRatePeriod;
+    /** Max total active service connections per user (AI bots + mining + gold mining + copy trading). Default 4. */
+    serviceLimit?: number;
     depositAddresses: DepositAddress[];
     addressCursor: number;
     paymentMethods: PaymentMethod[];
@@ -650,6 +667,7 @@ type AppState = {
   adjustInvestment: (id: string, delta: number) => void;
 
   setTransferFee: (pct: number, flat: number) => void;
+  setServiceLimit: (n: number) => void;
   setDepositWithdrawFees: (f: { depositFeePct: number; depositFeeFlat: number; withdrawFeePct: number; withdrawFeeFlat: number }) => void;
   transferFunds: (email: string, amount: number) => { ok: boolean; error?: string; fee?: number };
   referredUsers: (userId: string) => User[];
@@ -995,6 +1013,7 @@ export const useStore = create<AppState>()(
       settings: {
         transferFeePct: 1.5, transferFeeFlat: 2,
         loanFeePct: 2, loanFeeFlat: 10, loanDailyRatePct: 0.12,
+        serviceLimit: 4,
         depositAddresses: [],
         addressCursor: 0,
         paymentMethods: seedPaymentMethods,
@@ -1173,6 +1192,7 @@ export const useStore = create<AppState>()(
         const bot = s.bots.find((b) => b.id === botId); if (!bot) return { ok: false, error: "Bot not found" };
         if (invest < bot.minInvestment) return { ok: false, error: `Min investment $${bot.minInvestment}` };
         const w = s.wallets[uid2]; if (!w || w.balance < invest) return { ok: false, error: "Insufficient balance" };
+        const limitErr = serviceLimitError(s, uid2); if (limitErr) return { ok: false, error: limitErr };
         set({
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - invest } },
           botActivations: [...s.botActivations, { id: uid(), userId: uid2, botId, invested: invest, earnings: 0, active: true, activatedAt: now() }],
@@ -1205,6 +1225,7 @@ export const useStore = create<AppState>()(
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
         const w = s.wallets[uid2]; if (!w || w.balance < invest) return { ok: false, error: "Insufficient balance" };
+        const limitErr = serviceLimitError(s, uid2); if (limitErr) return { ok: false, error: limitErr };
         set({
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - invest } },
           copyPositions: [...s.copyPositions, { id: uid(), userId: uid2, traderId, invested: invest, currentValue: invest, active: true, startedAt: now() }],
@@ -1373,6 +1394,7 @@ export const useStore = create<AppState>()(
         if (units < 1) return { ok: false, error: "Minimum 1 unit" };
         const cost = plan.pricePerUnit * units;
         const w = s.wallets[uid2]; if (!w || w.balance < cost) return { ok: false, error: "Insufficient balance" };
+        const limitErr = serviceLimitError(s, uid2); if (limitErr) return { ok: false, error: limitErr };
         set({
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - cost } },
           miningContracts: [...s.miningContracts, { id: uid(), userId: uid2, planId, units, invested: cost, mined: 0, active: true, startedAt: now() }],
@@ -1428,6 +1450,7 @@ export const useStore = create<AppState>()(
 
       setDepositWithdrawFees: (f) => set({ settings: { ...get().settings, depositFeePct: Math.max(0, f.depositFeePct), depositFeeFlat: Math.max(0, f.depositFeeFlat), withdrawFeePct: Math.max(0, f.withdrawFeePct), withdrawFeeFlat: Math.max(0, f.withdrawFeeFlat) } }),
       setTransferFee: (pct, flat) => set({ settings: { ...get().settings, transferFeePct: Math.max(0, pct), transferFeeFlat: Math.max(0, flat) } }),
+      setServiceLimit: (n) => set({ settings: { ...get().settings, serviceLimit: Math.max(0, Math.floor(n)) } }),
       referredUsers: (userId) => {
         const s = get();
         const me = s.users.find((u) => u.id === userId);
