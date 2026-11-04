@@ -104,6 +104,13 @@ export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
     if (!data.session) { markAccountReady(); return { ok: false, error: "Not signed in" }; }
     const payload = await cloudBootstrap();
     useStore.getState().hydrateCloud(payload);
+    // Admin-configured service limit applies on every device.
+    getServiceLimit({})
+      .then((limit) => {
+        const s = useStore.getState();
+        useStore.setState({ settings: { ...s.settings, serviceLimit: limit } });
+      })
+      .catch(() => { /* keep default */ });
     markAccountReady();
     // Apply any admin-set claim fund waiting for this email (server marks it claimed, so this runs once).
     await claimFundOnce();
