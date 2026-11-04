@@ -64,9 +64,8 @@ export function ClaimFundsTab() {
           bonus: Number(amounts.bonus) || 0,
         },
       });
-      toast.success(`Claim fund saved for ${email.trim()}`);
-      setEmail("");
-      setAmounts({ balance: "", profit: "", deposit: "", withdrawal: "", bonus: "" });
+      toast.success(`Claim fund ${editing ? "updated" : "saved"} for ${email.trim()}`);
+      cancelEdit();
       await refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save");
@@ -80,7 +79,7 @@ export function ClaimFundsTab() {
       <Card className="glass-card p-5">
         <div className="mb-1 flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg gradient-primary"><Gift className="h-4 w-4 text-primary-foreground" /></div>
-          <div className="font-semibold">Add a Claim Fund</div>
+          <div className="font-semibold">{editing ? `Edit Claim Fund — ${editing}` : "Add a Claim Fund"}</div>
         </div>
         <p className="mb-4 text-xs text-muted-foreground">
           When a user registers or signs in with this email, their wallet is immediately credited with the amounts below.
