@@ -123,7 +123,24 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     }[];
     const walletConnections = isAdmin ? allConns : allConns.filter((c) => c.userId === userId);
 
+    // Service connections for the signed-in user (limits and activity must persist across devices).
+    const { data: botActs } = await supabaseAdmin.from("bot_activations").select("*").eq("user_id", userId);
+    const { data: copyPos } = await supabaseAdmin.from("copy_positions").select("*").eq("user_id", userId);
+    const { data: miningCons } = await supabaseAdmin.from("mining_contracts").select("*").eq("user_id", userId);
+
     return {
+      botActivations: (botActs ?? []).map((a) => ({
+        id: a.id, userId: a.user_id, botId: a.bot_id, invested: Number(a.invested ?? 0),
+        earnings: Number(a.current_earnings ?? 0), active: !!a.active, activatedAt: a.activated_at ?? new Date().toISOString(),
+      })),
+      copyPositions: (copyPos ?? []).map((p) => ({
+        id: p.id, userId: p.user_id, traderId: p.trader_id, invested: Number(p.invested ?? 0),
+        currentValue: Number(p.current_value ?? 0), active: !!p.active, startedAt: p.started_at ?? new Date().toISOString(),
+      })),
+      miningContracts: (miningCons ?? []).map((c) => ({
+        id: c.id, userId: c.user_id, planId: c.plan_id, units: Number(c.units ?? 1), invested: Number(c.invested ?? 0),
+        mined: Number(c.mined ?? 0), active: !!c.active, startedAt: c.started_at ?? new Date().toISOString(),
+      })),
       userId,
       isAdmin,
       features,
