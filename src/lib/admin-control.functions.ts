@@ -174,6 +174,28 @@ export const saveWelcomeBonus = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const DEFAULT_SERVICE_LIMIT = 4;
+
+/** Signed-in: the shared limit on active services per member (0 = no limit). */
+export const getServiceLimit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const cfg = await readSetting<{ limit: number }>(supabaseAdmin, "service_limit", { limit: DEFAULT_SERVICE_LIMIT });
+    const n = Number(cfg.limit);
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_SERVICE_LIMIT;
+  });
+
+export const saveServiceLimit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { limit: number }) => z.object({ limit: z.number().int().min(0).max(1000) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await writeSetting(supabaseAdmin, "service_limit", { limit: data.limit });
+    return { ok: true };
+  });
+
 /** Signed-in user: receive the welcome bonus once, if enabled and the account is new. */
 export const claimWelcomeBonus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
