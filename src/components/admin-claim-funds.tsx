@@ -26,6 +26,19 @@ export function ClaimFundsTab() {
   const [email, setEmail] = useState("");
   const [amounts, setAmounts] = useState<Record<string, string>>({ balance: "", profit: "", deposit: "", withdrawal: "", bonus: "" });
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+
+  const startEdit = (e: ClaimFundEntry) => {
+    setEditing(e.email);
+    setEmail(e.email);
+    setAmounts({ balance: String(e.balance || ""), profit: String(e.profit || ""), deposit: String(e.deposit || ""), withdrawal: String(e.withdrawal || ""), bonus: String(e.bonus || "") });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const cancelEdit = () => {
+    setEditing(null);
+    setEmail("");
+    setAmounts({ balance: "", profit: "", deposit: "", withdrawal: "", bonus: "" });
+  };
   const load = useServerFn(getClaimFunds);
   const save = useServerFn(setClaimFund);
   const remove = useServerFn(deleteClaimFund);
