@@ -402,6 +402,21 @@ function txFee(st: FeeSettings, tx: { type: string; amount: number; fee?: number
   if (tx.type === "withdrawal") return Math.min(tx.amount, withdrawFeeFor(st, tx.amount));
   return 0;
 }
+/** Active service connections (AI bots + mining/gold contracts + copy positions) for a user. */
+export function activeServiceCount(s: { botActivations: { userId: string; active: boolean }[]; miningContracts: { userId: string; active: boolean }[]; copyPositions: { userId: string; active: boolean }[] }, userId: string) {
+  return s.botActivations.filter((x) => x.userId === userId && x.active).length
+    + s.miningContracts.filter((x) => x.userId === userId && x.active).length
+    + s.copyPositions.filter((x) => x.userId === userId && x.active).length;
+}
+/** Error message when the user is at the admin-set service connection limit, else null. */
+function serviceLimitError(s: { settings: { serviceLimit?: number }; botActivations: { userId: string; active: boolean }[]; miningContracts: { userId: string; active: boolean }[]; copyPositions: { userId: string; active: boolean }[] }, userId: string) {
+  const limit = s.settings.serviceLimit ?? 4;
+  if (limit <= 0) return null;
+  const used = activeServiceCount(s, userId);
+  return used >= limit
+    ? `Service limit reached — you can run up to ${limit} services in total (AI bots, mining, gold mining and copy trading combined). Disconnect one to start another.`
+    : null;
+}
 function emailTxOutcome(s: { users: { id: string; email: string; fullName: string }[] }, tx: { id: string; userId: string; type: string; amount: number }, approved: boolean, fee: number) {
   if (tx.type !== "deposit" && tx.type !== "withdrawal") return;
   const owner = s.users.find((u) => u.id === tx.userId); if (!owner?.email) return;
