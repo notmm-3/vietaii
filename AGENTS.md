@@ -11,3 +11,4 @@
 
 - Keep account and admin content in shrinkable full-width shared shells, with matching header/content gutters; this prevents wide child content from expanding the page beyond its header.
 - Define sidebar context in a separate non-component module so live component updates cannot split provider and consumer context identities.
+- Persist service activations (bots, copy trading, mining) to `public.service_connections` via `cloudSaveServiceConnection` and hydrate them in `cloudBootstrap`; the admin service-connection limit and cross-device activity depend on this table, and store bot/trader ids are text, not UUIDs.

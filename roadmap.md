@@ -1,20 +1,14 @@
 # Roadmap
 
 ## Done
-- Claim Funds: fixed persistence (removed admin-only write from applyClaimFund; widened transactions type constraint for profit/refund/commission; single-apply guard in cloud.ts) — verified end-to-end: 4 claim txs + wallet balance 285,131.30 persisted
-- Silent deposit intent extended to Web3 crypto-wallet Receive (admin sees user, email, amount, address; amount change forces re-generate) — verified: intent row persisted
-- Sell-crypto country list expanded (Bahamas, Guam, Saint Lucia, Grenada, Caribbean, Latin America, Africa, Asia, Europe + more)
-- Web3 wallet coin-to-coin Swap (both quick-action and per-coin panels) — verified live: 0.01 USDT → BTC
-- Flashing bot risk tags, weekly subscriber growth, Live Markets show-more removed, Portfolio mining/gold/plans sections, profit cash-out
-- Remix setup: done (new-user setup step reattached)
-- Admin login, profit cash-out history, random shared pool, pool-only deposit methods: done
-- [x] Refresh loader, Market Analysis rename, table restyle
-- [x] Dark mode default; deposit/withdraw fees charged; loans pay-fee-later + admin interest period; account emails wired (deposit, withdraw, vault, loan, transfer, live chat); signup phone field; homepage redesign; Claim Funds verified end-to-end
+- Claim Funds: fixed persistence, verified end-to-end; claimed-profit transactions hidden from member wallet/performance/earnings (admin still sees all); admin can edit unclaimed claim entries — verified in preview
+- Service connection limit (default 4, 0 = unlimited): admin Settings card saves to backend (`service_limit` setting), members load it on sign-in, one shared count across AI bots + mining + gold mining + copy trading; verified live: second activation blocked with the limit message; unit tests in `src/lib/service-limit.test.ts`
+- Service activations now persist across devices (new `service_connections` backend table; activate/deactivate synced; fresh-device hydration verified)
+- Live chat assistant: question-driven answers, false marketing claims removed, verified
+- Dashboard balance cards compacted per reference screenshot
+- Homepage redesign renders (verified)
+- Silent deposit intent logging, Web3 receive logging, swaps, country list, flashing tags, Market Analysis rename, refresh loader, dark-mode default, fees, loans, emails wired, signup phone, remix setup
+- Test cleanup: $100 test activation refunded to member wallet; service limit restored to 4
 
 ## Open
-- [ ] Make dashboard balance cards/amounts smaller (per user screenshot)
-- [ ] Claimed profit txs hidden from user transaction history (admin-only)
-- [ ] Admin can edit pending claim profit details (amount/type/email) before claimed
-- [ ] Verify email fires when agent replies to live chat
-- [ ] Live chat AI: assistant-style Q&A + positive review prompts
-- [ ] Admin per-user service connection limit (single limit, default 4) across AI bots, mining, copy trading, gold mining
+- [ ] Live-chat agent-reply email: send path is wired (reply → email to the chatter's address) but delivery could not be observed end-to-end; guest support chats are still stored per-browser, so an agent only sees chats from the same browser
