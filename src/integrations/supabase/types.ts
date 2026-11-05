@@ -669,6 +669,36 @@ export type Database = {
         }
         Relationships: []
       }
+      sent_emails: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          subject: string
+          to_email: string
+          user_id: string | null
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          subject?: string
+          to_email: string
+          user_id?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          subject?: string
+          to_email?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       service_connections: {
         Row: {
           active: boolean
@@ -845,6 +875,51 @@ export type Database = {
           prize_label?: string
           user_id?: string
           value?: number | null
+        }
+        Relationships: []
+      }
+      support_messages: {
+        Row: {
+          ai_reply: string | null
+          body: string
+          channel: string
+          chat_id: string
+          created_at: string
+          email: string
+          id: string
+          name: string
+          reply: string | null
+          status: string
+          subject: string
+          user_id: string | null
+        }
+        Insert: {
+          ai_reply?: string | null
+          body?: string
+          channel?: string
+          chat_id: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          reply?: string | null
+          status?: string
+          subject?: string
+          user_id?: string | null
+        }
+        Update: {
+          ai_reply?: string | null
+          body?: string
+          channel?: string
+          chat_id?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          reply?: string | null
+          status?: string
+          subject?: string
+          user_id?: string | null
         }
         Relationships: []
       }
