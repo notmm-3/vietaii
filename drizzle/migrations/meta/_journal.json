@@ -36,6 +36,13 @@
       "when": 1793814802391,
       "tag": "0004_create_service_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793860059096,
+      "tag": "0005_create_support_messages_and_sent_emails",
+      "breakpoints": true
     }
   ]
 }
