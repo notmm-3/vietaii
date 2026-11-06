@@ -66,9 +66,7 @@ export function LiveChat() {
       const mine = rows.filter((r) => r.chatId === latestChat);
       if (mine.every((r) => r.status === "closed")) {
         // Closed by an agent (or on another device): clear the visitor's copy.
-        if (mine.some((r) => r.chatId === state.chatId) || signedIn) {
-          setState((s) => (s.chatId === latestChat || signedIn && s.stage !== "topic" ? fresh(s.name, s.email) : s));
-        }
+        setState((s) => (s.chatId === latestChat ? fresh(s.name, s.email) : s));
         return;
       }
       setState((s) => {
