@@ -2172,7 +2172,7 @@ export const useStore = create<AppState>()(
             status: "open", createdAt: now(),
           }, ...s.supportMessages],
         });
-        if (firstInChat) supportReceipt(senderEmail, senderName, subject.trim().slice(0, 120), chatId);
+        void firstInChat; // emails are only sent when an agent replies
         return { ok: true };
       },
       replySupportMessage: (id, reply) => {
