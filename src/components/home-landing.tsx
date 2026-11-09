@@ -427,9 +427,9 @@ export function HomeLanding() {
               desc="Account safety depends on clear processes. These are the protections currently in place on VietAi accounts." />
             <div className="grid gap-4 sm:grid-cols-2">
               {[
-                { i: Mail, t: "Verified sign-up", d: "New accounts confirm their email address before access." },
+                { i: Mail, t: "Account communication", d: "Stay informed with account updates and support replies." },
                 { i: Fingerprint, t: "Identity verification (KYC)", d: "Document and selfie checks reviewed by our team." },
-                { i: FileCheck2, t: "Reviewed withdrawals", d: "Withdrawal requests are checked before they are processed." },
+                { i: FileCheck2, t: "Withdrawal tracking", d: "Follow withdrawal status and transaction details from your account." },
                 { i: Lock, t: "Session protection", d: "Encrypted connections and sign-out when the browser closes." },
               ].map((x, i) => (
                 <div key={x.t} className="reveal lift flex gap-4 rounded-xl border border-border/50 bg-card/40 p-5" style={{ transitionDelay: `${i * 70}ms` }}>

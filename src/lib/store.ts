@@ -1871,7 +1871,7 @@ export const useStore = create<AppState>()(
         const usd = amount * rate;
         set({
           cryptoWallets: { ...s.cryptoWallets, [uid2]: { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held - amount } },
-          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance + usd, totalDeposit: w.totalDeposit + usd } },
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance + usd } },
           cryptoTxs: [{ id: uid(), userId: uid2, kind: "to_trading", coin, amount, usd, status: "completed", createdAt: now() }, ...s.cryptoTxs],
         });
         syncCrypto(uid2, { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held - amount }, get().cryptoTxs);
@@ -1912,7 +1912,7 @@ export const useStore = create<AppState>()(
         const amount = usd / rate;
         const held = s.cryptoWallets[uid2]?.[coin] ?? 0;
         set({
-          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - usd, totalWithdrawal: w.totalWithdrawal + usd } },
+          wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - usd } },
           cryptoWallets: { ...s.cryptoWallets, [uid2]: { ...(s.cryptoWallets[uid2] ?? {}), [coin]: held + amount } },
           cryptoTxs: [{ id: uid(), userId: uid2, kind: "to_wallet", coin, amount, usd, status: "completed", createdAt: now() }, ...s.cryptoTxs],
         });

@@ -306,7 +306,7 @@ function CoinPage({ coin, price, change, onBack }: { coin: string; price: number
           {txs.map((t) => (
             <div key={t.id} className="flex items-center justify-between px-5 py-3 text-sm">
               <div>
-                <div className="font-medium capitalize">{t.kind.replace(/_/g, " ")}</div>
+                <div className="font-medium capitalize">{t.kind === "crypto_deposit" || t.kind === "to_wallet" ? "Receive" : t.kind === "crypto_withdraw" || t.kind === "to_trading" ? "Sent out" : "Swap"}</div>
                 <div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString()}</div>
               </div>
               <div className="text-right">

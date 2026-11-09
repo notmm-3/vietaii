@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,12 +10,30 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useStore } from "@/lib/store";
 import { EMAIL_TEMPLATES, renderCustomEmail } from "@/lib/email-templates";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { adminNotifyUsers, emailLogList, emailDeliveryEvents } from "@/lib/chat.functions";
 import { Send, Trash2, X } from "lucide-react";
 
 /** Admin: compose and send an email to one or many members, with live preview and a saved log. */
 export function SendEmailTab() {
   const users = useStore((s) => s.users);
-  const sent = useStore((s) => s.sentEmails);
+  const localSent = useStore((s) => s.sentEmails);
+  const [cloudSent, setCloudSent] = useState<typeof localSent>([]);
+  const sent = [...cloudSent, ...localSent.filter(e => !cloudSent.some(c => c.id === e.id))];
+  const sendReal = useServerFn(adminNotifyUsers);
+  const loadLog = useServerFn(emailLogList);
+  const loadEvents = useServerFn(emailDeliveryEvents);
+  const [events, setEvents] = useState<{ timestamp: string; recipient: string; event_type: string; status?: string }[]>([]);
+  const [eventError, setEventError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [event, setEvent] = useState("");
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const editor = useRef<HTMLDivElement>(null);
+  const refresh = async () => {
+    try { setCloudSent((await loadLog()).emails); const result = await loadEvents(); setEvents(result.events); setEventError(result.error); }
+    catch { toast.error("Could not load email history"); }
+  };
+  useEffect(() => { void refresh(); }, []);
   const sendEmail = useStore((s) => s.sendAdminEmail);
   const removeEmail = useStore((s) => s.deleteSentEmail);
 
@@ -29,12 +47,12 @@ export function SendEmailTab() {
   const members = users.filter((u) => u.role !== "admin");
   const filtered = members.filter((u) => `${u.fullName} ${u.email}`.toLowerCase().includes(search.toLowerCase()));
   const toggle = (email: string) =>
-    setRecipients((r) => (r.includes(email) ? r.filter((x) => x !== email) : [...r, email]));
+    setRecipients((r) => (r.includes(email) ? [] : [email]));
 
   const addExtra = () => {
     const list = extra.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
     if (!list.length) { toast.error("Enter a valid email address"); return; }
-    setRecipients((r) => Array.from(new Set([...r, ...list])));
+    setRecipients([list[0]]);
     setExtra("");
   };
 
@@ -49,28 +67,39 @@ export function SendEmailTab() {
   const previewName = users.find((u) => u.email.toLowerCase() === recipients[0])?.fullName;
   const html = useMemo(() => renderCustomEmail(subject, body, recipients.length === 1 ? previewName : undefined), [subject, body, recipients, previewName]);
 
-  const send = () => {
-    if (!recipients.length) { toast.error("Select at least one recipient"); return; }
-    let ok = 0; let err = "";
-    for (const to of recipients) {
-      const r = sendEmail({ to, subject, body, template: templateId === "none" ? undefined : templateId });
-      if (r.ok) ok++; else err = r.error ?? "Failed";
-    }
-    if (!ok) { toast.error(err); return; }
-    toast.success(`Email sent to ${ok} recipient${ok > 1 ? "s" : ""}`);
-    setSubject(""); setBody(""); setTemplateId("none"); setRecipients([]);
+  const send = async () => {
+    if (recipients.length !== 1) { toast.error("Select one recipient for this account update"); return; }
+    if (!event.trim()) { toast.error("Enter the account event or support request"); return; }
+    setSending(true);
+    try {
+      const email = recipients[0];
+      const member = users.find(u => u.email.toLowerCase() === email);
+      const result = await sendReal({ data: { recipients: [{ email, name: member?.fullName ?? "", userId: member?.id ?? null }],
+        subject, body, event, requestId: crypto.randomUUID() } });
+      if (!result.ok) { toast.error(result.error); return; }
+      toast.success("Email sent");
+      setSubject(""); setBody(""); setEvent(""); setRecipients([]);
+      await refresh();
+    } catch { toast.error("Email could not be sent. Check the details and try again."); }
+    finally { setSending(false); }
+  };
+
+  const reuse = (email: typeof localSent[number]) => {
+    setSubject(email.subject); setBody(email.body); setRecipients([email.to]); setTemplateId("none");
+    setEvent(""); setCollapsed(c => Array.from(new Set([...c, email.id])));
+    editor.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div ref={editor} className="grid gap-4 lg:grid-cols-2">
         <Card className="glass-card space-y-3 p-4 md:p-6">
           <div className="font-semibold">Send an email</div>
           <div>
             <div className="flex items-center justify-between">
               <Label>Recipients ({recipients.length})</Label>
               <div className="flex gap-2">
-                <Button size="sm" variant="ghost" className="h-7" onClick={() => setRecipients(Array.from(new Set([...recipients, ...members.map((u) => u.email.toLowerCase())])))}>Select all</Button>
+                
                 <Button size="sm" variant="ghost" className="h-7" onClick={() => setRecipients([])}>Clear</Button>
               </div>
             </div>
@@ -88,7 +117,7 @@ export function SendEmailTab() {
               })}
             </div>
             <div className="mt-2 flex gap-2">
-              <Input placeholder="Add other emails (comma separated)" value={extra} onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addExtra(); }} />
+              <Input placeholder="Recipient email" value={extra} onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addExtra(); }} />
               <Button variant="outline" onClick={addExtra}>Add</Button>
             </div>
             {recipients.length > 0 && (
@@ -112,10 +141,11 @@ export function SendEmailTab() {
               </SelectContent>
             </Select>
           </div>
+          <div><Label>Account event or support request</Label><Input value={event} onChange={e => setEvent(e.target.value)} placeholder="Deposit confirmation, loan status, or support request" /></div>
           <div><Label>Subject</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} /></div>
           <div><Label>Message</Label><Textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} /></div>
-          <Button className="w-full gradient-primary text-primary-foreground" onClick={send}>
-            <Send className="mr-2 h-4 w-4" /> Send to {recipients.length || 0} recipient{recipients.length === 1 ? "" : "s"}
+          <Button className="w-full gradient-primary text-primary-foreground" disabled={sending} onClick={() => void send()}>
+            <Send className="mr-2 h-4 w-4" /> {sending ? "Sending…" : "Send to"} {recipients.length || 0} recipient{recipients.length === 1 ? "" : "s"}
           </Button>
         </Card>
 
@@ -137,17 +167,19 @@ export function SendEmailTab() {
               <div className="flex flex-wrap items-center gap-2">
                 <div className="font-medium">{e.subject}</div>
                 <Badge variant="outline">{e.to}</Badge>
+                <Button size="sm" variant="outline" onClick={() => reuse(e)}>Use</Button>
                 {e.template && <Badge variant="outline" className="text-primary">{e.template}</Badge>}
                 <Button size="sm" variant="outline" className="ml-auto h-8 text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; removeEmail(e.id); toast.success("Removed from log"); }}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
-              <div className="mt-1 whitespace-pre-wrap text-muted-foreground">{e.body}</div>
+              {!collapsed.includes(e.id) && <div className="mt-1 whitespace-pre-wrap text-muted-foreground">{e.body}</div>}
               <div className="mt-1 text-[11px] text-muted-foreground">{new Date(e.createdAt).toLocaleString()}</div>
             </div>
           ))}
         </div>
       </Card>
+      <Card className="glass-card p-4"><div className="mb-3 font-semibold">Website email delivery activity</div>{eventError && <p>{eventError}</p>}{events.map((e, i) => <div key={`${e.timestamp}-${i}`} className="border-b border-border py-2 text-sm"><span>{e.recipient}</span> · <Badge variant="outline">{e.event_type}</Badge> {e.status} <span className="text-muted-foreground">{new Date(e.timestamp).toLocaleString()}</span></div>)}</Card>
     </div>
   );
 }

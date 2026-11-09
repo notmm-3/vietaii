@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AdminSupportInbox } from "@/components/admin-support-inbox";
 import { useEffect, useState, type ReactElement } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
