@@ -1,6 +1,8 @@
 # Roadmap
 
 ## Live chat + admin messaging (current)
+- [ ] Latest: real single-recipient account email sending, reuse sent email in editor and collapse its details
+- [ ] Latest: replace selected homepage confirmation/reviewed-withdrawal wording without weakening email confirmation
 - [ ] DB: `support_messages` + `sent_emails` tables with RLS/grants
 - [ ] `src/lib/chat.functions.ts`: guest/member send, member/guest fetch, admin list/reply/close, email-log list
 - [ ] Log every website email to `sent_emails` (notify.functions deliver + support receipt)
