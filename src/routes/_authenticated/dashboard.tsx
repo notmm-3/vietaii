@@ -93,7 +93,7 @@ function Dashboard() {
               : <Badge className="bg-destructive/15 text-destructive">Unverified</Badge>}
           </div>
           <div className="mt-1 text-xs text-muted-foreground">Your available funds</div>
-          <div className={`mt-2 break-all font-bold gradient-text ${moneySizeClass(wallet.balance, "text-2xl")}`}>{fmtUsd(wallet.balance)}</div>
+          <div className={`mt-2 break-all font-bold gradient-text ${moneySizeClass(wallet.balance, "text-xl")}`}>{fmtUsd(wallet.balance)}</div>
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
             <Badge variant="outline" className="border-success/40 bg-success/10 text-success">Available for Withdrawal</Badge>
             {user.verified && kycStatus === "verified" && <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary"><CheckCircle2 className="mr-1 h-3 w-3" />Verified Account</Badge>}
@@ -244,7 +244,7 @@ function StatCard({ label, value, icon: Icon, tone, note, action }: { label: str
         <div className="text-xs text-muted-foreground">{label}</div>
         <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${cls[tone]}`}><Icon className="h-3.5 w-3.5" /></div>
       </div>
-      <div className={`mt-1.5 break-all font-bold ${moneySizeClass(parseFloat(value.replace(/[^0-9.-]/g, "")) || 0, "text-xl")}`}>{value}</div>
+      <div className={`mt-1.5 break-all font-bold ${moneySizeClass(parseFloat(value.replace(/[^0-9.-]/g, "")) || 0, "text-base")}`}>{value}</div>
       <div className="mt-1 text-[10px] text-muted-foreground">{note}</div>
       {action}
     </Card>
