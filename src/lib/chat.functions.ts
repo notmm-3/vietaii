@@ -196,33 +196,49 @@ export const emailLogDelete = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Admin: send a real email + in-app-style log to individually selected members. */
+/** Sends one expected account/support update, never a mailing-list campaign. */
 export const adminNotifyUsers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({
-    recipients: z.array(z.object({ email: z.string().email().max(255), name: z.string().max(120).default(""), userId: z.string().nullable().default(null) })).min(1).max(200),
-    subject: z.string().min(1).max(120),
-    body: z.string().min(1).max(4000),
+    recipients: z.array(z.object({ email: z.string().email().max(255), name: z.string().max(120).default(""), userId: z.string().nullable().default(null) })).length(1),
+    subject: z.string().min(1).max(120), body: z.string().min(1).max(4000),
+    event: z.string().min(5).max(300), requestId: z.string().uuid(),
   }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const recipient = data.recipients[0];
+    if (!recipient) throw new Error("Select a recipient");
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-    let sent = 0;
-    for (const r of data.recipients) {
-      await supabaseAdmin.from("sent_emails").insert({ user_id: r.userId, to_email: r.email, subject: data.subject, body: data.body, kind: "admin_message" });
-      try {
-        const res = await sendTemplateEmail("account-notification", r.email, {
-          templateData: {
-            title: data.subject, name: r.name || undefined, message: data.body,
-            ctaLabel: "Open VietAi", ctaUrl: "https://vietai.dev/dashboard",
-          },
-          idempotencyKey: `admin-msg-${r.email}-${Date.now()}`,
-        });
-        if (res.sent) sent++;
-      } catch (e) {
-        console.error("[admin-notify] email failed", e);
-      }
+    try {
+      const result = await sendTemplateEmail("account-notification", recipient.email, {
+        templateData: { title: data.subject, name: recipient.name || undefined, message: data.body,
+          rows: [{ label: "Regarding", value: data.event }],
+          ctaLabel: "Open VietAi", ctaUrl: "https://vietai.dev/support" },
+        idempotencyKey: `admin-account-${data.requestId}`,
+      });
+      if (!result.sent) return { ok: false, sent: 0, total: 1, error: "This recipient has unsubscribed or cannot receive app emails." };
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await supabaseAdmin.from("sent_emails").insert({ user_id: recipient.userId, to_email: recipient.email,
+        subject: data.subject, body: data.body, kind: "account_update" });
+      return { ok: true, sent: 1, total: 1, error: "" };
+    } catch (error) {
+      console.error("[admin-email] send failed", error);
+      const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+      return { ok: false, sent: 0, total: 1, error: code === "domain_not_verified" ? "Sender verification is pending."
+        : code === "emails_disabled" ? "App emails are disabled."
+        : code === "rate_limited" ? "Email sending limit reached. Try again later." : "Email could not be sent. Please try again later." };
     }
-    return { ok: true, sent, total: data.recipients.length };
+  });
+
+export const emailDeliveryEvents = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAdmin(context);
+    const apiKey = process.env['LOVABLE_API_KEY'];
+    if (!apiKey) return { events: [], error: "Email sending is not configured." };
+    try {
+      const { listEmailLogs } = await import('@lovable.dev/email-js');
+      const result = await listEmailLogs({ limit: 100 }, { apiKey });
+      return { events: result.data, error: "" };
+    } catch { return { events: [], error: "Email delivery activity is temporarily unavailable." }; }
   });
