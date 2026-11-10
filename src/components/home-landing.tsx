@@ -14,7 +14,7 @@ import { useStore } from "@/lib/store";
 import {
   ShieldCheck, Zap, Bot, Copy, BarChart3, PieChart, Globe,
   ArrowRight, Check, Star, Users, Award, LineChart, Lock, Rocket, TrendingUp,
-  Cpu, Menu, X, Building2, Layers, GraduationCap, Activity, Server, Mail, Fingerprint, FileCheck2,
+  Cpu, Menu, X, Building2, Layers, GraduationCap, Activity, Server, Mail, FileCheck2,
 } from "lucide-react";
 import nycImg from "@/assets/home-hero-nyc.jpg";
 import marketsImg from "@/assets/home-markets.jpg";
