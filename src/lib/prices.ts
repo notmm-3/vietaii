@@ -107,20 +107,7 @@ export function useLiveRates(base: Record<string, number>) {
     void load();
     const unsub = useCurrency.subscribe((s, p) => { if (s.crypto !== p.crypto) void load(); });
     const refresh = setInterval(() => void load(), 60000);
-    const tick = setInterval(() => {
-      setRates((prev) => {
-        const next: Record<string, LiveRate> = {};
-        for (const [c, r] of Object.entries(prev)) {
-          if (c === "USDT") { next[c] = r; continue; }
-          const drift = (Math.random() - 0.5) * 0.0016;
-          const price = Math.max(0.000001, r.price * (1 + drift));
-          next[c] = { price, change24h: r.change24h + drift * 100, dir: drift > 0 ? 1 : -1 };
-        }
-        return next;
-      });
-    }, 3000);
-
-    return () => { cancelled = true; unsub(); clearInterval(refresh); clearInterval(tick); };
+    return () => { cancelled = true; unsub(); clearInterval(refresh); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

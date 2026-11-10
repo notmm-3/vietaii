@@ -9,9 +9,9 @@
 - [x] LiveChat: self-help option chips, standalone final "received" message ending conversation, minimize + close, cloud sync across devices, emails only on agent reply
 - [x] Admin SupportTab: cloud-backed, shows closed chats, reply emails user
 - [x] Admin SendEmailTab: real sending via account email + cloud email log + per-user selection
-- [ ] Activity across devices for admin/users
+- [x] Activity across devices for admin/users
 - [x] Vault deposits labelled "Vault deposit" in admin, credit vault balance; vault history shows Receive/Sent
-- [ ] Vault USD value follows live coin price (no drifting)
+- [x] Vault USD value follows live coin price (no drifting)
 - [x] Vault deposits excluded from Total Deposit
 - [x] Smaller dashboard stat amounts
 - [ ] Verify: typecheck/build, member+guest chat round-trip, admin reply email hook

@@ -1,3 +1,4 @@
+import { ActivityFeed } from "@/components/activity-feed";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -100,6 +101,7 @@ function Page() {
         <Button className="gradient-primary text-primary-foreground" onClick={() => { updateProfile({ fullName: nameLocked ? user.fullName : fullName, phone, twoFA }); toast.success("Profile updated"); }}>Save Changes</Button>
       </Card>
       <CurrencyPreference />
+      <ActivityFeed />
     </div>
   );
 }

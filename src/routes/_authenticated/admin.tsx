@@ -1,3 +1,4 @@
+import { ActivityFeed } from "@/components/activity-feed";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AdminSupportInbox } from "@/components/admin-support-inbox";
 import { useEffect, useState, type ReactElement } from "react";
@@ -75,6 +76,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
     { id: "spin", label: "Spin & Win", icon: TicketPercent, render: () => <SpinTab /> },
     { id: "reviews", label: "Reviews", icon: Star, render: () => <ReviewsTab /> },
     { id: "notifs", label: "Notifications", icon: Bell, render: () => <NotifsTab /> },
+    { id: "activity", label: "Account Activity", icon: MessagesSquare, render: () => <ActivityFeed all /> },
     { id: "support", label: "Support Inbox", icon: MessagesSquare, render: () => <><AdminSupportInbox /><div className="mt-6 text-sm font-semibold text-muted-foreground">Support tickets (this device)</div><SupportTab /></> },
   ]},
   { group: "System", items: [

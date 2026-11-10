@@ -43,6 +43,13 @@
       "when": 1793860059096,
       "tag": "0005_create_support_messages_and_sent_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794295817492,
+      "tag": "0006_account_activity",
+      "breakpoints": true
     }
   ]
 }

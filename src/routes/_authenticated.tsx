@@ -1,3 +1,4 @@
+import { ActivityLogger } from "@/components/activity-feed";
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
@@ -42,6 +43,7 @@ function Layout() {
   if (pathname.startsWith("/admin") && user.role === "admin") {
     return (
       <AdminShell>
+        <ActivityLogger />
         <Outlet />
       </AdminShell>
     );
@@ -53,6 +55,7 @@ function Layout() {
         <AppSidebar />
         <SidebarInset className="flex flex-1 flex-col">
           <TopBar />
+          <ActivityLogger />
           <main className={`app-page-content${hideHeaders ? " hide-page-headers" : ""} w-full min-w-0 flex-1 px-3 py-4 md:p-6`}>
             <Outlet />
           </main>
