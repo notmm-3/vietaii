@@ -1,3 +1,4 @@
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -428,7 +429,6 @@ export function HomeLanding() {
             <div className="grid gap-4 sm:grid-cols-2">
               {[
                 { i: Mail, t: "Account communication", d: "Stay informed with account updates and support replies." },
-                { i: Fingerprint, t: "Identity verification (KYC)", d: "Document and selfie checks reviewed by our team." },
                 { i: FileCheck2, t: "Withdrawal tracking", d: "Follow withdrawal status and transaction details from your account." },
                 { i: Lock, t: "Session protection", d: "Encrypted connections and sign-out when the browser closes." },
               ].map((x, i) => (
@@ -455,20 +455,25 @@ export function HomeLanding() {
                 <span className="text-xs text-muted-foreground">· {published.length} reviews</span>
               </div>
             </div>
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {reviews.map((t, i) => (
-                <Card key={t.id} className="reveal lift glass-card relative flex flex-col p-7" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
-                  <span className="h-display pointer-events-none absolute right-6 top-2 text-6xl leading-none text-primary/15">"</span>
-                  <div className="flex text-warning">{[1, 2, 3, 4, 5].map((s) => <Star key={s} className={`h-4 w-4 ${s <= t.rating ? "fill-current" : "opacity-25"}`} />)}</div>
-                  {t.title && <div className="h-display mt-4 font-semibold">{t.title}</div>}
-                  <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{t.body}</p>
-                  <div className="mt-6 flex items-center gap-3 border-t border-border/50 pt-4">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full gradient-primary text-sm font-semibold text-primary-foreground">{t.name.charAt(0).toUpperCase()}</div>
-                    <div className="min-w-0"><div className="truncate text-sm font-medium">{t.name}</div><div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "short" })}</div></div>
-                  </div>
-                </Card>
-              ))}
-            </div>
+            <Carousel opts={{ align: "start", loop: true }} className="reveal mx-auto max-w-5xl">
+              <CarouselContent>
+                {reviews.map((t) => (
+                  <CarouselItem key={t.id} className="md:basis-1/2 lg:basis-1/3">
+                    <Card className="glass-card flex h-full flex-col p-7">
+                      <div className="flex text-warning">{[1, 2, 3, 4, 5].map((s) => <Star key={s} className={`h-4 w-4 ${s <= t.rating ? "fill-current" : "opacity-25"}`} />)}</div>
+                      {t.title && <div className="h-display mt-4 font-semibold">{t.title}</div>}
+                      <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{t.body}</p>
+                    </Card>
+                    <div className="mt-3 flex items-center gap-3 px-2">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full gradient-primary text-sm font-semibold text-primary-foreground">{t.name.charAt(0).toUpperCase()}</div>
+                      <div className="min-w-0"><div className="truncate text-sm font-medium">{t.name}</div><div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "short" })}</div></div>
+                    </div>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <CarouselPrevious className="hidden md:flex" />
+              <CarouselNext className="hidden md:flex" />
+            </Carousel>
             <div className="mt-10 text-center">
               <Button asChild variant="outline"><Link to="/reviews">Read all reviews & leave yours</Link></Button>
             </div>
