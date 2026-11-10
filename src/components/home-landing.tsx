@@ -459,7 +459,7 @@ export function HomeLanding() {
               <CarouselContent>
                 {reviews.map((t) => (
                   <CarouselItem key={t.id} className="md:basis-1/2 lg:basis-1/3">
-                    <Card className="glass-card flex h-full flex-col p-7">
+                    <Card className="glass-card flex min-h-[220px] flex-col p-7">
                       <div className="flex text-warning">{[1, 2, 3, 4, 5].map((s) => <Star key={s} className={`h-4 w-4 ${s <= t.rating ? "fill-current" : "opacity-25"}`} />)}</div>
                       {t.title && <div className="h-display mt-4 font-semibold">{t.title}</div>}
                       <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{t.body}</p>
