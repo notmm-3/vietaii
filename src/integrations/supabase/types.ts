@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_activity: {
+        Row: {
+          created_at: string
+          detail: string
+          device: string
+          id: string
+          kind: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detail?: string
+          device?: string
+          id?: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detail?: string
+          device?: string
+          id?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       bot_activations: {
         Row: {
           activated_at: string | null
