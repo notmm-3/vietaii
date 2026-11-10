@@ -15,3 +15,5 @@
 - [ ] Vault deposits excluded from Total Deposit
 - [ ] Smaller dashboard stat amounts
 - [ ] Verify: typecheck/build, member+guest chat round-trip, admin reply email hook
+- [ ] Remove homepage KYC card; reviews as sliding carousel with info below
+- [ ] Bulk email: not allowed via app emails (marketing) — individual only
