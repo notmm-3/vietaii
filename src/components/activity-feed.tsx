@@ -64,7 +64,7 @@ export function ActivityFeed({ all = false }: { all?: boolean }) {
     catch (e) { setErr(e instanceof Error ? e.message : "Could not load activity"); setRows([]); }
   };
   useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [all]);
-  const who = (id: string) => { const u = users.find((x) => x.id === id); return u ? `${u.name} · ${u.email}` : id.slice(0, 8); };
+  const who = (id: string) => { const u = users.find((x) => x.id === id); return u ? `${u.fullName} · ${u.email}` : id.slice(0, 8); };
 
   return (
     <Card className="glass p-5">
