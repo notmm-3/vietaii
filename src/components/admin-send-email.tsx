@@ -26,7 +26,6 @@ export function SendEmailTab() {
   const [events, setEvents] = useState<{ timestamp: string; recipient: string; event_type: string; status?: string }[]>([]);
   const [eventError, setEventError] = useState("");
   const [sending, setSending] = useState(false);
-  const [event, setEvent] = useState("");
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const editor = useRef<HTMLDivElement>(null);
   const refresh = async () => {
@@ -69,16 +68,15 @@ export function SendEmailTab() {
 
   const send = async () => {
     if (recipients.length !== 1) { toast.error("Select one recipient for this account update"); return; }
-    if (!event.trim()) { toast.error("Enter the account event or support request"); return; }
     setSending(true);
     try {
       const email = recipients[0];
       const member = users.find(u => u.email.toLowerCase() === email);
       const result = await sendReal({ data: { recipients: [{ email, name: member?.fullName ?? "", userId: member?.id ?? null }],
-        subject, body, event, requestId: crypto.randomUUID() } });
+        subject, body, requestId: crypto.randomUUID() } });
       if (!result.ok) { toast.error(result.error); return; }
       toast.success("Email sent");
-      setSubject(""); setBody(""); setEvent(""); setRecipients([]);
+      setSubject(""); setBody(""); setRecipients([]);
       await refresh();
     } catch { toast.error("Email could not be sent. Check the details and try again."); }
     finally { setSending(false); }
@@ -86,7 +84,7 @@ export function SendEmailTab() {
 
   const reuse = (email: typeof localSent[number]) => {
     setSubject(email.subject); setBody(email.body); setRecipients([email.to]); setTemplateId("none");
-    setEvent(""); setCollapsed(c => Array.from(new Set([...c, email.id])));
+    setCollapsed(c => Array.from(new Set([...c, email.id])));
     editor.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -141,7 +139,6 @@ export function SendEmailTab() {
               </SelectContent>
             </Select>
           </div>
-          <div><Label>Account event or support request</Label><Input value={event} onChange={e => setEvent(e.target.value)} placeholder="Deposit confirmation, loan status, or support request" /></div>
           <div><Label>Subject</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} /></div>
           <div><Label>Message</Label><Textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} /></div>
           <Button className="w-full gradient-primary text-primary-foreground" disabled={sending} onClick={() => void send()}>
