@@ -202,7 +202,7 @@ export const adminNotifyUsers = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({
     recipients: z.array(z.object({ email: z.string().email().max(255), name: z.string().max(120).default(""), userId: z.string().nullable().default(null) })).length(1),
     subject: z.string().min(1).max(120), body: z.string().min(1).max(4000),
-    event: z.string().min(5).max(300), requestId: z.string().uuid(),
+    event: z.string().max(300).optional(), requestId: z.string().uuid(),
   }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
@@ -212,8 +212,7 @@ export const adminNotifyUsers = createServerFn({ method: "POST" })
     try {
       const result = await sendTemplateEmail("account-notification", recipient.email, {
         templateData: { title: data.subject, name: recipient.name || undefined, message: data.body,
-          rows: [{ label: "Regarding", value: data.event }],
-          ctaLabel: "Open VietAi", ctaUrl: "https://vietai.dev/support" },
+          ctaLabel: "Open VietAi", ctaUrl: "https://www.vietai.dev/dashboard" },
         idempotencyKey: `admin-account-${data.requestId}`,
       });
       if (!result.sent) return { ok: false, sent: 0, total: 1, error: "This recipient has unsubscribed or cannot receive app emails." };

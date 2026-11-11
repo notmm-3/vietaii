@@ -1,5 +1,5 @@
 import React from 'react'
-import { Body, Button, Container, Head, Heading, Hr, Html, Preview, Section, Text } from '@react-email/components'
+import { Body, Button, Container, Head, Heading, Html, Link, Preview, Section, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
 
 interface Row { label: string; value: string }
@@ -12,34 +12,51 @@ interface Props {
   ctaUrl?: string
 }
 
-const Email = ({ name, title, message, rows, ctaLabel, ctaUrl }: Props) => (
-  <Html lang="en" dir="ltr">
-    <Head />
-    <Preview>{title || 'Account update from VietAi'}</Preview>
-    <Body style={main}>
-      <Container style={container}>
-        <Text style={brand}>VietAi</Text>
-        <Heading style={h1}>{title || 'Account update'}</Heading>
-        <Text style={text}>{name ? `Hi ${name},` : 'Hi there,'}</Text>
-        {message ? <Text style={text}>{message}</Text> : null}
-        {rows && rows.length > 0 ? (
-          <Section style={box}>
-            {rows.map((r, i) => (
-              <Text key={i} style={row}><span style={label}>{r.label}: </span><strong>{r.value}</strong></Text>
-            ))}
+/** Matches the admin email preview (header band, card body, help footer). */
+const Email = ({ name, title, message, rows, ctaLabel, ctaUrl }: Props) => {
+  const paras = (message || '').split(/\n{2,}/).filter(Boolean)
+  return (
+    <Html lang="en" dir="ltr">
+      <Head />
+      <Preview>{title || 'Account update from VietAi'}</Preview>
+      <Body style={main}>
+        <Container style={card}>
+          <Section style={header}>
+            <Text style={brand}>VietAi</Text>
+            <Text style={tagline}>AI-powered trading &amp; investing</Text>
           </Section>
-        ) : null}
-        {ctaUrl ? <Button href={ctaUrl} style={button}>{ctaLabel || 'Open your dashboard'}</Button> : null}
-        <Hr style={hr} />
-        <Text style={footer}>If you didn't make this request, please contact VietAi support right away.</Text>
-      </Container>
-    </Body>
-  </Html>
-)
+          <Section style={content}>
+            <Heading style={h1}>{title || 'Account update'}</Heading>
+            <Text style={intro}>{name ? `Hi ${name},` : 'Hi there,'}</Text>
+            {paras.map((p, i) => (
+              <Text key={i} style={text}>
+                {p.split('\n').map((line, j) => (<React.Fragment key={j}>{j > 0 ? <br /> : null}{line}</React.Fragment>))}
+              </Text>
+            ))}
+            {rows && rows.length > 0 ? (
+              <Section style={box}>
+                {rows.map((r, i) => (
+                  <Text key={i} style={row}><span style={label}>{r.label}: </span><strong>{r.value}</strong></Text>
+                ))}
+              </Section>
+            ) : null}
+            {ctaUrl ? <Section style={{ marginTop: '24px' }}><Button href={ctaUrl} style={button}>{ctaLabel || 'Open VietAi'}</Button></Section> : null}
+          </Section>
+          <Section style={foot}>
+            <Text style={footer}>
+              Need help? Contact <Link href="mailto:support@vietai.dev" style={{ color: '#2563eb' }}>support@vietai.dev</Link>.<br />
+              © {new Date().getFullYear()} VietAi. Trading involves risk.
+            </Text>
+          </Section>
+        </Container>
+      </Body>
+    </Html>
+  )
+}
 
 export const template = {
   component: Email,
-  subject: (d: Record<string, any>) => (d.title ? `${d.title} — VietAi` : 'Account update — VietAi'),
+  subject: (d: Record<string, any>) => d.title || 'Account update — VietAi',
   displayName: 'Account notification',
   previewData: {
     name: 'Jane', title: 'Deposit approved', message: 'Your deposit has been confirmed and added to your balance.',
@@ -48,14 +65,18 @@ export const template = {
   },
 } satisfies TemplateEntry
 
-const main = { backgroundColor: '#ffffff', fontFamily: 'Arial, Helvetica, sans-serif' }
-const container = { padding: '28px 24px', maxWidth: '560px' }
-const brand = { color: '#2563eb', fontSize: '18px', fontWeight: 700, margin: '0 0 16px' }
-const h1 = { color: '#0f172a', fontSize: '22px', margin: '0 0 16px' }
-const text = { color: '#334155', fontSize: '15px', lineHeight: '24px', margin: '0 0 12px' }
-const box = { backgroundColor: '#f1f5f9', borderRadius: '10px', padding: '12px 16px', margin: '8px 0 20px' }
+const main = { backgroundColor: '#ffffff', fontFamily: 'Inter, Segoe UI, Arial, sans-serif', color: '#0f172a', padding: '32px 12px' }
+const card = { maxWidth: '560px', borderRadius: '16px', overflow: 'hidden', border: '1px solid #e2e8f0' }
+const header = { backgroundColor: '#2563eb', backgroundImage: 'linear-gradient(135deg,#2563eb,#0ea5e9)', padding: '24px 28px' }
+const brand = { fontSize: '20px', fontWeight: 700, color: '#ffffff', margin: 0 }
+const tagline = { fontSize: '12px', color: '#dbeafe', margin: '2px 0 0' }
+const content = { padding: '28px' }
+const h1 = { margin: '0 0 8px', fontSize: '20px', fontWeight: 700, color: '#0f172a' }
+const intro = { margin: '0 0 18px', fontSize: '14px', lineHeight: '22px', color: '#475569' }
+const text = { margin: '0 0 14px', fontSize: '14px', lineHeight: '22px', color: '#334155' }
+const box = { backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '10px 14px' }
 const row = { color: '#0f172a', fontSize: '14px', margin: '4px 0' }
 const label = { color: '#64748b' }
-const button = { backgroundColor: '#2563eb', color: '#ffffff', borderRadius: '8px', padding: '12px 20px', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }
-const hr = { borderColor: '#e2e8f0', margin: '24px 0 12px' }
-const footer = { color: '#94a3b8', fontSize: '12px' }
+const button = { backgroundColor: '#2563eb', color: '#ffffff', borderRadius: '10px', padding: '12px 22px', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }
+const foot = { padding: '20px 28px', backgroundColor: '#f8fafc' }
+const footer = { fontSize: '12px', color: '#64748b', lineHeight: '18px', margin: 0 }
