@@ -85,22 +85,49 @@ export const deleteClaimFund = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Signed-in user: claim the fund set up for their email (once). Returns null when nothing to claim. */
+/** Signed-in user: atomically claims once and credits the cloud wallet on the first eligible sign-in. */
 export const claimMyFund = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { data, error } = await context.supabase.rpc("claim_my_fund");
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    return fundSchema.omit({ email: true }).parse(data);
+  });
+
+/** Sends a fixed, member-specific diversification notice for one Claim Funds entry. */
+export const sendClaimFundNotice = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ email: z.string().email(), requestId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: profile } = await supabaseAdmin
-      .from("profiles")
-      .select("email")
-      .eq("id", (context as Ctx).userId)
-      .maybeSingle();
-    const email = profile?.email?.trim().toLowerCase();
-    if (!email) return null;
+    const email = data.email.trim().toLowerCase();
     const map = await readAll(supabaseAdmin);
     const entry = map[email];
-    if (!entry || entry.claimed) return null;
-    map[email] = { ...entry, claimed: true };
-    await writeAll(supabaseAdmin, map);
-    return { balance: entry.balance, profit: entry.profit, deposit: entry.deposit, withdrawal: entry.withdrawal, bonus: entry.bonus } as ClaimFund;
+    if (!entry) throw new Error("This Claim Funds entry no longer exists");
+    const { data: profile } = await supabaseAdmin.from("profiles").select("id, full_name").eq("email", email).maybeSingle();
+    const subject = "Diversification information for your VietAi account";
+    const message = "Before claiming, withdrawing or reinvesting profits, take time to review how your funds are allocated. Diversifying across different assets and avoiding concentration in one product may help manage risk, but it does not guarantee profits or prevent losses. Only make decisions that suit your financial circumstances and risk tolerance.";
+    try {
+      const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+      const result = await sendTemplateEmail("account-notification", email, {
+        templateData: {
+          name: profile?.full_name || undefined,
+          title: subject,
+          message,
+          rows: [{ label: "Account", value: email }, { label: "Claim status", value: entry.claimed ? "Claimed" : "Available to claim" }],
+          ctaLabel: "Review your account",
+          ctaUrl: "https://vietai.dev/dashboard",
+        },
+        idempotencyKey: `claim-diversification-${data.requestId}`,
+      });
+      if (!result.sent) return { ok: false, error: "This recipient has unsubscribed or cannot receive app emails." };
+      await supabaseAdmin.from("sent_emails").insert({ user_id: profile?.id ?? null, to_email: email, subject, body: message, kind: "claim_diversification" });
+      return { ok: true, error: "" };
+    } catch (error) {
+      console.error("[claim-funds] diversification email failed", error);
+      const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+      return { ok: false, error: code === "emails_disabled" ? "App emails are disabled." : code === "domain_not_verified" ? "Sender verification is pending." : "Email could not be sent. Check delivery activity and try again." };
+    }
   });

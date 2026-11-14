@@ -610,6 +610,7 @@ type AppState = {
     botActivations?: BotActivation[];
     copyPositions?: CopyPos[];
     miningContracts?: MiningContract[];
+    kyc?: Record<string, KycSubmission>;
   }) => void;
 
   ensureWallet: (userId: string) => Wallet;
@@ -1126,6 +1127,7 @@ export const useStore = create<AppState>()(
           transactions: merged,
           cryptoWallets,
           cryptoTxs: mergedCryptoTxs,
+          kyc: { ...s.kyc, ...(payload.kyc ?? {}) },
           ...(conns
             ? { walletConnections: [...conns, ...s.walletConnections.filter((c) => !conns.some((x) => x.id === c.id))] }
             : {}),
