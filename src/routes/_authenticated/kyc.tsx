@@ -364,7 +364,7 @@ function Page() {
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <Label>Document type</Label>
-                  <Select value={form.docType} onValueChange={(v) => setForm({ ...form, docType: v, idBack: "" })}>
+                  <Select value={form.docType} onValueChange={(v) => setForm({ ...form, docType: v, idBack: null })}>
                     <SelectTrigger><SelectValue placeholder="Select a document" /></SelectTrigger>
                     <SelectContent>
                       {DOC_TYPES.map((d) => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}
