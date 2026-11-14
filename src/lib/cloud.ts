@@ -82,10 +82,14 @@ let claimInFlight: Promise<unknown> | null = null;
 function claimFundOnce(): Promise<unknown> {
   if (!claimInFlight) {
     claimInFlight = claimMyFund({})
-      .then((fund) => {
+      .then(async (fund) => {
         if (fund) {
-          const uid2 = useStore.getState().currentUserId;
-          if (uid2) useStore.getState().applyClaimFund(uid2, fund);
+          // The server has already credited the wallet and written the transactions.
+          // Hydrate them instead of applying a second optimistic credit locally.
+          const payload = await cloudBootstrap();
+          useStore.getState().hydrateCloud(payload);
+          const total = fund.balance + fund.profit + fund.deposit + fund.bonus;
+          void import("sonner").then(({ toast }) => toast.success(`$${total.toLocaleString()} claim fund added to your account`));
         }
       })
       .catch(() => { /* no claim fund — ignore */ })

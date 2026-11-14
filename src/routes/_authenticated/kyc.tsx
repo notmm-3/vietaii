@@ -1,4 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
+import { submitKycVerification } from "@/lib/kyc.functions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -177,7 +180,7 @@ function SelfieCapture({ value, onCapture }: { value: string; onCapture: (dataUr
   );
 }
 
-function FileTile({ label, hint, value, onChange }: { label: string; hint: string; value: string; onChange: (v: string) => void }) {
+function FileTile({ label, hint, value, onChange }: { label: string; hint: string; value: string; onChange: (file: File) => void }) {
   const id = `file-${label.replace(/\s+/g, "-").toLowerCase()}`;
   return (
     <label htmlFor={id} className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-5 text-center transition ${value ? "border-success/60 bg-success/5" : "border-border hover:border-primary/60 hover:bg-muted/40"}`}>
@@ -189,16 +192,29 @@ function FileTile({ label, hint, value, onChange }: { label: string; hint: strin
         type="file"
         accept="image/*,application/pdf"
         className="sr-only"
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) onChange(f.name); }}
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) onChange(f); }}
       />
     </label>
   );
+}
+
+async function uploadKycDocument(userId: string, file: File) {
+  const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+  if (!allowed.includes(file.type)) throw new Error(`${file.name}: use a JPG, PNG, WebP or PDF file`);
+  if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name}: files must be 10 MB or smaller`);
+  const extension = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage.from("kyc-documents").upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw new Error(error.message);
+  return path;
 }
 
 function Page() {
   const user = useStore((s) => s.currentUser())!;
   const kyc = useStore((s) => s.kyc[user.id]);
   const submitKyc = useStore((s) => s.submitKyc);
+  const submitVerification = useServerFn(submitKycVerification);
+  const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({
     firstName: user.fullName.split(" ")[0] ?? "",
@@ -206,8 +222,8 @@ function Page() {
     phone: user.phone ?? "",
     address: "",
     docType: "passport",
-    idFront: "",
-    idBack: "",
+    idFront: null as File | null,
+    idBack: null as File | null,
     selfie: "",
   });
 
@@ -231,20 +247,48 @@ function Page() {
     : step === 2 ? !!form.selfie
     : true;
 
-  const handleSubmit = () => {
-    const res = submitKyc({
-      firstName: form.firstName,
-      lastName: form.lastName,
-      email: user.email,
-      phone: form.phone,
-      address: form.address,
-      idImage: form.idFront,
-      idBack: form.idBack || undefined,
-      docType: doc.label,
-      selfie: form.selfie,
-    });
-    if (!res.ok) { toast.error(res.error ?? "Submission failed"); return; }
-    toast.success("Identity submitted — we'll notify you once the review is complete.");
+  const handleSubmit = async () => {
+    if (!form.idFront || (needsBack && !form.idBack) || !form.selfie) return;
+    setSubmitting(true);
+    const uploaded: string[] = [];
+    try {
+      const idImage = await uploadKycDocument(user.id, form.idFront);
+      uploaded.push(idImage);
+      const idBack = form.idBack ? await uploadKycDocument(user.id, form.idBack) : undefined;
+      if (idBack) uploaded.push(idBack);
+      const selfieBlob = await (await fetch(form.selfie)).blob();
+      const selfieFile = new File([selfieBlob], "selfie.jpg", { type: "image/jpeg" });
+      const selfie = await uploadKycDocument(user.id, selfieFile);
+      uploaded.push(selfie);
+
+      await submitVerification({ data: {
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: user.email,
+        phone: form.phone,
+        address: form.address,
+        idImage,
+        idBack,
+        docType: doc.label,
+        selfie,
+      } });
+      const res = submitKyc({
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: user.email,
+        phone: form.phone,
+        address: form.address,
+        idImage,
+        idBack,
+        docType: doc.label,
+        selfie,
+      });
+      if (!res.ok) throw new Error(res.error ?? "Submission failed");
+      toast.success("Identity submitted — your details and documents are ready for admin review.");
+    } catch (error) {
+      if (uploaded.length) await supabase.storage.from("kyc-documents").remove(uploaded);
+      toast.error(error instanceof Error ? error.message : "Could not submit verification. Please try again.");
+    } finally { setSubmitting(false); }
   };
 
   return (
@@ -320,7 +364,7 @@ function Page() {
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <Label>Document type</Label>
-                  <Select value={form.docType} onValueChange={(v) => setForm({ ...form, docType: v, idBack: "" })}>
+                  <Select value={form.docType} onValueChange={(v) => setForm({ ...form, docType: v, idBack: null })}>
                     <SelectTrigger><SelectValue placeholder="Select a document" /></SelectTrigger>
                     <SelectContent>
                       {DOC_TYPES.map((d) => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}
@@ -329,8 +373,8 @@ function Page() {
                   <p className="text-xs text-muted-foreground">{doc.hint}</p>
                 </div>
                 <div className={`grid gap-4 ${needsBack ? "md:grid-cols-2" : ""}`}>
-                  <FileTile label={needsBack ? "Front side" : "Photo page"} hint="Click to upload" value={form.idFront} onChange={(v) => setForm({ ...form, idFront: v })} />
-                  {needsBack && <FileTile label="Back side" hint="Click to upload" value={form.idBack} onChange={(v) => setForm({ ...form, idBack: v })} />}
+                  <FileTile label={needsBack ? "Front side" : "Photo page"} hint="JPG, PNG, WebP or PDF · max 10 MB" value={form.idFront?.name ?? ""} onChange={(file) => setForm({ ...form, idFront: file })} />
+                  {needsBack && <FileTile label="Back side" hint="JPG, PNG, WebP or PDF · max 10 MB" value={form.idBack?.name ?? ""} onChange={(file) => setForm({ ...form, idBack: file })} />}
                 </div>
               </div>
             )}
@@ -378,8 +422,8 @@ function Page() {
                 Continue <ArrowRight className="ml-1.5 h-4 w-4" />
               </Button>
             ) : (
-              <Button className="gradient-primary text-primary-foreground" onClick={handleSubmit}>
-                <Upload className="mr-1.5 h-4 w-4" /> Submit verification
+              <Button className="gradient-primary text-primary-foreground" loading={submitting} disabled={submitting} onClick={() => void handleSubmit()}>
+                <Upload className="mr-1.5 h-4 w-4" /> {submitting ? "Uploading securely…" : "Submit verification"}
               </Button>
             )}
           </div>

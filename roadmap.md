@@ -17,3 +17,12 @@
 - [ ] Verify: typecheck/build, member+guest chat round-trip, admin reply email hook
 - [x] Remove homepage KYC card; reviews as sliding carousel with info below
 - [x] Bulk email: not allowed via app emails (marketing) — individual only
+
+## KYC, claim funds and delivery (current)
+- [ ] Fix admin KYC submission details and readable ID/document/selfie previews
+- [ ] Verify and fix admin KYC approve/decline actions
+- [ ] Diagnose account-email failures and verify delivery events
+- [ ] Allow eligible claim funds on first/second sign-in
+- [ ] Add confirmed diversification email action to each Claim Funds recipient
+- [ ] Keep bulk/external promotional campaigns off the transactional email service
+- [ ] Verify KYC, claims and email flows end to end

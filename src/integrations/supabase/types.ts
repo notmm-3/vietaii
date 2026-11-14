@@ -361,6 +361,7 @@ export type Database = {
       kyc_submissions: {
         Row: {
           address: string | null
+          doc_type: string | null
           email: string | null
           first_name: string | null
           id: string
@@ -369,6 +370,7 @@ export type Database = {
           last_name: string | null
           middle_name: string | null
           phone: string | null
+          review_note: string | null
           selfie_url: string | null
           status: string
           submitted_at: string | null
@@ -376,6 +378,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          doc_type?: string | null
           email?: string | null
           first_name?: string | null
           id?: string
@@ -384,6 +387,7 @@ export type Database = {
           last_name?: string | null
           middle_name?: string | null
           phone?: string | null
+          review_note?: string | null
           selfie_url?: string | null
           status?: string
           submitted_at?: string | null
@@ -391,6 +395,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          doc_type?: string | null
           email?: string | null
           first_name?: string | null
           id?: string
@@ -399,6 +404,7 @@ export type Database = {
           last_name?: string | null
           middle_name?: string | null
           phone?: string | null
+          review_note?: string | null
           selfie_url?: string | null
           status?: string
           submitted_at?: string | null
@@ -1123,6 +1129,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_my_fund: { Args: never; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

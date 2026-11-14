@@ -14,7 +14,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { adminNotifyUsers, emailLogList, emailDeliveryEvents } from "@/lib/chat.functions";
 import { Send, Trash2, X } from "lucide-react";
 
-/** Admin: compose and send an email to one or many members, with live preview and a saved log. */
+/** Admin: compose and send one member-specific account email, with live preview and delivery history. */
 export function SendEmailTab() {
   const users = useStore((s) => s.users);
   const localSent = useStore((s) => s.sentEmails);
@@ -68,6 +68,8 @@ export function SendEmailTab() {
 
   const send = async () => {
     if (recipients.length !== 1) { toast.error("Select one recipient for this account update"); return; }
+    if (!subject.trim()) { toast.error("Enter a subject"); return; }
+    if (!body.trim()) { toast.error("Enter a message"); return; }
     setSending(true);
     try {
       const email = recipients[0];

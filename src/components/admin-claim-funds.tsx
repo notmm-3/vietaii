@@ -7,10 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { Trash2, Gift, Pencil, X } from "lucide-react";
+import { Trash2, Gift, Pencil, X, Mail } from "lucide-react";
 import { fmtUsd } from "@/lib/prices";
 import { supabase } from "@/integrations/supabase/client";
-import { getClaimFunds, setClaimFund, deleteClaimFund, type ClaimFundEntry } from "@/lib/claim-funds.functions";
+import { getClaimFunds, setClaimFund, deleteClaimFund, sendClaimFundNotice, type ClaimFundEntry } from "@/lib/claim-funds.functions";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 const FIELDS = [
   ["balance", "Account Balance"],
@@ -26,6 +27,7 @@ export function ClaimFundsTab() {
   const [email, setEmail] = useState("");
   const [amounts, setAmounts] = useState<Record<string, string>>({ balance: "", profit: "", deposit: "", withdrawal: "", bonus: "" });
   const [saving, setSaving] = useState(false);
+  const [sendingEmail, setSendingEmail] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
 
   const startEdit = (e: ClaimFundEntry) => {
@@ -42,6 +44,7 @@ export function ClaimFundsTab() {
   const load = useServerFn(getClaimFunds);
   const save = useServerFn(setClaimFund);
   const remove = useServerFn(deleteClaimFund);
+  const sendNotice = useServerFn(sendClaimFundNotice);
 
   const refresh = async () => {
     const { data } = await supabase.auth.getSession();
@@ -72,6 +75,17 @@ export function ClaimFundsTab() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const emailDiversificationNotice = async (recipient: string) => {
+    setSendingEmail(recipient);
+    try {
+      const result = await sendNotice({ data: { email: recipient, requestId: crypto.randomUUID() } });
+      if (!result.ok) { toast.error(result.error); return; }
+      toast.success(`Diversification notice sent to ${recipient}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Email could not be sent");
+    } finally { setSendingEmail(null); }
   };
 
   return (
@@ -130,6 +144,25 @@ export function ClaimFundsTab() {
               <Badge variant="outline" className={e.claimed ? "border-success/40 text-success" : "border-warning/40 text-warning"}>
                 {e.claimed ? "Claimed" : "Waiting"}
               </Badge>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button size="sm" variant="outline" loading={sendingEmail === e.email} disabled={!!sendingEmail}>
+                    <Mail className="mr-1.5 h-3.5 w-3.5" />Send email
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Send diversification notice?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This sends a risk and diversification notice to {e.email}. It explains that diversification may help manage risk but does not guarantee profits or prevent losses.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => void emailDiversificationNotice(e.email)}>Confirm and send email</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
               {!e.claimed && (
                 <Button size="sm" variant="ghost" aria-label="Edit claim fund" onClick={() => startEdit(e)}>
                   <Pencil className="h-4 w-4" />

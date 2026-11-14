@@ -119,6 +119,33 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     const { data: svcRows } = await supabaseAdmin.from("service_connections").select("*").eq("user_id", userId);
     const svc = svcRows ?? [];
 
+    const kycQuery = supabaseAdmin.from("kyc_submissions").select("*").order("submitted_at", { ascending: false });
+    const { data: kycRows } = profileIds ? await kycQuery.in("user_id", profileIds) : await kycQuery;
+    const kyc: Record<string, {
+      status: "none" | "pending" | "verified" | "declined";
+      firstName?: string; middleName?: string; lastName?: string; email?: string; phone?: string;
+      address?: string; selfie?: string; idImage?: string; idBack?: string; docType?: string;
+      autoNote?: string; submittedAt?: string;
+    }> = {};
+    for (const row of kycRows ?? []) {
+      if (kyc[row.user_id]) continue;
+      kyc[row.user_id] = {
+        status: row.status as "none" | "pending" | "verified" | "declined",
+        firstName: row.first_name ?? undefined,
+        middleName: row.middle_name ?? undefined,
+        lastName: row.last_name ?? undefined,
+        email: row.email ?? undefined,
+        phone: row.phone ?? undefined,
+        address: row.address ?? undefined,
+        selfie: row.selfie_url ?? undefined,
+        idImage: row.id_front_url ?? undefined,
+        idBack: row.id_back_url ?? undefined,
+        docType: row.doc_type ?? undefined,
+        autoNote: row.review_note ?? undefined,
+        submittedAt: row.submitted_at ?? undefined,
+      };
+    }
+
     return {
       botActivations: svc.filter((r) => r.kind === "bot").map((a) => ({
         id: a.id, userId: a.user_id, botId: a.ref_id, invested: Number(a.invested ?? 0),
@@ -138,6 +165,7 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
       cryptoWallets,
       cryptoTxs,
       walletConnections,
+      kyc,
       users: (profiles ?? []).map((p) => ({
         id: p.id,
         fullName: p.full_name ?? p.email,

@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmailTemplatesTab } from "@/components/admin-email-templates";
 import { SendEmailTab } from "@/components/admin-send-email";
 import { ClaimFundsTab } from "@/components/admin-claim-funds";
+import { AdminKycTab } from "@/components/admin-kyc";
 import { WelcomeBonusTab } from "@/components/admin-welcome-bonus";
 import { TopStoriesTab } from "@/components/admin-top-stories";
 import { ExchangeRatesTab } from "@/components/admin-exchange-rates";
@@ -52,7 +53,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
     { id: "admins", label: "Admin Rights", icon: ShieldCheck, render: () => <AdminRightsTab /> },
     { id: "autotrade", label: "Auto Trade AI", icon: Sparkles, render: () => <AutoTradeTab /> },
     { id: "menutags", label: "Menu Tags", icon: Sparkles, render: () => <MenuTagsTab /> },
-    { id: "kyc", label: "KYC Verification", icon: Fingerprint, render: () => <KycTab /> },
+    { id: "kyc", label: "KYC Verification", icon: Fingerprint, render: () => <AdminKycTab /> },
     { id: "connections", label: "Connected Wallets", icon: Link2, render: () => <ConnectionsTab /> },
   ]},
   { group: "Money", items: [
