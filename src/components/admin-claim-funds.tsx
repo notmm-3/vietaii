@@ -7,10 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { Trash2, Gift, Pencil, X } from "lucide-react";
+import { Trash2, Gift, Pencil, X, Mail } from "lucide-react";
 import { fmtUsd } from "@/lib/prices";
 import { supabase } from "@/integrations/supabase/client";
-import { getClaimFunds, setClaimFund, deleteClaimFund, type ClaimFundEntry } from "@/lib/claim-funds.functions";
+import { getClaimFunds, setClaimFund, deleteClaimFund, sendClaimFundNotice, type ClaimFundEntry } from "@/lib/claim-funds.functions";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 const FIELDS = [
   ["balance", "Account Balance"],

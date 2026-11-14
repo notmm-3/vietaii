@@ -68,6 +68,8 @@ export function SendEmailTab() {
 
   const send = async () => {
     if (recipients.length !== 1) { toast.error("Select one recipient for this account update"); return; }
+    if (!subject.trim()) { toast.error("Enter a subject"); return; }
+    if (!body.trim()) { toast.error("Enter a message"); return; }
     setSending(true);
     try {
       const email = recipients[0];
