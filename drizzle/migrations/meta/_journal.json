@@ -50,6 +50,13 @@
       "when": 1794295817492,
       "tag": "0006_account_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794625710757,
+      "tag": "0007_secure_kyc_documents_and_atomic_claims",
+      "breakpoints": true
     }
   ]
 }
