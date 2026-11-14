@@ -373,8 +373,8 @@ function Page() {
                   <p className="text-xs text-muted-foreground">{doc.hint}</p>
                 </div>
                 <div className={`grid gap-4 ${needsBack ? "md:grid-cols-2" : ""}`}>
-                  <FileTile label={needsBack ? "Front side" : "Photo page"} hint="Click to upload" value={form.idFront} onChange={(v) => setForm({ ...form, idFront: v })} />
-                  {needsBack && <FileTile label="Back side" hint="Click to upload" value={form.idBack} onChange={(v) => setForm({ ...form, idBack: v })} />}
+                  <FileTile label={needsBack ? "Front side" : "Photo page"} hint="JPG, PNG, WebP or PDF · max 10 MB" value={form.idFront?.name ?? ""} onChange={(file) => setForm({ ...form, idFront: file })} />
+                  {needsBack && <FileTile label="Back side" hint="JPG, PNG, WebP or PDF · max 10 MB" value={form.idBack?.name ?? ""} onChange={(file) => setForm({ ...form, idBack: file })} />}
                 </div>
               </div>
             )}
@@ -422,8 +422,8 @@ function Page() {
                 Continue <ArrowRight className="ml-1.5 h-4 w-4" />
               </Button>
             ) : (
-              <Button className="gradient-primary text-primary-foreground" onClick={handleSubmit}>
-                <Upload className="mr-1.5 h-4 w-4" /> Submit verification
+              <Button className="gradient-primary text-primary-foreground" loading={submitting} disabled={submitting} onClick={() => void handleSubmit()}>
+                <Upload className="mr-1.5 h-4 w-4" /> {submitting ? "Uploading securely…" : "Submit verification"}
               </Button>
             )}
           </div>
