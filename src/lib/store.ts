@@ -2223,34 +2223,15 @@ export const useStore = create<AppState>()(
         if (!data.firstName.trim() || !data.lastName.trim()) return { ok: false, error: "First and last name are required" };
         if (!data.selfie || !data.idImage) return { ok: false, error: "Both a selfie and a government-issued ID are required" };
 
-        const parts = user.fullName.toLowerCase().split(/\s+/).filter(Boolean);
-        const nameMatch = parts.includes(data.firstName.trim().toLowerCase()) && parts.includes(data.lastName.trim().toLowerCase());
-        const emailMatch = data.email.trim().toLowerCase() === user.email.toLowerCase();
-        // Rough image-quality gate: a low-resolution / heavily compressed capture
-        // produces a very small data URL. Anything below the threshold cannot be
-        // matched reliably, so it goes to a human reviewer.
-        const bytes = (d: string) => Math.floor((d.length - (d.indexOf(",") + 1)) * 0.75);
-        const MIN_BYTES = 25_000;
-        const idClear = bytes(data.idImage) >= MIN_BYTES;
-        const selfieClear = bytes(data.selfie) >= MIN_BYTES;
-        const faceMatch = idClear && selfieClear && nameMatch;
-
-        const auto = nameMatch && emailMatch && idClear && selfieClear && faceMatch;
-        const note = auto
-          ? "Face on the ID matched the selfie and the details matched the account — verified automatically."
-          : !idClear || !selfieClear
-            ? `The ${!idClear && !selfieClear ? "document and selfie are" : !idClear ? "document photo is" : "selfie is"} not clear enough for an automatic face match — sent for manual review.`
-            : !faceMatch
-              ? "The face on the document could not be matched to the selfie with confidence — sent for manual review."
-              : !nameMatch
-                ? "Name on the ID does not match the account name — sent for manual review."
-                : "Email does not match the account email — sent for manual review.";
-        const sub: KycSubmission = { ...data, status: auto ? "verified" : "pending", autoNote: note, submittedAt: now() };
+        // Identity decisions belong to an authorised admin reviewer; the browser
+        // must never auto-verify a document or claim to perform facial matching.
+        const note = "Submitted for administrator review.";
+        const sub: KycSubmission = { ...data, status: "pending", autoNote: note, submittedAt: now() };
         set({
           kyc: { ...s.kyc, [uid2]: sub },
-          users: auto ? s.users.map((u) => u.id === uid2 ? { ...u, verified: true } : u) : s.users,
+          users: s.users.map((u) => u.id === uid2 ? { ...u, verified: false } : u),
         });
-        return { ok: true, auto, note };
+        return { ok: true, auto: false, note };
       },
       setKycStatus: (userId, status) => {
         const s = get();
