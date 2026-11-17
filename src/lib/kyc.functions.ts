@@ -10,6 +10,39 @@ async function requireAdmin(context: Ctx) {
 }
 
 const documentPath = z.string().min(1).max(500).refine((value) => !value.includes("..") && !value.startsWith("/"), "Invalid document path");
+
+/** Authenticated private upload; validates the actual file before writing to the member's folder. */
+export const uploadKycFile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: FormData) => {
+    if (!(input instanceof FormData)) throw new Error("A document file is required");
+    const file = input.get("file");
+    if (!file || typeof file === "string") throw new Error("A document file is required");
+    return { file: file as File };
+  })
+  .handler(async ({ data, context }) => {
+    const file = data.file;
+    const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+    if (!allowed.includes(file.type)) throw new Error("Use a JPG, PNG, WebP or PDF file");
+    if (file.size <= 0 || file.size > 10 * 1024 * 1024) throw new Error("Files must be between 1 byte and 10 MB");
+    const extension = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `${context.userId}/${crypto.randomUUID()}.${extension}`;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.storage.from("kyc-documents").upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: false });
+    if (error) throw new Error(error.message);
+    return { path };
+  });
+
+export const removeKycFiles = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ paths: z.array(documentPath).max(3) }).parse(input))
+  .handler(async ({ data, context }) => {
+    if (data.paths.some((path) => !path.startsWith(`${context.userId}/`))) throw new Error("Document ownership check failed");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.storage.from("kyc-documents").remove(data.paths);
+    return { ok: true };
+  });
+
 const submitSchema = z.object({
   firstName: z.string().trim().min(1).max(100),
   middleName: z.string().trim().max(100).optional(),
