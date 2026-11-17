@@ -205,6 +205,23 @@ export const adminReviewKyc = createServerFn({ method: "POST" })
     return { ok: true, status: data.status };
   });
 
+/** Deletes a submission and its private files after explicit admin confirmation. */
+export const adminDeleteKyc = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: latest } = await supabaseAdmin.from("kyc_submissions").select("*").eq("user_id", data.userId).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+    if (latest) {
+      const paths = [latest.id_front_url, latest.id_back_url, latest.selfie_url].filter((path): path is string => !!path);
+      if (paths.length) await supabaseAdmin.storage.from("kyc-documents").remove(paths);
+      await supabaseAdmin.from("kyc_submissions").delete().eq("id", latest.id);
+    }
+    await supabaseAdmin.from("profiles").update({ is_verified: false }).eq("id", data.userId);
+    return { ok: true };
+  });
+
 /** Revokes verification while retaining the submission for the admin audit trail. */
 export const adminRevokeKyc = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

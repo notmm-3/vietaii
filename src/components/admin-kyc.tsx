@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertCircle, CheckCircle2, Download, ExternalLink, FileText, Fingerprint, Loader2, ShieldOff } from "lucide-react";
+import { AlertCircle, CheckCircle2, Download, ExternalLink, FileText, Fingerprint, Loader2, ShieldOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { adminListKyc, adminReviewKyc, adminRevokeKyc, type AdminKycEntry } from "@/lib/kyc.functions";
+import { adminDeleteKyc, adminListKyc, adminReviewKyc, adminRevokeKyc, type AdminKycEntry } from "@/lib/kyc.functions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -41,6 +41,7 @@ export function AdminKycTab() {
   const list = useServerFn(adminListKyc);
   const review = useServerFn(adminReviewKyc);
   const revoke = useServerFn(adminRevokeKyc);
+  const remove = useServerFn(adminDeleteKyc);
   const [entries, setEntries] = useState<AdminKycEntry[] | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
@@ -86,6 +87,18 @@ export function AdminKycTab() {
     finally { setBusy(""); }
   };
 
+  const deleteSubmission = async (entry: AdminKycEntry) => {
+    if (!window.confirm("Delete this submission and its private documents? This cannot be undone.")) return;
+    setBusy(`${entry.id}-delete`);
+    try {
+      await remove({ data: { userId: entry.userId } });
+      toast.success("Submission and private documents deleted");
+      setSelectedId(null);
+      await load();
+    } catch (actionError) { toast.error(actionError instanceof Error ? actionError.message : "Could not delete submission"); }
+    finally { setBusy(""); }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">{filters.map((item) => <Button key={item} size="sm" variant={filter === item ? "default" : "outline"} className="capitalize" onClick={() => setFilter(item)}>{item}</Button>)}</div>
@@ -117,6 +130,7 @@ export function AdminKycTab() {
                 {selected.status !== "verified" && <Button className="bg-success/20 text-success hover:bg-success/30" loading={busy === `${selected.id}-verified`} disabled={!!busy} onClick={() => void decide(selected, "verified")}><CheckCircle2 className="mr-1.5 h-4 w-4" />Approve and verify</Button>}
                 {selected.status === "pending" && <Button variant="outline" className="text-destructive" loading={busy === `${selected.id}-declined`} disabled={!!busy} onClick={() => void decide(selected, "declined")}><AlertCircle className="mr-1.5 h-4 w-4" />Decline</Button>}
                 {selected.status === "verified" && <Button variant="outline" className="text-destructive" loading={busy === `${selected.id}-revoke`} disabled={!!busy} onClick={() => void revokeVerification(selected)}><ShieldOff className="mr-1.5 h-4 w-4" />Revoke verification</Button>}
+                <Button size="sm" variant="outline" className="text-destructive" disabled={!!busy} onClick={() => void deleteSubmission(selected)}><Trash2 className="mr-1.5 h-4 w-4" />Delete submission</Button>
                 {busy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
               </div>
             </div>
