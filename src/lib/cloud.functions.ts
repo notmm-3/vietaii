@@ -360,6 +360,24 @@ export const cloudSetUserFlags = createServerFn({ method: "POST" })
     if (Object.keys(patch).length === 0) return { ok: true };
     const { error } = await supabaseAdmin.from("profiles").update(patch).eq("id", data.userId);
     if (error) throw new Error(error.message);
+    if (data.verified !== undefined) {
+      const status = data.verified ? "verified" : "none";
+      const note = data.verified ? "Manually verified by an administrator." : "Verification removed by an administrator.";
+      const { data: latest } = await supabaseAdmin.from("kyc_submissions").select("id").eq("user_id", data.userId).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+      if (latest) {
+        await supabaseAdmin.from("kyc_submissions").update({ status, review_note: note }).eq("id", latest.id);
+      } else if (data.verified) {
+        const { data: profile } = await supabaseAdmin.from("profiles").select("full_name, email").eq("id", data.userId).single();
+        await supabaseAdmin.from("kyc_submissions").insert({
+          user_id: data.userId,
+          first_name: profile?.full_name ?? null,
+          email: profile?.email ?? null,
+          status: "verified",
+          review_note: note,
+          submitted_at: new Date().toISOString(),
+        });
+      }
+    }
     return { ok: true };
   });
 

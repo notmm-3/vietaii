@@ -1394,7 +1394,15 @@ export const useStore = create<AppState>()(
       },
 
       setSuspended: (userId, sus) => (cloudMirror.setUserFlags?.(userId, { suspended: sus }), set({ users: get().users.map((u) => u.id === userId ? { ...u, suspended: sus } : u) })),
-      setVerified: (userId, v) => (cloudMirror.setUserFlags?.(userId, { verified: v }), set({ users: get().users.map((u) => u.id === userId ? { ...u, verified: v } : u) })),
+      setVerified: (userId, v) => {
+        cloudMirror.setUserFlags?.(userId, { verified: v });
+        const s = get();
+        const previous = s.kyc[userId] ?? { status: "none" as const };
+        set({
+          users: s.users.map((u) => u.id === userId ? { ...u, verified: v } : u),
+          kyc: { ...s.kyc, [userId]: { ...previous, status: v ? "verified" : "none", autoNote: v ? "Manually verified by an administrator." : "Verification removed by an administrator." } },
+        });
+      },
 
       upsertBot: (b) => {
         const s = get(); const exists = s.bots.some((x) => x.id === b.id);
