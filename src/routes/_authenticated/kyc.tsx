@@ -242,13 +242,18 @@ function Page() {
     setSubmitting(true);
     const uploaded: string[] = [];
     try {
-      const idImage = await uploadKycDocument(user.id, form.idFront);
+      const upload = async (file: File) => {
+        const body = new FormData();
+        body.append("file", file);
+        return (await uploadFile({ data: body })).path;
+      };
+      const idImage = await upload(form.idFront);
       uploaded.push(idImage);
-      const idBack = form.idBack ? await uploadKycDocument(user.id, form.idBack) : undefined;
+      const idBack = form.idBack ? await upload(form.idBack) : undefined;
       if (idBack) uploaded.push(idBack);
       const selfieBlob = await (await fetch(form.selfie)).blob();
       const selfieFile = new File([selfieBlob], "selfie.jpg", { type: "image/jpeg" });
-      const selfie = await uploadKycDocument(user.id, selfieFile);
+      const selfie = await upload(selfieFile);
       uploaded.push(selfie);
 
       await submitVerification({ data: {
@@ -276,7 +281,7 @@ function Page() {
       if (!res.ok) throw new Error(res.error ?? "Submission failed");
       toast.success("Identity submitted — your details and documents are ready for admin review.");
     } catch (error) {
-      if (uploaded.length) await supabase.storage.from("kyc-documents").remove(uploaded);
+      if (uploaded.length) await removeFiles({ data: { paths: uploaded } }).catch(() => undefined);
       toast.error(error instanceof Error ? error.message : "Could not submit verification. Please try again.");
     } finally { setSubmitting(false); }
   };
