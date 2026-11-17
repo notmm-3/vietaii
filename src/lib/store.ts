@@ -1078,6 +1078,11 @@ export const useStore = create<AppState>()(
           wallets[userId] = cloudEmpty && localHasValue ? local : rest;
         }
         const cloudUserIds = new Set(payload.users.map((u) => u.id));
+        const kyc = { ...s.kyc };
+        if (payload.kyc) {
+          for (const id of cloudUserIds) delete kyc[id];
+          Object.assign(kyc, payload.kyc);
+        }
         const keptLocal = s.transactions.filter((t) => !cloudUserIds.has(t.userId) || !t.id.includes("-"));
         const cloudIds = new Set(payload.transactions.map((t) => t.id));
         const merged = [
@@ -1127,7 +1132,7 @@ export const useStore = create<AppState>()(
           transactions: merged,
           cryptoWallets,
           cryptoTxs: mergedCryptoTxs,
-          kyc: { ...s.kyc, ...(payload.kyc ?? {}) },
+          kyc,
           ...(conns
             ? { walletConnections: [...conns, ...s.walletConnections.filter((c) => !conns.some((x) => x.id === c.id))] }
             : {}),
