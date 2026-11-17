@@ -250,6 +250,14 @@ export function startCloudSync() {
 
   void enforceBrowserSession().then(() => refreshCloud());
 
+  // Pick up admin decisions (including KYC approval) without requiring the member
+  // to sign out or manually refresh. Paused while the tab is hidden.
+  const refreshVisibleAccount = () => {
+    if (document.visibilityState === "visible" && useStore.getState().currentUserId) void refreshCloud();
+  };
+  window.addEventListener("focus", refreshVisibleAccount);
+  window.setInterval(refreshVisibleAccount, 15000);
+
   supabase.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT") {
       lastWallet = "";
