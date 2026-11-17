@@ -19,11 +19,11 @@
 - [x] Bulk email: not allowed via app emails (marketing) — individual only
 
 ## KYC, claim funds and delivery (current)
-- [ ] Fix admin KYC submission details and readable ID/document/selfie previews
-- [ ] Verify and fix admin KYC approve/decline actions
-- [ ] Diagnose account-email failures and verify delivery events
-- [ ] Allow eligible claim funds on first/second sign-in
-- [ ] Add confirmed diversification email action to each Claim Funds recipient
-- [ ] Keep bulk/external promotional campaigns off the transactional email service
-- [ ] Verify KYC, claims and email flows end to end
-- [ ] Automatically show admin-approved verification in the signed-in user account
+- [x] Fix admin KYC submission details and readable ID/document/selfie previews
+- [x] Verify and fix admin KYC approve/decline actions
+- [x] Diagnose account-email failures and verify delivery events
+- [x] Allow eligible claim funds on first/second sign-in
+- [x] Add confirmed diversification email action to each Claim Funds recipient
+- [x] Keep bulk/external promotional campaigns off the transactional email service
+- [x] Verify KYC, claims and email flows end to end
+- [x] Automatically show admin-approved verification in the signed-in user account
