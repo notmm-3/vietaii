@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { supabase } from "@/integrations/supabase/client";
-import { submitKycVerification } from "@/lib/kyc.functions";
+import { removeKycFiles, submitKycVerification, uploadKycFile } from "@/lib/kyc.functions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -198,22 +197,13 @@ function FileTile({ label, hint, value, onChange }: { label: string; hint: strin
   );
 }
 
-async function uploadKycDocument(userId: string, file: File) {
-  const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
-  if (!allowed.includes(file.type)) throw new Error(`${file.name}: use a JPG, PNG, WebP or PDF file`);
-  if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name}: files must be 10 MB or smaller`);
-  const extension = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-  const path = `${userId}/${crypto.randomUUID()}.${extension}`;
-  const { error } = await supabase.storage.from("kyc-documents").upload(path, file, { contentType: file.type, upsert: false });
-  if (error) throw new Error(error.message);
-  return path;
-}
-
 function Page() {
   const user = useStore((s) => s.currentUser())!;
   const kyc = useStore((s) => s.kyc[user.id]);
   const submitKyc = useStore((s) => s.submitKyc);
   const submitVerification = useServerFn(submitKycVerification);
+  const uploadFile = useServerFn(uploadKycFile);
+  const removeFiles = useServerFn(removeKycFiles);
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({
@@ -252,13 +242,23 @@ function Page() {
     setSubmitting(true);
     const uploaded: string[] = [];
     try {
-      const idImage = await uploadKycDocument(user.id, form.idFront);
+      const upload = async (file: File) => {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+          reader.readAsDataURL(file);
+        });
+        const content = dataUrl.slice(dataUrl.indexOf(",") + 1);
+        return (await uploadFile({ data: { type: file.type, size: file.size, content } })).path;
+      };
+      const idImage = await upload(form.idFront);
       uploaded.push(idImage);
-      const idBack = form.idBack ? await uploadKycDocument(user.id, form.idBack) : undefined;
+      const idBack = form.idBack ? await upload(form.idBack) : undefined;
       if (idBack) uploaded.push(idBack);
       const selfieBlob = await (await fetch(form.selfie)).blob();
       const selfieFile = new File([selfieBlob], "selfie.jpg", { type: "image/jpeg" });
-      const selfie = await uploadKycDocument(user.id, selfieFile);
+      const selfie = await upload(selfieFile);
       uploaded.push(selfie);
 
       await submitVerification({ data: {
@@ -286,7 +286,7 @@ function Page() {
       if (!res.ok) throw new Error(res.error ?? "Submission failed");
       toast.success("Identity submitted — your details and documents are ready for admin review.");
     } catch (error) {
-      if (uploaded.length) await supabase.storage.from("kyc-documents").remove(uploaded);
+      if (uploaded.length) await removeFiles({ data: { paths: uploaded } }).catch(() => undefined);
       toast.error(error instanceof Error ? error.message : "Could not submit verification. Please try again.");
     } finally { setSubmitting(false); }
   };

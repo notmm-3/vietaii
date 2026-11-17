@@ -26,3 +26,4 @@
 - [ ] Add confirmed diversification email action to each Claim Funds recipient
 - [ ] Keep bulk/external promotional campaigns off the transactional email service
 - [ ] Verify KYC, claims and email flows end to end
+- [ ] Automatically show admin-approved verification in the signed-in user account
