@@ -243,9 +243,14 @@ function Page() {
     const uploaded: string[] = [];
     try {
       const upload = async (file: File) => {
-        const body = new FormData();
-        body.append("file", file);
-        return (await uploadFile({ data: body })).path;
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+          reader.readAsDataURL(file);
+        });
+        const content = dataUrl.slice(dataUrl.indexOf(",") + 1);
+        return (await uploadFile({ data: { type: file.type, size: file.size, content } })).path;
       };
       const idImage = await upload(form.idFront);
       uploaded.push(idImage);

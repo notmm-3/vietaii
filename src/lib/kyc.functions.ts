@@ -14,21 +14,20 @@ const documentPath = z.string().min(1).max(500).refine((value) => !value.include
 /** Authenticated private upload; validates the actual file before writing to the member's folder. */
 export const uploadKycFile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: FormData) => {
-    if (!(input instanceof FormData)) throw new Error("A document file is required");
-    const file = input.get("file");
-    if (!file || typeof file === "string") throw new Error("A document file is required");
-    return { file: file as File };
-  })
+  .inputValidator((input: unknown) => z.object({
+    type: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"]),
+    size: z.number().int().positive().max(10 * 1024 * 1024),
+    content: z.string().min(4).max(14_000_000),
+  }).parse(input))
   .handler(async ({ data, context }) => {
-    const file = data.file;
-    const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
-    if (!allowed.includes(file.type)) throw new Error("Use a JPG, PNG, WebP or PDF file");
-    if (file.size <= 0 || file.size > 10 * 1024 * 1024) throw new Error("Files must be between 1 byte and 10 MB");
-    const extension = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const binary = atob(data.content);
+    if (binary.length !== data.size) throw new Error("The uploaded file size does not match");
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    const extension = data.type === "application/pdf" ? "pdf" : data.type === "image/png" ? "png" : data.type === "image/webp" ? "webp" : "jpg";
     const path = `${context.userId}/${crypto.randomUUID()}.${extension}`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.storage.from("kyc-documents").upload(path, await file.arrayBuffer(), { contentType: file.type, upsert: false });
+    const { error } = await supabaseAdmin.storage.from("kyc-documents").upload(path, bytes, { contentType: data.type, upsert: false });
     if (error) throw new Error(error.message);
     return { path };
   });
