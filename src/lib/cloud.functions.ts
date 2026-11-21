@@ -71,7 +71,7 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     const profilesQuery = supabaseAdmin.from("profiles").select("*").order("created_at", { ascending: false });
     const { data: profiles } = profileIds
       ? await profilesQuery.in("id", profileIds)
-      : await profilesQuery;
+      : await profilesQuery.is("deleted_at", null);
 
     const walletsQuery = supabaseAdmin.from("wallets").select("*");
     const { data: wallets } = profileIds ? await walletsQuery.in("user_id", profileIds) : await walletsQuery;
@@ -457,6 +457,53 @@ export const cloudDeleteUser = createServerFn({ method: "POST" })
     await supabaseAdmin.from("transactions").delete().eq("user_id", data.userId);
     await supabaseAdmin.from("wallets").delete().eq("user_id", data.userId);
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Admin: move an account to the deleted list; it can no longer sign in until restored. */
+export const adminSoftDeleteUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    if (data.userId === context.userId) return { ok: false, error: "You cannot delete your own account" };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: role } = await supabaseAdmin.from("user_roles").select("id").eq("user_id", data.userId).eq("role", "admin").maybeSingle();
+    if (role) return { ok: false, error: "Admin accounts cannot be deleted" };
+    const { error: banErr } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { ban_duration: "876000h" });
+    if (banErr) throw new Error(banErr.message);
+    const { error } = await supabaseAdmin.from("profiles").update({ deleted_at: new Date().toISOString() }).eq("id", data.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Admin: list accounts in the deleted list. */
+export const adminListDeletedUsers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin.from("profiles").select("id,full_name,email,deleted_at").not("deleted_at", "is", null).order("deleted_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    const ids = (rows ?? []).map((r) => r.id);
+    const { data: wallets } = ids.length ? await supabaseAdmin.from("wallets").select("user_id,balance,total_profit").in("user_id", ids) : { data: [] };
+    return (rows ?? []).map((r) => {
+      const w = wallets?.find((x) => x.user_id === r.id);
+      return { id: r.id, fullName: r.full_name ?? r.email, email: r.email, deletedAt: r.deleted_at as string, balance: Number(w?.balance ?? 0), profit: Number(w?.total_profit ?? 0) };
+    });
+  });
+
+/** Admin: restore a deleted account so it can sign in again. */
+export const adminRestoreUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: banErr } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { ban_duration: "none" });
+    if (banErr) throw new Error(banErr.message);
+    const { error } = await supabaseAdmin.from("profiles").update({ deleted_at: null }).eq("id", data.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

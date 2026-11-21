@@ -2,7 +2,7 @@ import { markAccountReady } from "./boot-state";
 import { supabase } from "@/integrations/supabase/client";
 import {
   cloudAdminWrite,
-  cloudDeleteUser,
+  cloudDeleteUser, adminSoftDeleteUser,
   cloudAdjustBalance,
   cloudBootstrap,
   cloudSaveCryptoWallet,
@@ -31,7 +31,7 @@ const isBrowser = typeof window !== "undefined";
 
 export async function cloudSignIn(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
   const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: /banned/i.test(error.message) ? "Account not found" : error.message };
   markSessionAlive();
   const res = await refreshCloud();
   if (!res.ok) return res;
@@ -252,7 +252,7 @@ export function startCloudSync() {
   };
   cloudMirror.deleteUser = (userId) => {
     if (!isCloudId(userId)) return;
-    void cloudDeleteUser({ data: { userId } }).catch(console.error);
+    void adminSoftDeleteUser({ data: { userId } }).catch(console.error);
   };
   cloudMirror.setUserFlags = (userId, flags) => {
     if (!isCloudId(userId)) return;

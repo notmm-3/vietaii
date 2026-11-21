@@ -1,3 +1,6 @@
+import { adminListDeletedUsers, adminRestoreUser, cloudDeleteUser } from "@/lib/cloud.functions";
+import { refreshCloud } from "@/lib/cloud";
+import { isCloudId } from "@/lib/cloud-bridge";
 import { ActivityFeed } from "@/components/activity-feed";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AdminSupportInbox } from "@/components/admin-support-inbox";
@@ -58,6 +61,7 @@ function Admin() {
 const SECTIONS: { group: string; items: { id: string; label: string; icon: any; render: () => ReactElement }[] }[] = [
   { group: "People", items: [
     { id: "users", label: "Users", icon: Users, render: () => <UsersTab /> },
+    { id: "deleted-users", label: "Deleted Accounts", icon: Trash2, render: () => <DeletedUsersTab /> },
     { id: "admins", label: "Admin Rights", icon: ShieldCheck, render: () => <AdminRightsTab /> },
     { id: "agents", label: "Agents & Permissions", icon: Users, render: () => <AgentsTab /> },
     { id: "autotrade", label: "Auto Trade AI", icon: Sparkles, render: () => <AutoTradeTab /> },
@@ -212,7 +216,7 @@ function StatsRow() {
   const allUsers = useStore((s) => s.users);
   const wallets = useStore((s) => s.wallets);
   const txs = useStore((s) => s.transactions);
-  const users = allUsers.filter((u) => u.role === "user");
+  const users = allUsers.filter((u) => u.role === "user" && isCloudId(u.id));
   const totalBalance = users.reduce((s, u) => s + (wallets[u.id]?.balance ?? 0), 0);
   const pending = txs.filter((t) => t.status === "pending").length;
   return (
@@ -235,7 +239,8 @@ function UsersTab() {
   const loginAsUser = useStore((s) => s.loginAsUser);
   const navigate = useNavigate();
   const [q, setQ] = useState("");
-  const list = users.filter((u) => u.email.toLowerCase().includes(q.toLowerCase()) || u.fullName.toLowerCase().includes(q.toLowerCase()));
+  // Only real saved accounts; hides leftover local placeholder accounts.
+  const list = users.filter((u) => isCloudId(u.id)).filter((u) => u.email.toLowerCase().includes(q.toLowerCase()) || u.fullName.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <Card className="glass-card p-4">
@@ -309,7 +314,7 @@ function DeleteUserButton({ userId, name }: { userId: string; name: string }) {
         <DialogContent className="sm:max-w-md">
           <DialogHeader><DialogTitle>Delete {name}?</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">
-            This permanently removes the account, its wallets, transactions, positions and history. This cannot be undone.
+            The account moves to Deleted Accounts and can no longer sign in. You can restore it or delete it permanently from there.
           </p>
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1" onClick={() => setOpen(false)}>Cancel</Button>
@@ -322,6 +327,44 @@ function DeleteUserButton({ userId, name }: { userId: string; name: string }) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** Deleted accounts: restore or remove permanently. */
+function DeletedUsersTab() {
+  const [rows, setRows] = useState<Awaited<ReturnType<typeof adminListDeletedUsers>> | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = () => adminListDeletedUsers().then(setRows).catch((e: Error) => { toast.error(e.message); setRows([]); });
+  useEffect(() => { void load(); }, []);
+  const act = async (id: string, kind: "restore" | "purge") => {
+    if (kind === "purge" && !window.confirm("Delete this account permanently? This cannot be undone.")) return;
+    if (kind === "restore" && !window.confirm("Restore this account? The member will be able to sign in again.")) return;
+    setBusy(id);
+    try {
+      const r = kind === "restore" ? await adminRestoreUser({ data: { userId: id } }) : await cloudDeleteUser({ data: { userId: id } });
+      if (!r.ok) toast.error(("error" in r && r.error) || "Failed");
+      else { toast.success(kind === "restore" ? "Account restored" : "Account permanently deleted"); if (kind === "restore") void refreshCloud(); }
+      await load();
+    } catch (e) { toast.error((e as Error).message); } finally { setBusy(null); }
+  };
+  return (
+    <Card className="glass-card p-4">
+      <p className="mb-3 text-sm text-muted-foreground">Deleted members cannot sign in (they see "Account not found"). Restore them or delete them permanently.</p>
+      {rows === null ? <Loader2 className="h-5 w-5 animate-spin" /> : rows.length === 0 ? <p className="text-sm text-muted-foreground">No deleted accounts.</p> : (
+        <div className="space-y-2">
+          {rows.map((u) => (
+            <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+              <div className="min-w-[180px]"><div className="font-medium">{u.fullName}</div><div className="text-xs text-muted-foreground">{u.email}</div><div className="text-xs text-muted-foreground">Deleted {new Date(u.deletedAt).toLocaleString()}</div></div>
+              <div><div className="text-xs text-muted-foreground">Trading balance</div><div className="font-semibold">{fmtUsd(u.balance)}</div></div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" disabled={busy === u.id} onClick={() => act(u.id, "restore")}>Restore</Button>
+                <Button size="sm" variant="outline" className="text-destructive" disabled={busy === u.id} onClick={() => act(u.id, "purge")}><Trash2 className="mr-1 h-3.5 w-3.5" />Delete permanently</Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }
 
