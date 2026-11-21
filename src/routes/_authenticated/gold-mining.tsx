@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/gold-mining")({
     { name: "description", content: "Own a share of licensed gold extraction sites and earn a fixed daily yield on refined bullion output." },
     { property: "og:title", content: "Gold Mining — VIET AI" },
     { property: "og:description", content: "Invest in licensed gold extraction and earn daily bullion yield." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: GoldMiningPage,
 });

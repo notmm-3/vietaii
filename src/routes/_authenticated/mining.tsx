@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/mining")({
     { name: "description", content: "Rent hashrate from the VIET AI mining farm and earn daily mining rewards on BTC, ETH, LTC and DOGE." },
     { property: "og:title", content: "Mining — VIET AI" },
     { property: "og:description", content: "Rent hashrate and earn daily mining rewards." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: MiningPage,
 });

@@ -37,6 +37,7 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
   const [drawn, setAddr] = useState<DepositAddress | null>(null);
   const addr = liveAddress(drawn, pool);
   const [done, setDone] = useState(false);
+  const [submissionKey, setSubmissionKey] = useState("");
 
   const rate = method ? (COIN_RATES[method.coin] ?? 1) : 1;
   const coinAmount = total / rate;
@@ -46,6 +47,7 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
     const a = randomDepositAddress(method.coin, method.network);
     if (!a) { toast.error("No wallet address is available for this network yet. Please choose another method."); return; }
     setAddr(a);
+    setSubmissionKey(crypto.randomUUID());
     // Silently let admin see the intended deposit (user, email, amount, address) — no user-facing notice.
     depositIntent(amount, method.coin, method.network, a.address);
   };
@@ -109,7 +111,7 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
               </Button>
               <Button className="gradient-primary text-primary-foreground" onClick={() => {
                 if (amount < method.minDeposit) { toast.error(`Minimum deposit is ${fmtUsd(method.minDeposit)}`); return; }
-                requestDeposit(amount);
+                requestDeposit(total, { clientKey: submissionKey, method: method.name, address: addr.address, fee });
                 onConfirm?.(amount);
                 setAddr(null);
                 setDone(true);

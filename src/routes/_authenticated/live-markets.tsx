@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_authenticated/live-markets")({
     { name: "description", content: "Real-time crypto prices and interactive charts." },
     { property: "og:title", content: "Live Markets — VIET AI" },
     { property: "og:description", content: "Live crypto market data." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Page,
 });

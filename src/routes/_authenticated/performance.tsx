@@ -10,6 +10,8 @@ export const Route = createFileRoute("/_authenticated/performance")({
     { name: "description", content: "Review your trading and investment performance." },
     { property: "og:title", content: "Performance — VIET AI" },
     { property: "og:description", content: "Trading performance history." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Page,
 });

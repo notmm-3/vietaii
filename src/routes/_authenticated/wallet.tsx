@@ -12,6 +12,8 @@ export const Route = createFileRoute("/_authenticated/wallet")({
     { name: "description", content: "Manage deposits, withdrawals, and internal transfers." },
     { property: "og:title", content: "Wallet — VIET AI" },
     { property: "og:description", content: "Manage your VIET AI wallet." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Page,
 });

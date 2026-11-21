@@ -20,6 +20,8 @@ export const Route = createFileRoute("/_authenticated/profile")({
     { name: "description", content: "Manage your VIET AI account, security and preferences." },
     { property: "og:title", content: "Profile — VIET AI" },
     { property: "og:description", content: "Manage your VIET AI profile." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Page,
 });

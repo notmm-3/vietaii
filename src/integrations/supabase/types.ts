@@ -1430,6 +1430,10 @@ export type Database = {
         Args: { _approve: boolean; _id: string }
         Returns: Json
       }
+      transfer_account_funds: {
+        Args: { _amount: number; _email: string; _request: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "user"

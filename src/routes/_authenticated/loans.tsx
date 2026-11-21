@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/loans")({
     { name: "description", content: "Apply for a trading loan with transparent fees and repayment schedule on VIET AI." },
     { property: "og:title", content: "Loans — VIET AI" },
     { property: "og:description", content: "Apply for a trading loan with transparent fees and repayment schedule." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Page,
 });

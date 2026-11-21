@@ -225,6 +225,11 @@ export const cloudSaveWallet = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => walletSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: restriction } = await context.supabase.from("account_restrictions").select("cashout_enabled").eq("user_id", context.userId).maybeSingle();
+    if (restriction?.cashout_enabled === false) {
+      const { data: existing } = await context.supabase.from("wallets").select("profit_cashed_out").eq("user_id", context.userId).maybeSingle();
+      if (data.profitCashedOut > Number(existing?.profit_cashed_out ?? 0)) throw new Error("Cashout unavailable");
+    }
     const { error } = await supabaseAdmin.from("wallets").upsert(
       {
         user_id: context.userId,

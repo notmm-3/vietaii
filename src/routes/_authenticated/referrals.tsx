@@ -13,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/referrals")({
     { name: "description", content: "Earn up to 10% commission on referred trader activity and unlock tier rewards on VIET AI." },
     { property: "og:title", content: "Referrals — VIET AI" },
     { property: "og:description", content: "Earn up to 10% commission and unlock tier rewards." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Page,
 });

@@ -15,6 +15,8 @@ export const Route = createFileRoute("/_authenticated/ai-bots")({
     { name: "description", content: "Activate AI-driven trading bots and let them earn for you." },
     { property: "og:title", content: "AI Trading Bots — VIET AI" },
     { property: "og:description", content: "Activate AI-driven trading bots on VIET AI." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Page,
 });

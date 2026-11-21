@@ -85,6 +85,27 @@
       "when": 1795275604066,
       "tag": "0011_assigned_agent_chat_read",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795276154691,
+      "tag": "0012_atomic_member_transfers",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795276416380,
+      "tag": "0013_admin_payment_document_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795276497218,
+      "tag": "0014_signup_members_without_automatic_admin_grants",
+      "breakpoints": true
     }
   ]
 }

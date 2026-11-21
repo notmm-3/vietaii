@@ -49,10 +49,12 @@ export function PurchaseDialog({
   const [drawn, setAddr] = useState<DepositAddress | null>(null);
   const addr = liveAddress(drawn, pool);
   const [done, setDone] = useState(false);
+  const [submissionKey, setSubmissionKey] = useState("");
   const crypto = cryptoMethods.find((m) => m.id === method);
 
   const pick = (v: string) => {
     setMethod(v);
+    setSubmissionKey(globalThis.crypto.randomUUID());
     const m = cryptoMethods.find((x) => x.id === v);
     setAddr(m ? randomDepositAddress(m.coin, m.network) : null);
   };
@@ -61,7 +63,8 @@ export function PurchaseDialog({
     if (!crypto) { onConfirm(WALLET); return; }
     if (!(amount > 0)) { toast.error("Enter a valid amount"); return; }
     if (amount < crypto.minDeposit) { toast.error(`Minimum is ${fmtUsd(crypto.minDeposit)}`); return; }
-    requestDeposit(amount);
+    if (!addr) { toast.error("Choose an active payment address first"); return; }
+    requestDeposit(amount, { clientKey: submissionKey, method: crypto.name, address: addr.address });
     onOpenChange(false);
     setAddr(null);
     setDone(true);

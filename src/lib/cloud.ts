@@ -112,6 +112,7 @@ export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
     if (!data.session) { markAccountReady(); return { ok: false, error: "Not signed in" }; }
     const payload = await cloudBootstrap();
     useStore.getState().hydrateCloud(payload);
+    lastWallet = JSON.stringify(useStore.getState().wallets[payload.userId] ?? {});
     // Admin-configured service limit applies on every device.
     getServiceLimit({})
       .then((limit) => {
@@ -151,7 +152,7 @@ async function flush() {
       await cloudSaveTransactions({
         data: {
           items: pending.slice(0, 50).map((t) => ({
-            clientKey: t.id,
+            clientKey: t.clientKey ?? t.id,
             type: t.type,
             amount: t.amount,
             status: t.status,

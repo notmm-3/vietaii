@@ -31,6 +31,8 @@ import { AgentsTab } from "@/components/admin-agents";
 import { AccountNoticesTab } from "@/components/admin-account-notices";
 import { AccountAvailabilityButton } from "@/components/account-availability";
 import { PaymentLinksTab } from "@/components/payment-page-composer";
+import { useServerFn } from "@tanstack/react-start";
+import { getTransferFees, saveTransferFees } from "@/lib/transfers.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [
@@ -1105,6 +1107,10 @@ function SettingsTab() {
   const setTransferFee = useStore((s) => s.setTransferFee);
   const [pct, setPct] = useState(settings.transferFeePct);
   const [flat, setFlat] = useState(settings.transferFeeFlat);
+  const loadTransferFees = useServerFn(getTransferFees);
+  const saveFees = useServerFn(saveTransferFees);
+  const [savingFees, setSavingFees] = useState(false);
+  useEffect(() => { void loadTransferFees().then(f => { setPct(f.pct); setFlat(f.flat); }).catch(() => toast.error("Could not load transfer fees")); }, []);
   const setDW = useStore((s) => s.setDepositWithdrawFees);
   const [dw, setDw] = useState({ depositFeePct: settings.depositFeePct ?? 0, depositFeeFlat: settings.depositFeeFlat ?? 0, withdrawFeePct: settings.withdrawFeePct ?? 0, withdrawFeeFlat: settings.withdrawFeeFlat ?? 0 });
   const num = (k: keyof typeof dw) => (e: React.ChangeEvent<HTMLInputElement>) => setDw({ ...dw, [k]: Number(e.target.value) });
@@ -1119,7 +1125,7 @@ function SettingsTab() {
       <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm">
         Example: a {fmtUsd(1000)} transfer charges the sender a fee of {fmtUsd(1000 * (pct / 100) + flat)} — the recipient still gets the full {fmtUsd(1000)}.
       </div>
-      <Button className="gradient-primary text-primary-foreground" onClick={() => { setTransferFee(pct, flat); toast.success("Transfer fee updated"); }}>Save Settings</Button>
+      <Button loading={savingFees} className="gradient-primary text-primary-foreground" onClick={async () => { setSavingFees(true); try { await saveFees({ data: { pct, flat } }); setTransferFee(pct, flat); toast.success("Transfer fee updated"); } catch { toast.error("Could not update transfer fee"); } finally { setSavingFees(false); } }}>Save Settings</Button>
 
       <div className="space-y-3 border-t border-border/50 pt-4">
         <div className="font-semibold">Deposit & Withdrawal Fees</div>

@@ -16,6 +16,8 @@ export const Route = createFileRoute("/_authenticated/investment-plans")({
     { name: "description", content: "Fund a managed investment portfolio and watch profits accrue daily across every risk profile." },
     { property: "og:title", content: "Investment Plans — VIET AI" },
     { property: "og:description", content: "Managed portfolios with transparent daily returns." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Page,
 });

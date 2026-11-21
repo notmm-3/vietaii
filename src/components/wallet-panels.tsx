@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { transferMemberFunds, getTransferFees } from "@/lib/transfers.functions";
+import { refreshCloud } from "@/lib/cloud";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -275,25 +278,34 @@ export function WithdrawPanel() {
 
 export function TransferPanel() {
   const settings = useStore((s) => s.settings);
-  const transferFunds = useStore((s) => s.transferFunds);
+  const transferFunds = useServerFn(transferMemberFunds);
+  const loadFees = useServerFn(getTransferFees);
+  const [busy, setBusy] = useState(false);
+  const [requestId, setRequestId] = useState<string | null>(null);
+  useEffect(() => { void loadFees().then(fees => useStore.getState().setTransferFee(fees.pct, fees.flat)).catch(() => toast.error("Could not load current transfer fees")); }, []);
   const [email, setEmail] = useState("");
   const [amount, setAmount] = useState(100);
   const fee = Math.max(0, amount) * (settings.transferFeePct / 100) + settings.transferFeeFlat;
   return (
     <>
-      <div><Label>Recipient email</Label><Input type="email" placeholder="user@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-      <div><Label>Amount (USD)</Label><Input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></div>
+      <div><Label>Recipient email</Label><Input type="email" placeholder="user@example.com" disabled={busy} value={email} onChange={(e) => { setEmail(e.target.value); setRequestId(null); }} /></div>
+      <div><Label>Amount (USD)</Label><Input type="number" disabled={busy} value={amount} onChange={(e) => { setAmount(Number(e.target.value)); setRequestId(null); }} /></div>
       <div className="space-y-1 rounded-lg border border-border/60 bg-muted/30 p-3 text-sm">
         <div className="flex justify-between"><span className="text-muted-foreground">Recipient receives</span><span className="font-semibold">{fmtUsd(Math.max(0, amount))}</span></div>
         <div className="flex justify-between"><span className="text-muted-foreground">Processing fee ({settings.transferFeePct}% + {fmtUsd(settings.transferFeeFlat)})</span><span className="font-semibold text-warning">{fmtUsd(fee)}</span></div>
         <div className="flex justify-between border-t border-border/50 pt-1"><span className="text-muted-foreground">Total debited from you</span><span className="font-semibold">{fmtUsd(Math.max(0, amount) + fee)}</span></div>
       </div>
       <p className="text-xs text-muted-foreground">The sender pays the processing fee. Transfers between VIET AI accounts settle instantly.</p>
-      <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
-        const r = transferFunds(email, amount);
-        if (!r.ok) { toast.error(r.error!); return; }
-        toast.success(`Sent ${fmtUsd(amount)} to ${email} (fee ${fmtUsd(r.fee ?? 0)})`);
-        setEmail("");
+      <Button loading={busy} className="w-full gradient-primary text-primary-foreground" onClick={async () => {
+        if (busy) return;
+        const id = requestId ?? crypto.randomUUID(); setRequestId(id); setBusy(true);
+        try {
+          const r = await transferFunds({ data: { email, amount, requestId: id } });
+          await refreshCloud();
+          toast.success(`Sent ${fmtUsd(amount)} to ${email} (fee ${fmtUsd(r.fee)})`);
+          setEmail(""); setRequestId(null);
+        } catch (e) { toast.error(e instanceof Error ? e.message : "Transfer could not be completed"); }
+        finally { setBusy(false); }
       }}>Send Transfer</Button>
     </>
   );

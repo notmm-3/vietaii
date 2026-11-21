@@ -35,3 +35,15 @@ export const setAccountAvailability = createServerFn({ method: "POST" }).middlew
     if (agent && !admin) await supabaseAdmin.from("agent_activity").insert({ agent_id: context.userId, user_id: data.userId, action: "availability_updated", detail: data });
     return { ok: true };
   });
+
+export const getAccountAvailability = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: admin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    const { data: agent } = await context.supabase.rpc("agent_can", { _agent: context.userId, _user: data.userId, _permission: "restrictions" });
+    if (!admin && !agent && data.userId !== context.userId) throw new Error("You do not have access to this member");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: restriction, error } = await supabaseAdmin.from("account_restrictions").select("*").eq("user_id", data.userId).maybeSingle();
+    if (error) throw new Error("Could not load account availability");
+    return { withdrawalsEnabled: restriction?.withdrawals_enabled ?? true, cashoutEnabled: restriction?.cashout_enabled ?? true, withdrawalReason: restriction?.withdrawal_reason ?? "", cashoutReason: restriction?.cashout_reason ?? "" };
+  });

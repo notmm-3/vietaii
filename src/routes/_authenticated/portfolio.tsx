@@ -11,6 +11,8 @@ export const Route = createFileRoute("/_authenticated/portfolio")({
     { name: "description", content: "Track your active investments and bot performance." },
     { property: "og:title", content: "My Portfolio — VIET AI" },
     { property: "og:description", content: "Your active investments in VIET AI." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Page,
 });

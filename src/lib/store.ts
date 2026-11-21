@@ -631,7 +631,7 @@ type AppState = {
   startCopy: (traderId: string, invest: number) => { ok: boolean; error?: string };
   stopCopy: (posId: string) => void;
 
-  requestDeposit: (amount: number) => void;
+  requestDeposit: (amount: number, submission?: { clientKey: string; method: string; address: string; fee?: number }) => void;
   requestWithdrawal: (amount: number, method?: string, details?: string) => { ok: boolean; error?: string };
 
   approveTx: (id: string) => void;
@@ -1288,9 +1288,10 @@ export const useStore = create<AppState>()(
         cloudMirror.saveServiceConnection?.({ kind: "copy", traderId: p.traderId, invested: p.invested, currentValue: p.currentValue, active: false, startedAt: p.startedAt });
       },
 
-      requestDeposit: (amount) => {
+      requestDeposit: (amount, submission) => {
         const s = get(); const uid2 = s.currentUserId; if (!uid2) return;
-        set({ transactions: [{ id: uid(), userId: uid2, type: "deposit", amount, status: "pending", createdAt: now() }, ...s.transactions] });
+        if (submission && s.transactions.some(t => t.userId === uid2 && t.clientKey === submission.clientKey)) return;
+        set({ transactions: [{ id: uid(), ...(submission ? { clientKey: submission.clientKey, method: submission.method, details: submission.address, fee: submission.fee } : {}), userId: uid2, type: "deposit", amount, status: "pending", createdAt: now() }, ...s.transactions] });
       },
       requestWithdrawal: (amount, method, details) => {
         const s = get(); const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
@@ -2086,7 +2087,7 @@ export const useStore = create<AppState>()(
         const s = get(); const uid2 = s.currentUserId; if (!uid2 || !(amount > 0)) return;
         set({
           transactions: [{
-            id: uid(), userId: uid2, type: "deposit", amount, status: "pending",
+            id: uid(), userId: uid2, type: "deposit_intent", amount, status: "pending",
             note: "Deposit address generated — awaiting payment",
             method: `${coin} · ${network}`, details: address, createdAt: now(),
           }, ...s.transactions],

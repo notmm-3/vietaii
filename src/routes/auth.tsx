@@ -22,6 +22,8 @@ export const Route = createFileRoute("/auth")({
     { name: "description", content: "Access your VIET AI trading dashboard." },
     { property: "og:title", content: "Sign in — VIET AI" },
     { property: "og:description", content: "Access your VIET AI trading dashboard." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   validateSearch: (s: Record<string, unknown>): Search => ({ mode: s.mode === "register" ? "register" : "login" }),
   component: Auth,

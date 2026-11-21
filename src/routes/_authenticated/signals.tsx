@@ -15,6 +15,8 @@ export const Route = createFileRoute("/_authenticated/signals")({
     { name: "description", content: "Subscribe to expert trading signals delivered in real time." },
     { property: "og:title", content: "Premium Signals — VIET AI" },
     { property: "og:description", content: "Real-time expert trading signals." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Page,
 });

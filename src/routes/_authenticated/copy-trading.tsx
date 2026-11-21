@@ -10,7 +10,7 @@ import { PurchaseDialog } from "@/components/purchase-dialog";
 import { Copy, X, Users } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/copy-trading")({
-  head: () => ({ meta: [{ title: "Copy Trading — VIET AI" }, { name: "description", content: "Copy verified expert traders." }, { property: "og:title", content: "Copy Trading — VIET AI" }] }),
+  head: () => ({ meta: [{ title: "Copy Trading — VIET AI" }, { name: "description", content: "Copy verified expert traders." }, { property: "og:title", content: "Copy Trading — VIET AI" }, { property: "og:description", content: "Manage your copy trading positions and view trader profiles on VietAi." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: CopyTrading,
 });
 
