@@ -21,6 +21,9 @@ import { useStore, type Transaction, type Wallet } from "./store";
 import { claimMyFund } from "./claim-funds.functions";
 import { getServiceLimit } from "./admin-control.functions";
 import { claimWelcomeBonus } from "./admin-control.functions";
+import { AccountWriteQueue } from "./account-write-queue";
+
+const accountWrites = new AccountWriteQueue();
 
 const isBrowser = typeof window !== "undefined";
 
@@ -89,7 +92,10 @@ function claimFundOnce(): Promise<unknown> {
           // The server has already credited the wallet and written the transactions.
           // Hydrate them instead of applying a second optimistic credit locally.
           const payload = await cloudBootstrap();
-          useStore.getState().hydrateCloud(payload);
+          if (!accountWrites.pending) {
+            useStore.getState().hydrateCloud(payload);
+            lastWallet = JSON.stringify(useStore.getState().wallets[payload.userId] ?? {});
+          }
           const total = fund.balance + fund.profit + fund.deposit + fund.bonus;
           void import("sonner").then(({ toast }) => toast.success(`$${total.toLocaleString()} claim fund added to your account`));
         }
@@ -107,10 +113,13 @@ function claimFundOnce(): Promise<unknown> {
 }
 
 export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
+  if (accountWrites.pending) return { ok: true };
+  const revision = accountWrites.revision;
   try {
     const { data } = await supabase.auth.getSession();
     if (!data.session) { markAccountReady(); return { ok: false, error: "Not signed in" }; }
     const payload = await cloudBootstrap();
+    if (!accountWrites.acceptsRead(revision)) return { ok: true };
     useStore.getState().hydrateCloud(payload);
     lastWallet = JSON.stringify(useStore.getState().wallets[payload.userId] ?? {});
     // Admin-configured service limit applies on every device.
@@ -137,12 +146,13 @@ let flushing = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 async function flush() {
-  if (flushing) return;
+  if (flushing || accountWrites.pending) return;
   const state = useStore.getState();
   const userId = state.currentUserId;
   if (!userId) return;
   const { data } = await supabase.auth.getSession();
   if (!data.session || data.session.user.id !== userId) return;
+  if (accountWrites.pending) return;
 
   flushing = true;
   try {
@@ -211,7 +221,10 @@ export function startCloudSync() {
   cloudMirror.adminWrite = (userId, wallet, txs) => {
     if (!isCloudId(userId)) return;
     const localIds = txs.map((t) => t.id);
-    void cloudAdminWrite({
+    void accountWrites.enqueue(async () => {
+      // A background snapshot already saving must finish before this newer edit.
+      while (flushing) await new Promise(resolve => setTimeout(resolve, 20));
+      return cloudAdminWrite({
       data: {
         userId,
         wallet,
@@ -225,13 +238,17 @@ export function startCloudSync() {
           createdAt: t.createdAt,
         })),
       },
+      });
     })
       .then(() => {
         // drop the optimistic local rows so the cloud copies don't duplicate
         useStore.setState((st) => ({ transactions: st.transactions.filter((t) => !localIds.includes(t.id)) }));
         return refreshCloud();
       })
-      .catch(console.error);
+      .catch((error: unknown) => {
+        console.error("[cloud] admin balance save failed", error);
+        void import("sonner").then(({ toast }) => toast.error("Balance could not be saved. Check your connection and try again."));
+      });
   };
   cloudMirror.deleteUser = (userId) => {
     if (!isCloudId(userId)) return;

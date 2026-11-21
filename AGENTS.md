@@ -18,4 +18,5 @@
 - Bind signup-link agent assignments only after email confirmation and validate the stored link rather than trusting user metadata; signup must never grant administrative rights.
 - Persist transaction client identities across retries and preserve settled deposit/withdrawal records; settlement must be idempotent.
 - Settle member-to-member transfers atomically through the authenticated database operation with a stable request ID; retries must not debit either wallet twice.
+- Serialize admin wallet snapshots and invalidate earlier refresh results when a write begins; background synchronization must not overwrite newer admin edits.
 - Serve payment documents only through an enabled unguessable payment-page capability, never expose member profiles on public payment pages, and keep invoice payments independent of withdrawal availability.
