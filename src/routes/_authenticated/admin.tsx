@@ -27,6 +27,10 @@ import { TopStoriesTab } from "@/components/admin-top-stories";
 import { ExchangeRatesTab } from "@/components/admin-exchange-rates";
 import { AdminSearch } from "@/components/admin-search";
 import { getServiceLimit, saveServiceLimit } from "@/lib/admin-control.functions";
+import { AgentsTab } from "@/components/admin-agents";
+import { AccountNoticesTab } from "@/components/admin-account-notices";
+import { AccountAvailabilityButton } from "@/components/account-availability";
+import { PaymentLinksTab } from "@/components/payment-page-composer";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [
@@ -34,6 +38,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
     { name: "description", content: "Administrative control center for VIET AI." },
     { property: "og:title", content: "Admin — VIET AI" },
     { property: "og:description", content: "Manage users, bots, signals and transactions." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Admin,
 });
@@ -51,6 +57,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
   { group: "People", items: [
     { id: "users", label: "Users", icon: Users, render: () => <UsersTab /> },
     { id: "admins", label: "Admin Rights", icon: ShieldCheck, render: () => <AdminRightsTab /> },
+    { id: "agents", label: "Agents & Permissions", icon: Users, render: () => <AgentsTab /> },
     { id: "autotrade", label: "Auto Trade AI", icon: Sparkles, render: () => <AutoTradeTab /> },
     { id: "menutags", label: "Menu Tags", icon: Sparkles, render: () => <MenuTagsTab /> },
     { id: "kyc", label: "KYC Verification", icon: Fingerprint, render: () => <AdminKycTab /> },
@@ -65,6 +72,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
     { id: "txs", label: "Transactions", icon: Receipt, render: () => <TxsTab /> },
     { id: "loans", label: "Loans", icon: Banknote, render: () => <LoansTab /> },
     { id: "payments", label: "Payment Methods", icon: Wallet, render: () => <PaymentsTab /> },
+    { id: "paymentlinks", label: "Payment Links", icon: Link2, render: () => <PaymentLinksTab /> },
   ]},
   { group: "Products", items: [
     { id: "plans", label: "Investment Plans", icon: PieChart, render: () => <PlansTab /> },
@@ -83,6 +91,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
   { group: "System", items: [
     { id: "generators", label: "Bulk Generators", icon: Sparkles, render: () => <GeneratorsTab /> },
     { id: "emails", label: "Email Templates", icon: Mail, render: () => <EmailTemplatesTab /> },
+    { id: "automated", label: "Automated Messages", icon: Mail, render: () => <AccountNoticesTab /> },
     { id: "sendmail", label: "Send Email", icon: Send, render: () => <SendEmailTab /> },
     { id: "settings", label: "Settings", icon: Settings, render: () => <SettingsTab /> },
   ]},
@@ -253,6 +262,7 @@ function UsersTab() {
                 <FundDialog userId={u.id} />
                 <AssignProductDialog userId={u.id} />
                 <AdjustDialog userId={u.id} />
+                <AccountAvailabilityButton userId={u.id} />
                 <Button size="sm" variant="outline" onClick={() => setVerified(u.id, !u.verified)}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.verified ? "Unverify" : "Verify"}</Button>
                 <Button size="sm" variant="outline" className={u.suspended ? "" : "text-destructive"} onClick={() => { setSuspended(u.id, !u.suspended); toast.success(u.suspended ? "Unsuspended" : "Suspended"); }}>{u.suspended ? "Unsuspend" : <><ShieldOff className="mr-1 h-3.5 w-3.5" />Suspend</>}</Button>
                 {u.role !== "admin" && <DeleteUserButton userId={u.id} name={u.fullName} />}
@@ -497,6 +507,9 @@ function AdjustDialog({ userId }: { userId: string }) {
 function TxControls({ id, status }: { id: string; status: "pending" | "approved" | "rejected" }) {
   const setTxStatus = useStore((s) => s.setTxStatus);
   const deleteTx = useStore((s) => s.deleteTx);
+  const transaction = useStore(s => s.transactions.find(t => t.id === id));
+  const fundingRecord = transaction?.type === "deposit" || transaction?.type === "withdrawal";
+  if (fundingRecord && status !== "pending") return <Badge variant="outline">History retained</Badge>;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={status} onValueChange={(v) => { setTxStatus(id, v as typeof status); toast.success(`Marked as ${v}`); }}>
@@ -510,7 +523,7 @@ function TxControls({ id, status }: { id: string; status: "pending" | "approved"
       {status === "pending" && (
         <Button size="sm" className="h-8 gradient-primary text-primary-foreground" onClick={() => { setTxStatus(id, "approved"); toast.success("Approved"); }}>Approve</Button>
       )}
-      <Button size="sm" variant="outline" className="h-8 text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteTx(id); toast.success("Transaction deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+      {!fundingRecord && <Button size="sm" variant="outline" className="h-8 text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteTx(id); toast.success("Transaction deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>}
     </div>
   );
 }

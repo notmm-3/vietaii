@@ -119,12 +119,16 @@ export const chatAdminReply = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ id: z.string(), reply: z.string().min(1).max(4000) }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context);
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    const { data: original } = await context.supabase.from("support_messages").select("user_id").eq("id", data.id).maybeSingle();
+    const { data: agentAllowed } = original?.user_id ? await context.supabase.rpc("agent_can", { _agent: context.userId, _user: original.user_id, _permission: "chat" }) : { data: false };
+    if (!isAdmin && !agentAllowed) throw new Error("This chat is not assigned to you");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: msg, error } = await supabaseAdmin.from("support_messages")
-      .update({ reply: data.reply, status: "answered" }).eq("id", data.id).select().single();
+      .update({ reply: data.reply, status: "answered" }).eq("id", data.id).neq("status", "closed").select().single();
     if (error) throw new Error(error.message);
     const row = mapRow(msg);
+    if (!isAdmin) await supabaseAdmin.from("agent_activity").insert({ agent_id: context.userId, user_id: row.userId, action: "chat_reply", detail: { messageId: row.id, reply: data.reply } });
     await supabaseAdmin.from("sent_emails").insert({
       user_id: row.userId, to_email: row.email, subject: `Support reply: ${row.subject}`.slice(0, 120),
       body: data.reply, kind: "support_reply",

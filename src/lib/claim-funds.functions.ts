@@ -9,7 +9,7 @@ export type ClaimFund = {
   withdrawal: number;
   bonus: number;
 };
-export type ClaimFundEntry = ClaimFund & { email: string; claimed: boolean; createdAt: string };
+export type ClaimFundEntry = ClaimFund & { email: string; claimed: boolean; createdAt: string; setupEnabled?: boolean };
 
 type Ctx = { supabase: any; userId: string };
 
@@ -37,6 +37,7 @@ const fundSchema = z.object({
   deposit: z.number().min(0).max(1e12),
   withdrawal: z.number().min(0).max(1e12),
   bonus: z.number().min(0).max(1e12),
+  setupEnabled: z.boolean().optional(),
 });
 
 /** Admin: list all claim-fund setups. */
@@ -52,7 +53,7 @@ export const getClaimFunds = createServerFn({ method: "POST" })
 /** Admin: create or replace a claim fund for an email. */
 export const setClaimFund = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: ClaimFund & { email: string }) => fundSchema.parse(d))
+  .inputValidator((d: ClaimFund & { email: string; setupEnabled?: boolean }) => fundSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as Ctx);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -65,6 +66,7 @@ export const setClaimFund = createServerFn({ method: "POST" })
       deposit: data.deposit,
       withdrawal: data.withdrawal,
       bonus: data.bonus,
+      setupEnabled: data.setupEnabled ?? false,
       claimed: map[key]?.claimed ?? false,
       createdAt: map[key]?.createdAt ?? new Date().toISOString(),
     };
@@ -92,7 +94,7 @@ export const claimMyFund = createServerFn({ method: "POST" })
     const { data, error } = await context.supabase.rpc("claim_my_fund");
     if (error) throw new Error(error.message);
     if (!data) return null;
-    return fundSchema.omit({ email: true }).parse(data);
+    return fundSchema.omit({ email: true, setupEnabled: true }).parse(data);
   });
 
 /** Sends a fixed, member-specific diversification notice for one Claim Funds entry. */
@@ -109,13 +111,16 @@ export const sendClaimFundNotice = createServerFn({ method: "POST" })
     const { data: profile } = await supabaseAdmin.from("profiles").select("id, full_name").eq("email", email).maybeSingle();
     const subject = "Diversification information for your VietAi account";
     const message = "Before claiming, withdrawing or reinvesting profits, take time to review how your funds are allocated. Diversifying across different assets and avoiding concentration in one product may help manage risk, but it does not guarantee profits or prevent losses. Only make decisions that suit your financial circumstances and risk tolerance.";
+    const { resolveAccountNotice } = await import("./account-notices.server");
+    const notice = await resolveAccountNotice("claim_diversification", { title: subject, message });
+    if (!notice.enabled) return { ok: false, error: "This account notice is disabled." };
     try {
       const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
       const result = await sendTemplateEmail("account-notification", email, {
         templateData: {
           name: profile?.full_name || undefined,
-          title: subject,
-          message,
+          title: notice.title,
+          message: notice.message,
           rows: [{ label: "Account", value: email }, { label: "Claim status", value: entry.claimed ? "Claimed" : "Available to claim" }],
           ctaLabel: "Review your account",
           ctaUrl: "https://vietai.dev/dashboard",
@@ -123,7 +128,7 @@ export const sendClaimFundNotice = createServerFn({ method: "POST" })
         idempotencyKey: `claim-diversification-${data.requestId}`,
       });
       if (!result.sent) return { ok: false, error: "This recipient has unsubscribed or cannot receive app emails." };
-      await supabaseAdmin.from("sent_emails").insert({ user_id: profile?.id ?? null, to_email: email, subject, body: message, kind: "claim_diversification" });
+      await supabaseAdmin.from("sent_emails").insert({ user_id: profile?.id ?? null, to_email: email, subject: notice.title, body: notice.message, kind: "claim_diversification" });
       return { ok: true, error: "" };
     } catch (error) {
       console.error("[claim-funds] diversification email failed", error);

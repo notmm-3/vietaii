@@ -11,8 +11,9 @@ import { useStore } from "@/lib/store";
 import { EMAIL_TEMPLATES, renderCustomEmail } from "@/lib/email-templates";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { adminNotifyUsers, emailLogList, emailDeliveryEvents } from "@/lib/chat.functions";
-import { Send, Trash2, X } from "lucide-react";
+import { adminNotifyUsers, emailLogList, emailDeliveryEvents, emailLogDelete } from "@/lib/chat.functions";
+import { Send, Trash2, X, Eye } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 /** Admin: compose and send one member-specific account email, with live preview and delivery history. */
 export function SendEmailTab() {
@@ -27,6 +28,8 @@ export function SendEmailTab() {
   const [eventError, setEventError] = useState("");
   const [sending, setSending] = useState(false);
   const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [viewEmail, setViewEmail] = useState<typeof localSent[number] | null>(null);
+  const deleteLog = useServerFn(emailLogDelete);
   const editor = useRef<HTMLDivElement>(null);
   const refresh = async () => {
     try { setCloudSent((await loadLog()).emails); const result = await loadEvents(); setEvents(result.events); setEventError(result.error); }
@@ -167,17 +170,18 @@ export function SendEmailTab() {
                 <div className="font-medium">{e.subject}</div>
                 <Badge variant="outline">{e.to}</Badge>
                 <Button size="sm" variant="outline" onClick={() => reuse(e)}>Use</Button>
+                <Button size="sm" variant="outline" onClick={() => setViewEmail(e)}><Eye className="mr-1 h-3.5 w-3.5" />View</Button>
                 {e.template && <Badge variant="outline" className="text-primary">{e.template}</Badge>}
-                <Button size="sm" variant="outline" className="ml-auto h-8 text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; removeEmail(e.id); toast.success("Removed from log"); }}>
+                <Button size="sm" variant="outline" className="ml-auto h-8 text-destructive" aria-label="Delete email log" onClick={() => { if (!window.confirm("Delete this email log? This cannot unsend an email.")) return; void deleteLog({ data: { id: e.id } }).then(async () => { removeEmail(e.id); await refresh(); toast.success("Removed from log"); }).catch(() => toast.error("Could not delete this log")); }}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
-              {!collapsed.includes(e.id) && <div className="mt-1 whitespace-pre-wrap text-muted-foreground">{e.body}</div>}
               <div className="mt-1 text-[11px] text-muted-foreground">{new Date(e.createdAt).toLocaleString()}</div>
             </div>
           ))}
         </div>
       </Card>
+      <Dialog open={!!viewEmail} onOpenChange={open => { if (!open) setViewEmail(null); }}><DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto"><DialogHeader><DialogTitle>{viewEmail?.subject}</DialogTitle><DialogDescription>To {viewEmail?.to} · {viewEmail ? new Date(viewEmail.createdAt).toLocaleString() : ""}</DialogDescription></DialogHeader>{viewEmail && <iframe title="Sent email" sandbox="" srcDoc={renderCustomEmail(viewEmail.subject, viewEmail.body, users.find(u => u.id === viewEmail.userId)?.fullName)} className="h-[620px] w-full rounded-lg border border-border" />}</DialogContent></Dialog>
       <Card className="glass-card p-4"><div className="mb-3 font-semibold">Website email delivery activity</div>{eventError && <p>{eventError}</p>}{events.map((e, i) => <div key={`${e.timestamp}-${i}`} className="border-b border-border py-2 text-sm"><span>{e.recipient}</span> · <Badge variant="outline">{e.event_type}</Badge> {e.status} <span className="text-muted-foreground">{new Date(e.timestamp).toLocaleString()}</span></div>)}</Card>
     </div>
   );

@@ -191,6 +191,7 @@ export function Web3ToTradingPanel() {
 }
 
 export function WithdrawPanel() {
+  const user = useStore(s => s.currentUser());
   const methods = useStore((s) => s.settings.withdrawalMethods);
   const requestWithdrawal = useStore((s) => s.requestWithdrawal);
   const active = methods.filter((m) => m.active);
@@ -215,6 +216,7 @@ export function WithdrawPanel() {
     </div>
   );
 
+  if (user?.withdrawalsEnabled === false) return <div className="space-y-3 rounded-lg border border-warning/40 bg-warning/10 p-4" role="status"><h2 className="font-semibold">Withdrawal currently unavailable</h2><p className="whitespace-pre-wrap text-sm text-muted-foreground">{user.withdrawalReason || "Please contact support for information about your account."}</p></div>;
   if (!method) return <div className="space-y-4">{selector}<Web3FundPanel /></div>;
 
   return (

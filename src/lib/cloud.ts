@@ -46,16 +46,18 @@ export async function cloudSignUp(data: {
   phone?: string;
   password: string;
   referral?: string;
+  signupToken?: string;
 }): Promise<{ ok: boolean; error?: string; needsEmailConfirm?: boolean }> {
   const { data: res, error } = await supabase.auth.signUp({
     email: data.email.trim(),
     password: data.password,
     options: {
       emailRedirectTo: `${window.location.origin}/auth`,
-      data: { full_name: data.fullName, phone: data.phone ?? null, referred_by: data.referral ?? null },
+      data: { full_name: data.fullName, phone: data.phone ?? null, referred_by: data.referral ?? null, ...(data.signupToken ? { signup_token: data.signupToken } : {}) },
     },
   });
   if (error) return { ok: false, error: error.message };
+  if (res.user && Array.isArray(res.user.identities) && res.user.identities.length === 0) return { ok: false, error: "An account may already exist with this email. Please sign in or reset your password." };
   if (!res.session) return { ok: true, needsEmailConfirm: true };
   markSessionAlive();
   await refreshCloud();
@@ -149,14 +151,21 @@ async function flush() {
       await cloudSaveTransactions({
         data: {
           items: pending.slice(0, 50).map((t) => ({
+            clientKey: t.id,
             type: t.type,
             amount: t.amount,
             status: t.status,
             note: t.note,
             createdAt: t.createdAt,
+            source: t.source,
+            method: t.method,
+            details: t.details,
+            fee: t.fee,
           })),
         },
       });
+      const savedIds = new Set(pending.slice(0, 50).map(t => t.id));
+      useStore.setState(st => ({ transactions: st.transactions.filter(t => !savedIds.has(t.id)) }));
       inserted = true;
     }
 
@@ -180,7 +189,7 @@ async function flush() {
 function schedule() {
   if (!isBrowser) return;
   if (timer) clearTimeout(timer);
-  timer = setTimeout(() => void flush(), 1200);
+  timer = setTimeout(() => { timer = undefined; void flush(); }, 1200);
 }
 
 let started = false;
@@ -206,6 +215,7 @@ export function startCloudSync() {
         userId,
         wallet,
         txs: txs.map((t) => ({
+          clientKey: t.id,
           type: t.type,
           amount: t.amount,
           status: t.status as "pending" | "approved" | "rejected",
@@ -253,7 +263,7 @@ export function startCloudSync() {
   // Pick up admin decisions (including KYC approval) without requiring the member
   // to sign out or manually refresh. Paused while the tab is hidden.
   const refreshVisibleAccount = () => {
-    if (document.visibilityState === "visible" && useStore.getState().currentUserId) void refreshCloud();
+    if (!flushing && !timer && document.visibilityState === "visible" && useStore.getState().currentUserId) void refreshCloud();
   };
   window.addEventListener("focus", refreshVisibleAccount);
   window.setInterval(refreshVisibleAccount, 15000);

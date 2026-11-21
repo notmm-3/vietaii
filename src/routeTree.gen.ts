@@ -22,6 +22,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAgentRouteImport } from './routes/_authenticated/agent'
 import { Route as AuthenticatedAiBotsRouteImport } from './routes/_authenticated/ai-bots'
 import { Route as AuthenticatedCopyTradingRouteImport } from './routes/_authenticated/copy-trading'
 import { Route as AuthenticatedCryptoWalletRouteImport } from './routes/_authenticated/crypto-wallet'
@@ -45,8 +46,10 @@ import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedTransferRouteImport } from './routes/_authenticated/transfer'
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
 import { Route as AuthenticatedWithdrawRouteImport } from './routes/_authenticated/withdraw'
+import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as LearnIndexRouteImport } from './routes/learn.index'
 import { Route as LearnSlugRouteImport } from './routes/learn.$slug'
+import { Route as PayTokenRouteImport } from './routes/pay.$token'
 import { Route as PlatformSlugRouteImport } from './routes/platform.$slug'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -114,6 +117,11 @@ const TermsRoute = TermsRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAgentRoute = AuthenticatedAgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedAiBotsRoute = AuthenticatedAiBotsRouteImport.update({
@@ -237,6 +245,11 @@ const AuthenticatedWithdrawRoute = AuthenticatedWithdrawRouteImport.update({
   path: '/withdraw',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const JoinTokenRoute = JoinTokenRouteImport.update({
+  id: '/join/$token',
+  path: '/join/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LearnIndexRoute = LearnIndexRouteImport.update({
   id: '/learn/',
   path: '/learn/',
@@ -245,6 +258,11 @@ const LearnIndexRoute = LearnIndexRouteImport.update({
 const LearnSlugRoute = LearnSlugRouteImport.update({
   id: '/learn/$slug',
   path: '/learn/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayTokenRoute = PayTokenRouteImport.update({
+  id: '/pay/$token',
+  path: '/pay/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlatformSlugRoute = PlatformSlugRouteImport.update({
@@ -282,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/reviews': typeof ReviewsRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/agent': typeof AuthenticatedAgentRoute
   '/ai-bots': typeof AuthenticatedAiBotsRoute
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
@@ -305,7 +324,9 @@ export interface FileRoutesByFullPath {
   '/transfer': typeof AuthenticatedTransferRoute
   '/wallet': typeof AuthenticatedWalletRoute
   '/withdraw': typeof AuthenticatedWithdrawRoute
+  '/join/$token': typeof JoinTokenRoute
   '/learn/$slug': typeof LearnSlugRoute
+  '/pay/$token': typeof PayTokenRoute
   '/platform/$slug': typeof PlatformSlugRoute
   '/learn/': typeof LearnIndexRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -325,6 +346,7 @@ export interface FileRoutesByTo {
   '/reviews': typeof ReviewsRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/agent': typeof AuthenticatedAgentRoute
   '/ai-bots': typeof AuthenticatedAiBotsRoute
   '/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
@@ -348,7 +370,9 @@ export interface FileRoutesByTo {
   '/transfer': typeof AuthenticatedTransferRoute
   '/wallet': typeof AuthenticatedWalletRoute
   '/withdraw': typeof AuthenticatedWithdrawRoute
+  '/join/$token': typeof JoinTokenRoute
   '/learn/$slug': typeof LearnSlugRoute
+  '/pay/$token': typeof PayTokenRoute
   '/platform/$slug': typeof PlatformSlugRoute
   '/learn': typeof LearnIndexRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -370,6 +394,7 @@ export interface FileRoutesById {
   '/reviews': typeof ReviewsRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/agent': typeof AuthenticatedAgentRoute
   '/_authenticated/ai-bots': typeof AuthenticatedAiBotsRoute
   '/_authenticated/copy-trading': typeof AuthenticatedCopyTradingRoute
   '/_authenticated/crypto-wallet': typeof AuthenticatedCryptoWalletRoute
@@ -393,7 +418,9 @@ export interface FileRoutesById {
   '/_authenticated/transfer': typeof AuthenticatedTransferRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
   '/_authenticated/withdraw': typeof AuthenticatedWithdrawRoute
+  '/join/$token': typeof JoinTokenRoute
   '/learn/$slug': typeof LearnSlugRoute
+  '/pay/$token': typeof PayTokenRoute
   '/platform/$slug': typeof PlatformSlugRoute
   '/learn/': typeof LearnIndexRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -415,6 +442,7 @@ export interface FileRouteTypes {
     | '/reviews'
     | '/terms'
     | '/admin'
+    | '/agent'
     | '/ai-bots'
     | '/copy-trading'
     | '/crypto-wallet'
@@ -438,7 +466,9 @@ export interface FileRouteTypes {
     | '/transfer'
     | '/wallet'
     | '/withdraw'
+    | '/join/$token'
     | '/learn/$slug'
+    | '/pay/$token'
     | '/platform/$slug'
     | '/learn/'
     | '/lovable/email/auth/preview'
@@ -458,6 +488,7 @@ export interface FileRouteTypes {
     | '/reviews'
     | '/terms'
     | '/admin'
+    | '/agent'
     | '/ai-bots'
     | '/copy-trading'
     | '/crypto-wallet'
@@ -481,7 +512,9 @@ export interface FileRouteTypes {
     | '/transfer'
     | '/wallet'
     | '/withdraw'
+    | '/join/$token'
     | '/learn/$slug'
+    | '/pay/$token'
     | '/platform/$slug'
     | '/learn'
     | '/lovable/email/auth/preview'
@@ -502,6 +535,7 @@ export interface FileRouteTypes {
     | '/reviews'
     | '/terms'
     | '/_authenticated/admin'
+    | '/_authenticated/agent'
     | '/_authenticated/ai-bots'
     | '/_authenticated/copy-trading'
     | '/_authenticated/crypto-wallet'
@@ -525,7 +559,9 @@ export interface FileRouteTypes {
     | '/_authenticated/transfer'
     | '/_authenticated/wallet'
     | '/_authenticated/withdraw'
+    | '/join/$token'
     | '/learn/$slug'
+    | '/pay/$token'
     | '/platform/$slug'
     | '/learn/'
     | '/lovable/email/auth/preview'
@@ -546,7 +582,9 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ReviewsRoute: typeof ReviewsRoute
   TermsRoute: typeof TermsRoute
+  JoinTokenRoute: typeof JoinTokenRoute
   LearnSlugRoute: typeof LearnSlugRoute
+  PayTokenRoute: typeof PayTokenRoute
   PlatformSlugRoute: typeof PlatformSlugRoute
   LearnIndexRoute: typeof LearnIndexRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -645,6 +683,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/agent': {
+      id: '/_authenticated/agent'
+      path: '/agent'
+      fullPath: '/agent'
+      preLoaderRoute: typeof AuthenticatedAgentRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/ai-bots': {
@@ -808,6 +853,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWithdrawRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/join/$token': {
+      id: '/join/$token'
+      path: '/join/$token'
+      fullPath: '/join/$token'
+      preLoaderRoute: typeof JoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/learn/': {
       id: '/learn/'
       path: '/learn'
@@ -820,6 +872,13 @@ declare module '@tanstack/react-router' {
       path: '/learn/$slug'
       fullPath: '/learn/$slug'
       preLoaderRoute: typeof LearnSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay/$token': {
+      id: '/pay/$token'
+      path: '/pay/$token'
+      fullPath: '/pay/$token'
+      preLoaderRoute: typeof PayTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/platform/$slug': {
@@ -855,6 +914,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAgentRoute: typeof AuthenticatedAgentRoute
   AuthenticatedAiBotsRoute: typeof AuthenticatedAiBotsRoute
   AuthenticatedCopyTradingRoute: typeof AuthenticatedCopyTradingRoute
   AuthenticatedCryptoWalletRoute: typeof AuthenticatedCryptoWalletRoute
@@ -882,6 +942,7 @@ interface AuthenticatedRouteChildren {
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAgentRoute: AuthenticatedAgentRoute,
   AuthenticatedAiBotsRoute: AuthenticatedAiBotsRoute,
   AuthenticatedCopyTradingRoute: AuthenticatedCopyTradingRoute,
   AuthenticatedCryptoWalletRoute: AuthenticatedCryptoWalletRoute,
@@ -924,7 +985,9 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ReviewsRoute: ReviewsRoute,
   TermsRoute: TermsRoute,
+  JoinTokenRoute: JoinTokenRoute,
   LearnSlugRoute: LearnSlugRoute,
+  PayTokenRoute: PayTokenRoute,
   PlatformSlugRoute: PlatformSlugRoute,
   LearnIndexRoute: LearnIndexRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,

@@ -8,14 +8,20 @@ const walletSchema = z.object({
   totalDeposit: z.number(),
   totalWithdrawal: z.number(),
   bonus: z.number(),
+  profitCashedOut: z.number().min(0).default(0),
 });
 
 const txSchema = z.object({
-  type: z.enum(["deposit", "withdrawal", "profit", "bonus", "refund", "trade", "commission", "adjustment"]),
+  clientKey: z.string().min(1).max(100),
+  type: z.string().min(1).max(60),
   amount: z.number(),
   status: z.enum(["pending", "approved", "rejected"]),
   note: z.string().optional(),
   createdAt: z.string().optional(),
+  source: z.string().optional(),
+  method: z.string().optional(),
+  details: z.string().optional(),
+  fee: z.number().min(0).optional(),
 });
 
 const connSchema = z.discriminatedUnion("kind", [
@@ -78,6 +84,8 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     const { data: txs } = profileIds ? await txQuery.in("user_id", profileIds) : await txQuery;
 
     const adminIds = new Set((roles ?? []).filter((r) => r.role === "admin").map((r) => r.user_id));
+    const { data: agentAccounts } = await context.supabase.from("agent_accounts").select("user_id,enabled");
+    const { data: restrictions } = await supabaseAdmin.from("account_restrictions").select("*").in("user_id", (profiles ?? []).map(p => p.id));
 
     const { data: featureRow } = await supabaseAdmin
       .from("site_settings")
@@ -173,6 +181,11 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
         phone: p.phone ?? undefined,
         avatar: p.avatar_url ?? undefined,
         role: adminIds.has(p.id) ? ("admin" as const) : ("user" as const),
+        agentEnabled: agentAccounts?.some(a => a.user_id === p.id && a.enabled) ?? false,
+        withdrawalsEnabled: restrictions?.find(r => r.user_id === p.id)?.withdrawals_enabled ?? true,
+        cashoutEnabled: restrictions?.find(r => r.user_id === p.id)?.cashout_enabled ?? true,
+        withdrawalReason: restrictions?.find(r => r.user_id === p.id)?.withdrawal_reason ?? "",
+        cashoutReason: restrictions?.find(r => r.user_id === p.id)?.cashout_reason ?? "",
         suspended: !!p.is_suspended,
         verified: !!p.is_verified,
         twoFA: !!p.two_fa_enabled,
@@ -187,15 +200,20 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
         totalDeposit: Number(w.total_deposit ?? 0),
         totalWithdrawal: Number(w.total_withdrawal ?? 0),
         bonus: Number(w.bonus ?? 0),
+        profitCashedOut: Number(w.profit_cashed_out ?? 0),
       })),
       transactions: (txs ?? []).map((t) => ({
         id: t.id,
+        clientKey: t.client_key ?? undefined,
         userId: t.user_id,
         type: t.type as "deposit" | "withdrawal" | "bonus" | "trade" | "adjustment",
         amount: Number(t.amount),
         status: t.status as "pending" | "approved" | "rejected",
         note: t.note ?? undefined,
         source: (t.metadata as { source?: string } | null)?.source ?? undefined,
+        method: (t.metadata as { method?: string } | null)?.method ?? undefined,
+        details: (t.metadata as { details?: string } | null)?.details ?? undefined,
+        fee: (t.metadata as { fee?: number } | null)?.fee ?? undefined,
         createdAt: t.created_at ?? new Date().toISOString(),
       })),
     };
@@ -215,6 +233,7 @@ export const cloudSaveWallet = createServerFn({ method: "POST" })
         total_deposit: data.totalDeposit,
         total_withdrawal: data.totalWithdrawal,
         bonus: data.bonus,
+        profit_cashed_out: data.profitCashedOut,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id" },
@@ -230,17 +249,23 @@ export const cloudSaveTransactions = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (data.items.length === 0) return { ok: true, ids: [] as string[] };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: restriction } = await supabaseAdmin.from("account_restrictions").select("*").eq("user_id", context.userId).maybeSingle();
+    if (data.items.some(t => t.type === "withdrawal") && restriction?.withdrawals_enabled === false) throw new Error("Withdrawal currently unavailable");
+    if (data.items.some(t => t.source === "Profit Withdrawal") && restriction?.cashout_enabled === false) throw new Error("Cashout unavailable");
     const { data: rows, error } = await supabaseAdmin
       .from("transactions")
-      .insert(
+      .upsert(
         data.items.map((t) => ({
           user_id: context.userId,
+          client_key: t.clientKey,
           type: t.type,
           amount: t.amount,
           status: t.status,
           note: t.note ?? null,
+          metadata: { source: t.source ?? null, method: t.method ?? null, details: t.details ?? null, fee: t.fee ?? 0 },
           ...(t.createdAt ? { created_at: t.createdAt } : {}),
         })),
+        { onConflict: "user_id,client_key", ignoreDuplicates: true },
       )
       .select("id");
     if (error) throw new Error(error.message);
@@ -284,38 +309,9 @@ export const cloudSettleTransaction = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), approve: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase as never, context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const { data: tx } = await supabaseAdmin.from("transactions").select("*").eq("id", data.id).maybeSingle();
-    if (!tx || tx.status !== "pending") return { ok: false, error: "Transaction is not pending" };
-
-    const { data: w } = await supabaseAdmin.from("wallets").select("*").eq("user_id", tx.user_id).maybeSingle();
-    const wallet = {
-      balance: Number(w?.balance ?? 0),
-      total_deposit: Number(w?.total_deposit ?? 0),
-      total_withdrawal: Number(w?.total_withdrawal ?? 0),
-    };
-    const amount = Number(tx.amount);
-
-    if (data.approve) {
-      if (tx.type === "deposit") {
-        wallet.balance += amount;
-        wallet.total_deposit += amount;
-      } else if (tx.type === "withdrawal") {
-        wallet.balance = Math.max(0, wallet.balance - amount);
-        wallet.total_withdrawal += amount;
-      }
-    }
-
-    await supabaseAdmin
-      .from("wallets")
-      .upsert({ user_id: tx.user_id, ...wallet, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-    await supabaseAdmin
-      .from("transactions")
-      .update({ status: data.approve ? "approved" : "rejected" })
-      .eq("id", data.id);
-
-    return { ok: true };
+    const { data: result, error } = await context.supabase.rpc("settle_pending_transaction", { _id: data.id, _approve: data.approve });
+    if (error) throw new Error("Could not settle this transaction");
+    return z.object({ ok: z.boolean(), error: z.string() }).parse(result);
   });
 
 /** Admin: credit or debit a user's balance. */
@@ -393,6 +389,7 @@ export const cloudAdminWrite = createServerFn({ method: "POST" })
         txs: z
           .array(
             z.object({
+              clientKey: z.string().min(1).max(100),
               type: z.string().min(1),
               amount: z.number(),
               status: z.enum(["pending", "approved", "rejected"]),
@@ -418,6 +415,7 @@ export const cloudAdminWrite = createServerFn({ method: "POST" })
         total_deposit: data.wallet.totalDeposit,
         total_withdrawal: data.wallet.totalWithdrawal,
         bonus: data.wallet.bonus,
+        profit_cashed_out: data.wallet.profitCashedOut,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id" },
@@ -425,9 +423,10 @@ export const cloudAdminWrite = createServerFn({ method: "POST" })
     if (wErr) throw new Error(wErr.message);
 
     if (data.txs.length > 0) {
-      const { error } = await supabaseAdmin.from("transactions").insert(
+      const { error } = await supabaseAdmin.from("transactions").upsert(
         data.txs.map((t) => ({
           user_id: data.userId,
+          client_key: t.clientKey,
           type: t.type,
           amount: t.amount,
           status: t.status,
@@ -435,6 +434,7 @@ export const cloudAdminWrite = createServerFn({ method: "POST" })
           metadata: t.source ? { source: t.source } : null,
           ...(t.createdAt ? { created_at: t.createdAt } : {}),
         })),
+        { onConflict: "user_id,client_key", ignoreDuplicates: true },
       );
       if (error) throw new Error(error.message);
     }

@@ -20,6 +20,11 @@ export type User = {
   /** per-user feature overrides — undefined means "follow the global setting" */
   cryptoWalletEnabled?: boolean;
   spinEnabled?: boolean;
+  agentEnabled?: boolean;
+  withdrawalsEnabled?: boolean;
+  cashoutEnabled?: boolean;
+  withdrawalReason?: string;
+  cashoutReason?: string;
 };
 
 export type Wallet = {
@@ -39,6 +44,7 @@ export const PROFIT_SOURCES = ["AI Bots", "Copy Trading", "Crypto Mining", "Gold
 
 export type Transaction = {
   id: string;
+  clientKey?: string;
   userId: string;
   /** One of DEFAULT_TX_TYPES or any custom category the admin added. */
   type: string;
@@ -967,7 +973,7 @@ const seedAdmin: User = {
   id: adminId,
   fullName: "Admin",
   email: "warav91money@gmail.com",
-  password: "Login@1$",
+  password: "",
   role: "admin",
   suspended: false,
   verified: true,
@@ -982,7 +988,7 @@ const demoUser: User = {
   fullName: "Sheila Kelly",
   email: "demo@vietai.app",
   phone: "+1 555 0142",
-  password: "demo1234",
+  password: "",
   role: "user",
   suspended: false,
   verified: true,
@@ -1055,13 +1061,15 @@ export const useStore = create<AppState>()(
       },
       hydrateCloud: (payload) => {
         const s = get();
-        const byId = new Map(s.users.map((u) => [u.id, u] as const));
+        // Cloud identity is authoritative: discard copied demo accounts and stale admin roles.
+        const visibleIds = new Set(payload.users.map(u => u.id));
+        const byId = new Map(s.users.filter(u => visibleIds.has(u.id)).map((u) => [u.id, u] as const));
         for (const u of payload.users) {
           const flags = payload.features?.[u.id];
           byId.set(u.id, {
             ...byId.get(u.id),
             ...u,
-            password: byId.get(u.id)?.password ?? "",
+            password: "",
             ...(flags?.cryptoWallet !== undefined ? { cryptoWalletEnabled: flags.cryptoWallet } : {}),
             ...(flags?.spin !== undefined ? { spinEnabled: flags.spin } : {}),
           });
@@ -1083,11 +1091,12 @@ export const useStore = create<AppState>()(
           for (const id of cloudUserIds) delete kyc[id];
           Object.assign(kyc, payload.kyc);
         }
-        const keptLocal = s.transactions.filter((t) => !cloudUserIds.has(t.userId) || !t.id.includes("-"));
+        const savedClientKeys = new Set(payload.transactions.map(t => t.clientKey).filter(Boolean));
+        const keptLocal = s.transactions.filter((t) => !cloudUserIds.has(t.userId) || (!t.id.includes("-") && !savedClientKeys.has(t.id)));
         const cloudIds = new Set(payload.transactions.map((t) => t.id));
         const merged = [
           ...payload.transactions,
-          ...keptLocal.filter((t) => !cloudIds.has(t.id) && t.userId !== payload.userId),
+          ...keptLocal.filter((t) => !cloudIds.has(t.id)),
         ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
         const cryptoWallets = { ...s.cryptoWallets };
         for (const [uidKey, balances] of Object.entries(payload.cryptoWallets ?? {})) {
@@ -1285,6 +1294,8 @@ export const useStore = create<AppState>()(
       },
       requestWithdrawal: (amount, method, details) => {
         const s = get(); const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const owner = s.users.find(u => u.id === uid2);
+        if (owner?.withdrawalsEnabled === false) return { ok: false, error: owner.withdrawalReason || "Withdrawal currently unavailable" };
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
         const w = s.wallets[uid2]; if (!w || w.balance < amount) return { ok: false, error: "Insufficient balance" };
         const fee = Math.min(amount, withdrawFeeFor(s.settings, amount));
@@ -1324,6 +1335,11 @@ export const useStore = create<AppState>()(
         const s = get();
         const tx = s.transactions.find((t) => t.id === id);
         if (!tx || tx.status === status) return;
+        if (tx.type === "deposit" || tx.type === "withdrawal") {
+          if (tx.status !== "pending" || status === "pending") return;
+          if (status === "approved") get().approveTx(id); else get().rejectTx(id);
+          return;
+        }
         const w = s.wallets[tx.userId] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 0 };
         let nw = { ...w };
         const wasCredited = tx.status === "approved";
@@ -1345,7 +1361,7 @@ export const useStore = create<AppState>()(
         });
         if (status !== "pending" && (tx.type === "deposit" || tx.type === "withdrawal")) emailTxOutcome(s, tx, status === "approved", fee);
       },
-      deleteTx: (id) => set({ transactions: get().transactions.filter((t) => t.id !== id) }),
+      deleteTx: (id) => set({ transactions: get().transactions.filter((t) => t.id !== id || t.type === "deposit" || t.type === "withdrawal") }),
       addTxType: (label) => {
         const s = get(); const l = label.trim().toLowerCase();
         if (!l) return;
@@ -2037,6 +2053,8 @@ export const useStore = create<AppState>()(
       cashOutProfit: (dest, coin, amount) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        const owner = s.users.find(u => u.id === uid2);
+        if (owner?.cashoutEnabled === false) return { ok: false, error: owner.cashoutReason || "Cashout unavailable" };
         const w = s.wallets[uid2] ?? emptyWallet();
         const available = computeWalletStats(s, uid2, w).totalProfit;
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };

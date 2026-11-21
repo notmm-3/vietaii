@@ -1,5 +1,18 @@
 # Roadmap
 
+## Delegated agents, account setup and administration
+- [ ] Keep warav91money@gmail.com as sole admin; remove copied local admin/duplicate entries without changing real balances (cloud trading balance currently $7,048.78)
+- [ ] Prevent duplicate registration and guide existing account holders to sign in
+- [ ] Email-confirmed password setup for eligible Claim Funds recipients, controlled by admin
+- [ ] Editable automated account notices and compact sent-email list with full-email viewer
+- [ ] Agent dashboard, invite links, assigned members, granular server-validated permissions and admin audit trail
+- [ ] Agent actions for assigned members: balance, profit, transactions, services, emails and chat
+- [ ] Preserve approved/declined transaction history and prevent duplicate submissions
+- [ ] Optional cashout/withdrawal restrictions with clear reasons (no pay-to-unlock profit flow)
+- [ ] Public payment pages with documents and selected active payment method, independent of withdrawal restrictions
+- [ ] Add informative homepage section after reviews
+- [ ] Verify affected member/admin/agent flows and regression tests
+
 ## Live chat + admin messaging (current)
 - [x] Latest: real single-recipient account email sending, reuse sent email in editor and collapse its details
 - [x] Latest: replace selected homepage confirmation/reviewed-withdrawal wording without weakening email confirmation

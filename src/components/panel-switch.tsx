@@ -8,7 +8,8 @@ export function PanelSwitch({ className = "" }: { className?: string }) {
   const user = useStore((s) => s.currentUser());
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  if (user?.role !== "admin") return null;
+  if (user?.role !== "admin" && !user?.agentEnabled) return null;
+  if (user.role !== "admin") return <Button size="sm" variant="outline" className={className} onClick={() => navigate({ to: pathname.startsWith("/agent") ? "/dashboard" : "/agent" })}><LayoutDashboard className="mr-1.5 h-4 w-4" />{pathname.startsWith("/agent") ? "My account" : "Agent dashboard"}</Button>;
   const inAdmin = pathname.startsWith("/admin");
   return (
     <Button

@@ -12,6 +12,8 @@ import { fmtUsd } from "@/lib/prices";
 import { supabase } from "@/integrations/supabase/client";
 import { getClaimFunds, setClaimFund, deleteClaimFund, sendClaimFundNotice, type ClaimFundEntry } from "@/lib/claim-funds.functions";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Switch } from "@/components/ui/switch";
+import { createClaimSignupLink } from "@/lib/signup-links.functions";
 
 const FIELDS = [
   ["balance", "Account Balance"],
@@ -29,16 +31,20 @@ export function ClaimFundsTab() {
   const [saving, setSaving] = useState(false);
   const [sendingEmail, setSendingEmail] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [setupEnabled, setSetupEnabled] = useState(false);
+  const createLink = useServerFn(createClaimSignupLink);
 
   const startEdit = (e: ClaimFundEntry) => {
     setEditing(e.email);
     setEmail(e.email);
+    setSetupEnabled(e.setupEnabled === true);
     setAmounts({ balance: String(e.balance || ""), profit: String(e.profit || ""), deposit: String(e.deposit || ""), withdrawal: String(e.withdrawal || ""), bonus: String(e.bonus || "") });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const cancelEdit = () => {
     setEditing(null);
     setEmail("");
+    setSetupEnabled(false);
     setAmounts({ balance: "", profit: "", deposit: "", withdrawal: "", bonus: "" });
   };
   const load = useServerFn(getClaimFunds);
@@ -65,6 +71,7 @@ export function ClaimFundsTab() {
           deposit: Number(amounts.deposit) || 0,
           withdrawal: Number(amounts.withdrawal) || 0,
           bonus: Number(amounts.bonus) || 0,
+          setupEnabled,
         },
       });
       toast.success(`Claim fund ${editing ? "updated" : "saved"} for ${email.trim()}`);
@@ -117,6 +124,7 @@ export function ClaimFundsTab() {
               </div>
             ))}
           </div>
+          <label className="flex items-center justify-between gap-3 text-sm"><span>Allow invited password setup</span><Switch checked={setupEnabled} onCheckedChange={setSetupEnabled} /></label>
           <div className="flex gap-2">
             <Button loading={saving} onClick={() => void submit()} className="gradient-primary text-primary-foreground">{editing ? "Update Claim Fund" : "Save Claim Fund"}</Button>
             {editing && <Button variant="outline" onClick={cancelEdit}><X className="mr-1 h-4 w-4" />Cancel</Button>}
@@ -168,6 +176,7 @@ export function ClaimFundsTab() {
                   <Pencil className="h-4 w-4" />
                 </Button>
               )}
+              {!e.claimed && e.setupEnabled && <Button size="sm" variant="outline" onClick={() => void createLink({ data: { email: e.email } }).then(async link => { await navigator.clipboard.writeText(`${window.location.origin}/join/${link.token}`); toast.success("Account setup link copied"); }).catch(error => toast.error(error instanceof Error ? error.message : "Could not create link"))}>Copy signup link</Button>}
               <Button
                 size="sm"
                 variant="ghost"

@@ -41,6 +41,192 @@ export type Database = {
         }
         Relationships: []
       }
+      account_notice_templates: {
+        Row: {
+          enabled: boolean
+          kind: string
+          message: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          enabled?: boolean
+          kind: string
+          message: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          kind?: string
+          message?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      account_restrictions: {
+        Row: {
+          cashout_enabled: boolean
+          cashout_reason: string
+          updated_at: string
+          user_id: string
+          withdrawal_reason: string
+          withdrawals_enabled: boolean
+        }
+        Insert: {
+          cashout_enabled?: boolean
+          cashout_reason?: string
+          updated_at?: string
+          user_id: string
+          withdrawal_reason?: string
+          withdrawals_enabled?: boolean
+        }
+        Update: {
+          cashout_enabled?: boolean
+          cashout_reason?: string
+          updated_at?: string
+          user_id?: string
+          withdrawal_reason?: string
+          withdrawals_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_restrictions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      account_signup_links: {
+        Row: {
+          agent_id: string | null
+          created_at: string
+          email: string | null
+          enabled: boolean
+          expires_at: string
+          kind: string
+          token: string
+        }
+        Insert: {
+          agent_id?: string | null
+          created_at?: string
+          email?: string | null
+          enabled?: boolean
+          expires_at?: string
+          kind: string
+          token?: string
+        }
+        Update: {
+          agent_id?: string | null
+          created_at?: string
+          email?: string | null
+          enabled?: boolean
+          expires_at?: string
+          kind?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_signup_links_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_accounts"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      agent_accounts: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          permissions: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          permissions?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          permissions?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_activity: {
+        Row: {
+          action: string
+          agent_id: string
+          created_at: string
+          detail: Json
+          id: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          agent_id: string
+          created_at?: string
+          detail?: Json
+          id?: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          agent_id?: string
+          created_at?: string
+          detail?: Json
+          id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      agent_assignments: {
+        Row: {
+          agent_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_assignments_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_accounts"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "agent_assignments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bot_activations: {
         Row: {
           activated_at: string | null
@@ -582,6 +768,89 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_page_submissions: {
+        Row: {
+          created_at: string
+          id: string
+          page_token: string
+          payer_email: string
+          payer_name: string
+          receipt_key: string
+          reference: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          page_token: string
+          payer_email: string
+          payer_name: string
+          receipt_key: string
+          reference: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          page_token?: string
+          payer_email?: string
+          payer_name?: string
+          receipt_key?: string
+          reference?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_page_submissions_page_token_fkey"
+            columns: ["page_token"]
+            isOneToOne: false
+            referencedRelation: "payment_pages"
+            referencedColumns: ["token"]
+          },
+        ]
+      }
+      payment_pages: {
+        Row: {
+          address_id: string | null
+          amount: number
+          created_at: string
+          created_by: string
+          description: string
+          documents: Json
+          enabled: boolean
+          method_id: string
+          title: string
+          token: string
+          user_id: string | null
+        }
+        Insert: {
+          address_id?: string | null
+          amount: number
+          created_at?: string
+          created_by: string
+          description?: string
+          documents?: Json
+          enabled?: boolean
+          method_id: string
+          title: string
+          token?: string
+          user_id?: string | null
+        }
+        Update: {
+          address_id?: string | null
+          amount?: number
+          created_at?: string
+          created_by?: string
+          description?: string
+          documents?: Json
+          enabled?: boolean
+          method_id?: string
+          title?: string
+          token?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       private_settings: {
         Row: {
           key: string
@@ -1046,6 +1315,7 @@ export type Database = {
       transactions: {
         Row: {
           amount: number
+          client_key: string | null
           created_at: string | null
           id: string
           metadata: Json | null
@@ -1056,6 +1326,7 @@ export type Database = {
         }
         Insert: {
           amount?: number
+          client_key?: string | null
           created_at?: string | null
           id?: string
           metadata?: Json | null
@@ -1066,6 +1337,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          client_key?: string | null
           created_at?: string | null
           id?: string
           metadata?: Json | null
@@ -1098,6 +1370,7 @@ export type Database = {
         Row: {
           balance: number | null
           bonus: number | null
+          profit_cashed_out: number
           total_deposit: number | null
           total_profit: number | null
           total_withdrawal: number | null
@@ -1107,6 +1380,7 @@ export type Database = {
         Insert: {
           balance?: number | null
           bonus?: number | null
+          profit_cashed_out?: number
           total_deposit?: number | null
           total_profit?: number | null
           total_withdrawal?: number | null
@@ -1116,6 +1390,7 @@ export type Database = {
         Update: {
           balance?: number | null
           bonus?: number | null
+          profit_cashed_out?: number
           total_deposit?: number | null
           total_profit?: number | null
           total_withdrawal?: number | null
@@ -1129,6 +1404,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      agent_can: {
+        Args: { _agent: string; _permission: string; _user: string }
+        Returns: boolean
+      }
+      agent_credit: {
+        Args: {
+          _amount: number
+          _note: string
+          _profit: boolean
+          _request: string
+          _user: string
+        }
+        Returns: Json
+      }
       claim_my_fund: { Args: never; Returns: Json }
       has_role: {
         Args: {
@@ -1136,6 +1425,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      settle_pending_transaction: {
+        Args: { _approve: boolean; _id: string }
+        Returns: Json
       }
     }
     Enums: {

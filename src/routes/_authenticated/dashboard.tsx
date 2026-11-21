@@ -23,6 +23,9 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     { title: "Dashboard — VIET AI" },
     { name: "description", content: "Your VIET AI trading dashboard." },
     { property: "og:title", content: "Dashboard — VIET AI" },
+    { property: "og:description", content: "Review your balances, profit, deposits, withdrawals and account activity on VietAi." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ]}),
   component: Dashboard,
 });
@@ -95,18 +98,18 @@ function Dashboard() {
           <div className="mt-1 text-xs text-muted-foreground">Your available funds</div>
           <div className={`mt-2 break-all font-bold gradient-text ${moneySizeClass(wallet.balance, "text-xl")}`}>{fmtUsd(wallet.balance)}</div>
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
-            <Badge variant="outline" className="border-success/40 bg-success/10 text-success">Available for Withdrawal</Badge>
+            <Badge variant="outline" className={user.withdrawalsEnabled === false ? "border-warning/40 bg-warning/10 text-warning" : "border-success/40 bg-success/10 text-success"}>{user.withdrawalsEnabled === false ? "Withdrawal currently unavailable" : "Available for Withdrawal"}</Badge>
             {user.verified && kycStatus === "verified" && <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary"><CheckCircle2 className="mr-1 h-3 w-3" />Verified Account</Badge>}
           </div>
           <div className="mt-4 flex gap-2">
             <Button asChild className="flex-1 gradient-primary text-primary-foreground"><Link to="/wallet"><ArrowDownToLine className="mr-1 h-4 w-4" />Deposit</Link></Button>
-            <Button asChild variant="outline" className="flex-1"><Link to="/wallet"><ArrowUpFromLine className="mr-1 h-4 w-4" />Withdraw</Link></Button>
+            <Button asChild variant="outline" className="flex-1"><Link to="/withdraw"><ArrowUpFromLine className="mr-1 h-4 w-4" />Withdraw</Link></Button>
           </div>
         </Card>
 
         <div className="grid grid-cols-2 gap-4 lg:col-span-2">
           <StatCard label="Total Profit" value={fmtUsd(stats.totalProfit)} icon={DollarSign} tone="success" note="All products"
-            action={stats.totalProfit > 0 ? <button onClick={() => setCashOutOpen(true)} className="mt-1 text-[11px] font-medium text-primary hover:underline">Cash out</button> : undefined} />
+            action={stats.totalProfit > 0 ? <Button variant="link" size="sm" onClick={() => setCashOutOpen(true)} className="mt-1 h-auto p-0 text-[11px]">{user.cashoutEnabled === false ? "Cashout unavailable" : "Cash out"}</Button> : undefined} />
           <StatCard label="Total Deposit" value={fmtUsd(stats.totalDeposit)} icon={ArrowDownToLine} tone="primary" note="All time" />
           <StatCard label="Total Withdrawal" value={fmtUsd(stats.totalWithdrawal)} icon={ArrowUpFromLine} tone="accent" note="Incl. pending" />
           <StatCard label="Bonus" value={fmtUsd(stats.bonus)} icon={Award} tone="warning" note="All time" />
@@ -253,6 +256,7 @@ function StatCard({ label, value, icon: Icon, tone, note, action }: { label: str
 
 /** Moves available Total Profit into the account balance or a Web3 crypto coin. */
 function CashOutDialog({ open, onOpenChange, available }: { open: boolean; onOpenChange: (v: boolean) => void; available: number }) {
+  const user = useStore(s => s.currentUser());
   const cashOutProfit = useStore((s) => s.cashOutProfit);
   const [amount, setAmount] = useState("");
   const [dest, setDest] = useState<"balance" | "crypto">("balance");
@@ -268,7 +272,7 @@ function CashOutDialog({ open, onOpenChange, available }: { open: boolean; onOpe
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader><DialogTitle>Cash Out Profit</DialogTitle></DialogHeader>
-        <div className="space-y-3">
+        {user?.cashoutEnabled === false ? <div role="status" className="space-y-2"><h2 className="font-semibold">Cashout unavailable</h2><p className="whitespace-pre-wrap text-sm text-muted-foreground">{user.cashoutReason || "Please contact support for information about your account."}</p></div> : <div className="space-y-3">
           <div className="text-xs text-muted-foreground">Available profit: <span className="font-semibold text-foreground">{fmtUsd(available)}</span></div>
           <div>
             <Label>Amount (USD)</Label>
@@ -295,7 +299,7 @@ function CashOutDialog({ open, onOpenChange, available }: { open: boolean; onOpe
             </div>
           )}
           <Button className="w-full gradient-primary text-primary-foreground" onClick={submit}>Continue</Button>
-        </div>
+        </div>}
       </DialogContent>
     </Dialog>
   );

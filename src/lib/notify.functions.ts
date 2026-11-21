@@ -56,10 +56,20 @@ export const sendAccountEmail = createServerFn({ method: "POST" })
       }
     }
     if (!to) return { sent: false };
-    return deliver(to, {
+    const { resolveAccountNotice } = await import("./account-notices.server");
+    const notice = await resolveAccountNotice(data.kind, payload);
+    if (!notice.enabled) return { sent: false };
+    const result = await deliver(to, {
       ...payload, name,
+      title: notice.title, message: notice.message,
       ctaLabel: "Open VietAi", ctaUrl: `${SITE}${data.path ?? "/dashboard"}`,
     }, data.idKey ? `${data.kind}-${data.idKey}` : undefined);
+    if (result.sent) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: recipient } = await supabaseAdmin.from("profiles").select("id").eq("email", to).maybeSingle();
+      await supabaseAdmin.from("sent_emails").insert({ user_id: recipient?.id ?? null, to_email: to, subject: notice.title, body: notice.message, kind: data.kind });
+    }
+    return result;
   });
 
 // Basic per-isolate throttle for the public chat receipt.

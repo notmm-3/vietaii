@@ -481,6 +481,13 @@ export function HomeLanding() {
         </section>
       )}
 
+      <section className={`${wrap} border-b border-border/40 py-20`}>
+        <SectionHead label="Informed decisions" title="Build knowledge before committing capital" desc="Understand the products you use, the costs you pay and the risks you accept. A clear plan matters more than a short-term result." />
+        <div className="grid gap-8 md:grid-cols-3">
+          {[{ icon: GraduationCap, title: "Start with the fundamentals", text: "Learn how digital assets, volatility, custody and market orders work. Our learning centre explains the concepts behind trading and investing in practical language.", to: "/learn", link: "Visit the learning centre" }, { icon: PieChart, title: "Review your exposure", text: "Consider your time horizon, liquidity needs and how much capital you can afford to put at risk. Diversification can reduce concentration, but does not protect against every loss.", to: "/faq", link: "Explore common questions" }, { icon: FileCheck2, title: "Know the terms and costs", text: "Review product terms, payment methods, fees and withdrawal conditions before making a commitment. Contact support whenever a transaction or account restriction needs clarification.", to: "/help", link: "Visit the help centre" }].map(item => <div key={item.title} className="space-y-4"><item.icon className="h-7 w-7 text-primary" /><h3 className="text-lg font-semibold">{item.title}</h3><p className="text-sm leading-relaxed text-muted-foreground">{item.text}</p><Button asChild variant="link" className="h-auto px-0"><Link to={item.to}>{item.link}<ArrowRight className="ml-2 h-4 w-4" /></Link></Button></div>)}
+        </div>
+        <p className="mt-8 text-xs leading-relaxed text-muted-foreground">Trading and digital-asset investments can result in loss of capital. Historical results, illustrations and member reviews are not guarantees of future performance.</p>
+      </section>
       <section className={`${wrap} py-24`}>
         <div className="reveal relative isolate overflow-hidden rounded-3xl border border-border/60 p-10 text-center md:p-16">
           <img src={nycImg} alt="" width={1920} height={1088} loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40" />

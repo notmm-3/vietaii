@@ -57,6 +57,34 @@
       "when": 1794625710757,
       "tag": "0007_secure_kyc_documents_and_atomic_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795275070370,
+      "tag": "0008_delegated_agent_access_and_account_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795275288625,
+      "tag": "0009_atomic_transaction_settlement_and_payment_capabilities",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795275340142,
+      "tag": "0010_persist_cashed_out_profit",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795275604066,
+      "tag": "0011_assigned_agent_chat_read",
+      "breakpoints": true
     }
   ]
 }

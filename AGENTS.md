@@ -14,3 +14,7 @@
 - Persist service activations (bots, copy trading, mining) to `public.service_connections` via `cloudSaveServiceConnection` and hydrate them in `cloudBootstrap`; the admin service-connection limit and cross-device activity depend on this table, and store bot/trader ids are text, not UUIDs.
 - Keep chat operations behind account ownership or a guest conversation capability, with server-validated admin access; closed conversations remain in admin history.
 - Send admin account emails to one expected recipient per triggering event and use managed delivery events for sending outcomes; never treat an in-app log as delivery evidence.
+- Keep agent grants separate from profiles, validate enabled permissions plus assigned-member ownership on every action, and record changes in an admin-only audit trail; UI visibility is not authorization.
+- Bind signup-link agent assignments only after email confirmation and validate the stored link rather than trusting user metadata; signup must never grant administrative rights.
+- Persist transaction client identities across retries and preserve settled deposit/withdrawal records; settlement must be idempotent.
+- Serve payment documents only through an enabled unguessable payment-page capability, never expose member profiles on public payment pages, and keep invoice payments independent of withdrawal availability.
