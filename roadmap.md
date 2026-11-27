@@ -1,5 +1,10 @@
 # Roadmap
 
+## Funding dashboard refinement (current)
+- [ ] Separate admin review, deposit, withdrawal and declined-request tables with search and member filters
+- [ ] Add polished full-detail views for members and admins, including every declined withdrawal field
+- [ ] Verify declined-withdrawal retention, typecheck and the admin/member presentation
+
 ## Delegated agents, account setup and administration
 - [x] Resume: serialize admin balance saves and reject stale refreshes; regression tests passed and signed-in admin reload retained saved $7,048.78 trading / $500,000 vault values without changing funds
 - [x] Keep warav91money@gmail.com as sole admin; remove copied local admin entries without changing real balances (cloud trading balance currently $7,048.78)
