@@ -1,3 +1,4 @@
+import { MyFundingRequests } from "@/components/my-funding-requests";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowDownToLine, Vault } from "lucide-react";
@@ -41,6 +42,7 @@ function Page() {
       <Card className="glass-card p-6">
         {method === "crypto" ? <DepositAddressPanel /> : <Web3ToTradingPanel />}
       </Card>
+      <MyFundingRequests type="deposit" />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { MyFundingRequests } from "@/components/my-funding-requests";
 import { createFileRoute } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { useStore } from "@/lib/store";
@@ -26,6 +27,7 @@ function Page() {
         <p className="text-sm text-muted-foreground">Available balance {fmtUsd(wallet?.balance ?? 0)}</p>
       </div>
       <Card className="glass-card max-w-xl p-6"><WithdrawPanel /></Card>
+      <MyFundingRequests type="withdrawal" />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { FundingRequestCard } from "@/components/funding-request-card";
 import { adminListDeletedUsers, adminRestoreUser, cloudDeleteUser } from "@/lib/cloud.functions";
 import { refreshCloud } from "@/lib/cloud";
 import { isCloudId } from "@/lib/cloud-bridge";
@@ -566,7 +567,10 @@ function TxControls({ id, status }: { id: string; status: "pending" | "approved"
         </SelectContent>
       </Select>
       {status === "pending" && (
-        <Button size="sm" className="h-8 gradient-primary text-primary-foreground" onClick={() => { setTxStatus(id, "approved"); toast.success("Approved"); }}>Approve</Button>
+        <>
+          <Button size="sm" className="h-8 gradient-primary text-primary-foreground" onClick={() => { if (!window.confirm("Approve this request?")) return; setTxStatus(id, "approved"); toast.success("Approved"); }}>Approve</Button>
+          <Button size="sm" variant="outline" className="h-8 border-destructive/50 text-destructive hover:bg-destructive/10" onClick={() => { if (!window.confirm("Reject this request?")) return; setTxStatus(id, "rejected"); toast.success("Rejected"); }}>Reject</Button>
+        </>
       )}
       {!fundingRecord && <Button size="sm" variant="outline" className="h-8 text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteTx(id); toast.success("Transaction deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>}
     </div>
@@ -724,20 +728,7 @@ function FundsTab() {
 
   const Row = ({ t }: { t: (typeof funds)[number] }) => {
     const u = users.find((x) => x.id === t.userId);
-    return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-        <div className="min-w-[200px]">
-          <div className="font-medium capitalize">{t.type} · {fmtUsd(t.amount)}</div>
-          <div className="text-xs text-muted-foreground">{u?.fullName} · {u?.email}</div>
-          <div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString()}{t.method ? ` · ${t.method}` : ""}</div>
-          {t.details && <div className="break-all text-xs text-muted-foreground">{t.details}</div>}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className={t.status === "approved" ? "text-success" : t.status === "rejected" ? "text-destructive" : "text-warning"}>{t.status}</Badge>
-          <TxControls id={t.id} status={t.status} />
-        </div>
-      </div>
-    );
+    return <FundingRequestCard t={t} user={u} actions={<TxControls id={t.id} status={t.status} />} />;
   };
 
   return (
@@ -751,12 +742,12 @@ function FundsTab() {
       <Card className="glass-card p-4">
         <div className="mb-3 font-semibold">Awaiting Review</div>
         {pending.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No deposit or withdrawal requests waiting.</div>}
-        <div className="space-y-2">{pending.map((t) => <Row key={t.id} t={t} />)}</div>
+        <div className="space-y-3">{pending.map((t) => <Row key={t.id} t={t} />)}</div>
       </Card>
       <Card className="glass-card p-4">
         <div className="mb-3 font-semibold">History</div>
         {settled.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">Nothing processed yet.</div>}
-        <div className="space-y-2">{settled.map((t) => <Row key={t.id} t={t} />)}</div>
+        <div className="space-y-3">{settled.map((t) => <Row key={t.id} t={t} />)}</div>
       </Card>
       <VaultDepositsCard />
     </div>
