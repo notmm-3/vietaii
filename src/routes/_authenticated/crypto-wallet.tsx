@@ -15,6 +15,8 @@ import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLe
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { ConnectWalletDialog } from "@/components/connect-wallet-dialog";
+import { CryptoFundingTable } from "@/components/crypto-funding-table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_authenticated/crypto-wallet")({
   head: () => ({ meta: [
@@ -180,6 +182,8 @@ function Page() {
           </Button>
         </div>
       </Card>}
+      <VaultFundingHistory />
+
       <Dialog open={manageOpen} onOpenChange={setManageOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
           <DialogHeader><DialogTitle>Manage tokens</DialogTitle></DialogHeader>
@@ -198,6 +202,28 @@ function Page() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function VaultFundingHistory() {
+  const user = useStore((s) => s.currentUser())!;
+  const cryptoTxs = useStore((s) => s.cryptoTxs);
+  const mine = cryptoTxs.filter((t) => t.userId === user.id);
+  // Pending vault deposits stay admin-only until confirmed; withdrawals retain their complete status history.
+  const deposits = mine.filter((t) => t.kind === "crypto_deposit" && t.status === "completed");
+  const withdrawals = mine.filter((t) => t.kind === "crypto_withdraw");
+  return (
+    <Card className="glass-card p-4 md:p-5">
+      <div className="mb-5"><h2 className="font-[Space_Grotesk] text-lg font-semibold">Vault funding activity</h2><p className="mt-1 text-xs text-muted-foreground">Switch between deposits and withdrawals, then open any row for its full details.</p></div>
+      <Tabs defaultValue="deposits" className="space-y-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1">
+          <TabsTrigger value="deposits" className="gap-2 py-2">Vault deposits <span className="text-[10px] opacity-70">{deposits.length}</span></TabsTrigger>
+          <TabsTrigger value="withdrawals" className="gap-2 py-2">Vault withdrawals <span className="text-[10px] opacity-70">{withdrawals.length}</span></TabsTrigger>
+        </TabsList>
+        <TabsContent value="deposits" className="mt-0"><CryptoFundingTable requests={deposits} emptyMessage="No confirmed Crypto Vault deposits yet." /></TabsContent>
+        <TabsContent value="withdrawals" className="mt-0"><CryptoFundingTable requests={withdrawals} emptyMessage="No Crypto Vault withdrawals yet." /></TabsContent>
+      </Tabs>
+    </Card>
   );
 }
 

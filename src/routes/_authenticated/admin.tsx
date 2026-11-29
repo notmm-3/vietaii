@@ -1,4 +1,5 @@
-import { FundingRequestCard } from "@/components/funding-request-card";
+import { FundingRequestTable } from "@/components/funding-request-table";
+import { CryptoFundingTable } from "@/components/crypto-funding-table";
 import { adminListDeletedUsers, adminRestoreUser, cloudDeleteUser } from "@/lib/cloud.functions";
 import { refreshCloud } from "@/lib/cloud";
 import { isCloudId } from "@/lib/cloud-bridge";
@@ -14,7 +15,8 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { loadCloudReviews } from "@/lib/reviews-cloud";
-import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey, type LoanRatePeriod, LOAN_PERIOD_DAYS } from "@/lib/store";
+import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey, type LoanRatePeriod, type CryptoTx, LOAN_PERIOD_DAYS } from "@/lib/store";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
@@ -555,7 +557,7 @@ function TxControls({ id, status }: { id: string; status: "pending" | "approved"
   const deleteTx = useStore((s) => s.deleteTx);
   const transaction = useStore(s => s.transactions.find(t => t.id === id));
   const fundingRecord = transaction?.type === "deposit" || transaction?.type === "withdrawal";
-  if (fundingRecord && status !== "pending") return <Badge variant="outline">History retained</Badge>;
+  if (fundingRecord && status !== "pending") return <Badge variant="outline">{status === "rejected" ? "Declined · history retained" : "History retained"}</Badge>;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={status} onValueChange={(v) => { setTxStatus(id, v as typeof status); toast.success(`Marked as ${v}`); }}>
@@ -720,71 +722,80 @@ function BotsTab() {
 
 function FundsTab() {
   const txs = useStore((s) => s.transactions);
-  const users = useStore((s) => s.users);
-  const funds = txs.filter((t) => t.type === "deposit" || t.type === "withdrawal");
-  const pending = funds.filter((t) => t.status === "pending");
-  const settled = funds.filter((t) => t.status !== "pending");
-  const sum = (list: typeof funds, type: string) => list.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0);
-
-  const Row = ({ t }: { t: (typeof funds)[number] }) => {
-    const u = users.find((x) => x.id === t.userId);
-    return <FundingRequestCard t={t} user={u} actions={<TxControls id={t.id} status={t.status} />} />;
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Pending Requests</div><div className="mt-1 text-2xl font-bold text-warning">{pending.length}</div></Card>
-        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Pending Deposits</div><div className="mt-1 text-2xl font-bold">{fmtUsd(sum(pending, "deposit"))}</div></Card>
-        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Pending Withdrawals</div><div className="mt-1 text-2xl font-bold">{fmtUsd(sum(pending, "withdrawal"))}</div></Card>
-        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Processed</div><div className="mt-1 text-2xl font-bold">{settled.length}</div></Card>
-      </div>
-      <Card className="glass-card p-4">
-        <div className="mb-3 font-semibold">Awaiting Review</div>
-        {pending.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No deposit or withdrawal requests waiting.</div>}
-        <div className="space-y-3">{pending.map((t) => <Row key={t.id} t={t} />)}</div>
-      </Card>
-      <Card className="glass-card p-4">
-        <div className="mb-3 font-semibold">History</div>
-        {settled.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">Nothing processed yet.</div>}
-        <div className="space-y-3">{settled.map((t) => <Row key={t.id} t={t} />)}</div>
-      </Card>
-      <VaultDepositsCard />
-    </div>
-  );
-}
-
-/** Crypto Vault deposits: approve, reject or delete. Users only see them once approved. */
-function VaultDepositsCard() {
   const cryptoTxs = useStore((s) => s.cryptoTxs);
   const users = useStore((s) => s.users);
-  const settle = useStore((s) => s.settleCryptoTx);
-  const del = useStore((s) => s.deleteCryptoTx);
-  const list = cryptoTxs.filter((t) => t.kind === "crypto_deposit");
+  const settleCryptoTx = useStore((s) => s.settleCryptoTx);
+  const deleteCryptoTx = useStore((s) => s.deleteCryptoTx);
+  const [query, setQuery] = useState("");
+  const [userFilter, setUserFilter] = useState("all");
+  const funds = txs.filter((t) => t.type === "deposit" || t.type === "withdrawal");
+  const vault = cryptoTxs.filter((t) => t.kind === "crypto_deposit" || t.kind === "crypto_withdraw");
+  const normalizedQuery = query.trim().toLowerCase();
+  const matchesUser = (userId: string) => userFilter === "all" || userId === userFilter;
+  const visibleFunds = funds.filter((t) => {
+    const u = users.find((x) => x.id === t.userId);
+    const haystack = `${u?.fullName ?? ""} ${u?.email ?? ""} ${t.id} ${t.method ?? ""} ${t.details ?? ""}`.toLowerCase();
+    return matchesUser(t.userId) && (!normalizedQuery || haystack.includes(normalizedQuery));
+  });
+  const visibleVault = vault.filter((t) => {
+    const u = users.find((x) => x.id === t.userId);
+    const haystack = `${u?.fullName ?? ""} ${u?.email ?? ""} ${t.id} ${t.coin} ${t.address ?? ""}`.toLowerCase();
+    return matchesUser(t.userId) && (!normalizedQuery || haystack.includes(normalizedQuery));
+  });
+  const pending = visibleFunds.filter((t) => t.status === "pending");
+  const declined = visibleFunds.filter((t) => t.status === "rejected");
+  const vaultDeposits = visibleVault.filter((t) => t.kind === "crypto_deposit");
+  const vaultWithdrawals = visibleVault.filter((t) => t.kind === "crypto_withdraw");
+  const sum = (list: typeof funds, type: string) => list.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0);
+
+  const cryptoActions = (t: CryptoTx) => (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {t.status === "pending" ? <>
+        <Button size="sm" className="h-8 gradient-primary text-primary-foreground" onClick={() => { if (!window.confirm("Approve this Crypto Vault request?")) return; settleCryptoTx(t.id, true); toast.success("Approved"); }}>Approve</Button>
+        <Button size="sm" variant="outline" className="h-8 border-destructive/50 text-destructive hover:bg-destructive/10" onClick={() => { if (!window.confirm("Decline this Crypto Vault request?")) return; settleCryptoTx(t.id, false); toast.success("Declined"); }}>Decline</Button>
+      </> : <Badge variant="outline">{t.status === "rejected" ? "Declined · history retained" : "History retained"}</Badge>}
+      {t.kind === "crypto_deposit" && <Button size="sm" variant="outline" className="h-8 text-destructive" onClick={() => { if (!window.confirm("Delete this vault deposit? This cannot be undone.")) return; deleteCryptoTx(t.id); toast.success("Vault deposit deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>}
+    </div>
+  );
+
+  const accountTable = (list: typeof funds, emptyMessage: string) => <FundingRequestTable requests={list} users={users} renderActions={(t) => <TxControls id={t.id} status={t.status} />} emptyMessage={emptyMessage} />;
+  const vaultTable = (list: CryptoTx[], emptyMessage: string) => <CryptoFundingTable requests={list} users={users} renderActions={cryptoActions} emptyMessage={emptyMessage} />;
+  const tabCount = (count: number) => <span className="rounded-full bg-background/70 px-1.5 py-0.5 text-[10px] text-muted-foreground">{count}</span>;
+
   return (
-    <Card className="glass-card p-4">
-      <div className="mb-3 font-semibold">Crypto Vault Deposits</div>
-      {list.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No vault deposits yet.</div>}
-      <div className="space-y-2">
-        {list.map((t) => { const u = users.find((x) => x.id === t.userId); return (
-          <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-            <div className="min-w-[200px]">
-              <div className="font-medium">{t.amount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {t.coin} · {fmtUsd(t.usd)}</div>
-              <div className="text-xs text-muted-foreground">{u?.fullName} · {u?.email} · {new Date(t.createdAt).toLocaleString()}</div>
-              {t.address && <div className="break-all text-xs text-muted-foreground">{t.address}</div>}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline" className={t.status === "completed" ? "text-success" : t.status === "rejected" ? "text-destructive" : "text-warning"}>{t.status}</Badge>
-              {t.status === "pending" && <>
-                <Button size="sm" className="h-8 gradient-primary text-primary-foreground" onClick={() => { settle(t.id, true); toast.success("Approved"); }}>Approve</Button>
-                <Button size="sm" variant="outline" className="h-8" onClick={() => { settle(t.id, false); toast.success("Rejected"); }}>Reject</Button>
-              </>}
-              <Button size="sm" variant="outline" className="h-8 text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this deposit? This cannot be undone.")) return; del(t.id); toast.success("Deposit deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>
-            </div>
-          </div>
-        );})}
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="glass-card border-warning/20 p-4"><div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Account requests pending</div><div className="mt-2 font-[Space_Grotesk] text-2xl font-bold text-warning">{pending.length}</div></Card>
+        <Card className="glass-card p-4"><div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Pending deposits</div><div className="mt-2 font-[Space_Grotesk] text-2xl font-bold">{fmtUsd(sum(pending, "deposit"))}</div></Card>
+        <Card className="glass-card p-4"><div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Pending withdrawals</div><div className="mt-2 font-[Space_Grotesk] text-2xl font-bold">{fmtUsd(sum(pending, "withdrawal"))}</div></Card>
+        <Card className="glass-card border-destructive/20 p-4"><div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Declined records retained</div><div className="mt-2 font-[Space_Grotesk] text-2xl font-bold text-destructive">{declined.length + visibleVault.filter((t) => t.status === "rejected").length}</div></Card>
       </div>
-    </Card>
+
+      <Card className="glass-card p-4">
+        <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_240px]">
+          <Input placeholder="Search member, email, method, address or reference…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Select value={userFilter} onValueChange={setUserFilter}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All members</SelectItem>{users.map((u) => <SelectItem key={u.id} value={u.id}>{u.fullName} — {u.email}</SelectItem>)}</SelectContent></Select>
+        </div>
+      </Card>
+
+      <Tabs defaultValue="review" className="space-y-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 md:grid-cols-3 xl:grid-cols-6">
+          <TabsTrigger value="review" className="gap-1.5 px-2 py-2 text-xs">Review {tabCount(pending.length)}</TabsTrigger>
+          <TabsTrigger value="deposits" className="gap-1.5 px-2 py-2 text-xs">Account deposits {tabCount(visibleFunds.filter((t) => t.type === "deposit").length)}</TabsTrigger>
+          <TabsTrigger value="withdrawals" className="gap-1.5 px-2 py-2 text-xs">Account withdrawals {tabCount(visibleFunds.filter((t) => t.type === "withdrawal").length)}</TabsTrigger>
+          <TabsTrigger value="vault-deposits" className="gap-1.5 px-2 py-2 text-xs">Vault deposits {tabCount(vaultDeposits.length)}</TabsTrigger>
+          <TabsTrigger value="vault-withdrawals" className="gap-1.5 px-2 py-2 text-xs">Vault withdrawals {tabCount(vaultWithdrawals.length)}</TabsTrigger>
+          <TabsTrigger value="declined" className="gap-1.5 px-2 py-2 text-xs">Declined {tabCount(declined.length)}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="review" className="mt-0"><Card className="glass-card p-4 md:p-5"><div className="mb-4"><h2 className="font-[Space_Grotesk] text-lg font-semibold">Awaiting review</h2><p className="mt-1 text-xs text-muted-foreground">Open a request to inspect every submitted field before approving or declining it.</p></div>{accountTable(pending, "No account deposit or withdrawal requests are waiting for review.")}</Card></TabsContent>
+        <TabsContent value="deposits" className="mt-0"><Card className="glass-card p-4 md:p-5"><div className="mb-4"><h2 className="font-[Space_Grotesk] text-lg font-semibold">Account deposits</h2><p className="mt-1 text-xs text-muted-foreground">Pending, approved and declined account-funding deposits in one dedicated table.</p></div>{accountTable(visibleFunds.filter((t) => t.type === "deposit"), "No account deposits match this view.")}</Card></TabsContent>
+        <TabsContent value="withdrawals" className="mt-0"><Card className="glass-card p-4 md:p-5"><div className="mb-4"><h2 className="font-[Space_Grotesk] text-lg font-semibold">Account withdrawals</h2><p className="mt-1 text-xs text-muted-foreground">Review payout methods, bank or wallet details, amounts, fees and exact submission times.</p></div>{accountTable(visibleFunds.filter((t) => t.type === "withdrawal"), "No account withdrawals match this view.")}</Card></TabsContent>
+        <TabsContent value="vault-deposits" className="mt-0"><Card className="glass-card p-4 md:p-5"><div className="mb-4"><h2 className="font-[Space_Grotesk] text-lg font-semibold">Crypto Vault deposits</h2><p className="mt-1 text-xs text-muted-foreground">Confirm incoming crypto and inspect the coin, value, address and member information.</p></div>{vaultTable(vaultDeposits, "No Crypto Vault deposits match this view.")}</Card></TabsContent>
+        <TabsContent value="vault-withdrawals" className="mt-0"><Card className="glass-card p-4 md:p-5"><div className="mb-4"><h2 className="font-[Space_Grotesk] text-lg font-semibold">Crypto Vault withdrawals</h2><p className="mt-1 text-xs text-muted-foreground">Process outgoing crypto while preserving declined requests and destination addresses.</p></div>{vaultTable(vaultWithdrawals, "No Crypto Vault withdrawals match this view.")}</Card></TabsContent>
+        <TabsContent value="declined" className="mt-0"><Card className="glass-card border-destructive/20 p-4 md:p-5"><div className="mb-4"><h2 className="font-[Space_Grotesk] text-lg font-semibold">Declined account requests</h2><p className="mt-1 text-xs text-muted-foreground">Declined deposits and withdrawals stay here permanently with every original submission detail.</p></div>{accountTable(declined, "No declined account requests match this view.")}</Card></TabsContent>
+      </Tabs>
+    </div>
   );
 }
 

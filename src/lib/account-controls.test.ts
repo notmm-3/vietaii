@@ -30,12 +30,15 @@ describe("account availability and retained history", () => {
     expect(useStore.getState().wallets[user.id]?.balance).toBe(balance);
     expect(useStore.getState().transactions.length).toBe(1);
   });
-  it("declining a reserved withdrawal returns its money once and keeps the record", () => {
-    useStore.setState({ transactions: [{ id: "decline-test", userId: user.id, type: "withdrawal", amount: 50, status: "pending", createdAt: user.createdAt }] });
+  it("declining a reserved withdrawal returns its money once and keeps every submitted detail", () => {
+    const details = "Bank name: Example Bank • Account holder: Control Test • Account / IBAN number: GB00TEST123456 • SWIFT / routing: TESTSWIFT";
+    useStore.setState({ transactions: [{ id: "decline-test", userId: user.id, type: "withdrawal", amount: 50, status: "pending", method: "Bank transfer", details, createdAt: user.createdAt }] });
     useStore.getState().rejectTx("decline-test");
     useStore.getState().rejectTx("decline-test");
+    useStore.getState().deleteTx("decline-test");
     expect(useStore.getState().wallets[user.id]?.balance).toBe(550);
-    expect(useStore.getState().transactions[0]?.status).toBe("rejected");
+    expect(useStore.getState().transactions).toHaveLength(1);
+    expect(useStore.getState().transactions[0]).toMatchObject({ status: "rejected", method: "Bank transfer", details });
   });
   it("cloud hydration removes copied admins with the same email", () => {
     useStore.setState({ users: [{ ...user, id: "copied-admin", email: "admin@example.test", role: "admin" }] });

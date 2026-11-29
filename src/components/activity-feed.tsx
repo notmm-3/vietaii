@@ -22,16 +22,19 @@ async function hasSession() {
 /** Records sign-ins and new transactions to the cloud so activity is visible on every device. */
 export function ActivityLogger() {
   const txs = useStore((s) => s.transactions);
+  const cryptoTxs = useStore((s) => s.cryptoTxs);
   const uid = useStore((s) => s.currentUser()?.id);
   const seen = useRef<Set<string> | null>(null);
+  const seenCrypto = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     if (!uid) return;
     const key = `activity_signin_${uid}`;
     if (sessionStorage.getItem(key)) return;
+    // Mark before awaiting so a strict-mode/remounted effect cannot record the same browser sign-in twice.
+    sessionStorage.setItem(key, "1");
     void (async () => {
       if (!(await hasSession())) return;
-      sessionStorage.setItem(key, "1");
       logActivity({ data: { kind: "Sign in", detail: "Signed in to account", device: deviceLabel() } }).catch(() => {});
     })();
   }, [uid]);
@@ -50,6 +53,23 @@ export function ActivityLogger() {
       }
     })();
   }, [txs, uid]);
+
+  useEffect(() => {
+    if (!uid) return;
+    const mine = cryptoTxs.filter((t) => t.userId === uid && (t.kind === "crypto_deposit" || t.kind === "crypto_withdraw"));
+    if (!seenCrypto.current) { seenCrypto.current = new Set(mine.map((t) => t.id)); return; }
+    const fresh = mine.filter((t) => !seenCrypto.current!.has(t.id));
+    fresh.forEach((t) => seenCrypto.current!.add(t.id));
+    if (!fresh.length) return;
+    void (async () => {
+      if (!(await hasSession())) return;
+      for (const t of fresh) {
+        const kind = t.kind === "crypto_deposit" ? "Vault deposit" : "Vault withdrawal";
+        const detail = `${kind} ${t.amount.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${t.coin} · $${t.usd.toLocaleString()} · ${t.status}`.slice(0, 300);
+        logActivity({ data: { kind, detail, device: deviceLabel() } }).catch(() => {});
+      }
+    })();
+  }, [cryptoTxs, uid]);
 
   return null;
 }

@@ -7,8 +7,6 @@ import {
   Clock3,
   Copy,
   Hash,
-  Mail,
-  User as UserIcon,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";

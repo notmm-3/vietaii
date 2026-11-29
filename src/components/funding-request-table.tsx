@@ -10,7 +10,7 @@ import type { Transaction } from "@/lib/store";
 
 type Props = {
   requests: Transaction[];
-  users?: FundingRequestUser[];
+  users?: (FundingRequestUser & { id: string })[];
   renderActions?: (transaction: Transaction) => ReactNode;
   emptyMessage?: string;
 };
@@ -19,7 +19,7 @@ type Props = {
 export function FundingRequestTable({ requests, users, renderActions, emptyMessage = "No requests in this view." }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = requests.find((t) => t.id === selectedId) ?? null;
-  const userFor = (t: Transaction) => users?.find((u) => u.email && u.fullName && (u as FundingRequestUser & { id?: string }).id === t.userId);
+  const userFor = (t: Transaction) => users?.find((u) => u.id === t.userId);
   const showMembers = !!users;
 
   const viewButton = (t: Transaction) => (

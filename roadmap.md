@@ -1,9 +1,11 @@
 # Roadmap
 
-## Funding dashboard refinement (current)
-- [ ] Separate admin review, deposit, withdrawal and declined-request tables with search and member filters
-- [ ] Add polished full-detail views for members and admins, including every declined withdrawal field
-- [ ] Verify declined-withdrawal retention, typecheck and the admin/member presentation
+## Funding dashboard refinement (complete)
+- [x] Separate admin review, deposit, withdrawal and declined-request tables with search and member filters
+- [x] Add polished full-detail views for members and admins, including every declined withdrawal field
+- [x] Add switchable Crypto Vault deposit and withdrawal tabs alongside account funding requests
+- [x] Verify admin and member account activity is cloud-backed and available across devices
+- [x] Verify declined-withdrawal retention, typecheck and the admin/member presentation
 
 ## Delegated agents, account setup and administration
 - [x] Resume: serialize admin balance saves and reject stale refreshes; regression tests passed and signed-in admin reload retained saved $7,048.78 trading / $500,000 vault values without changing funds

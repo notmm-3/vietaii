@@ -45,6 +45,7 @@ type RoutePath =
   | "/wallet"
   | "/crypto-wallet"
   | "/profile"
+  | "/activity"
   | "/referrals"
   | "/support"
   | "/leaderboard"
@@ -89,6 +90,7 @@ export const groups: { label: string; items: Item[] }[] = [
   ]},
   { label: "Account Management", items: [
     { title: "Profile Settings", url: "/profile", icon: User },
+    { title: "Account Activity", url: "/activity", icon: Activity },
     { title: "KYC Verification", url: "/kyc", icon: Fingerprint, badge: "ID" },
   ]},
   { label: "Growth & Rewards", items: [
