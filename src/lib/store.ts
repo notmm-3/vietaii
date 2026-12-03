@@ -478,7 +478,7 @@ export function computeWalletStats(
   const miningProfit = s.miningContracts.filter((m) => m.userId === userId).reduce((a, m) => a + Math.max(0, m.mined), 0);
   const investProfit = s.investments.filter((i) => i.userId === userId).reduce((a, i) => a + Math.max(0, i.earnings), 0);
   const grossProfit = txProfit + tradeProfit + botProfit + copyProfit + miningProfit + investProfit;
-  return { totalDeposit, totalWithdrawal, bonus, totalProfit: Math.max(0, grossProfit - (wallet?.profitCashedOut ?? 0)) };
+  return { totalDeposit, totalWithdrawal: Math.max(totalWithdrawal, wallet?.totalWithdrawal ?? 0), bonus: Math.max(bonus, wallet?.bonus ?? 0), totalProfit: Math.max(0, Math.max(grossProfit, wallet?.totalProfit ?? 0) - (wallet?.profitCashedOut ?? 0)) };
 }
 
 const seedSpinPrizes: SpinPrize[] = [
@@ -1077,13 +1077,8 @@ export const useStore = create<AppState>()(
         const wallets = { ...s.wallets };
         for (const w of payload.wallets) {
           const { userId, ...rest } = w;
-          const local = wallets[userId];
-          const cloudEmpty =
-            !rest.balance && !rest.totalProfit && !rest.totalDeposit && !rest.totalWithdrawal && !rest.bonus;
-          const localHasValue =
-            !!local && (!!local.balance || !!local.totalProfit || !!local.totalDeposit || !!local.totalWithdrawal || !!local.bonus);
-          // Never wipe a funded local wallet with an empty cloud row (unsynced activity).
-          wallets[userId] = cloudEmpty && localHasValue ? local : rest;
+          // Persisted balances are authoritative, including deliberate zeroes.
+          wallets[userId] = rest;
         }
         const cloudUserIds = new Set(payload.users.map((u) => u.id));
         const kyc = { ...s.kyc };

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
+import { isMemberTransaction, memberTransactionTitle, memberTransactionSource } from "@/lib/member-transactions";
 import { ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet as WalletIcon } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/wallet")({
@@ -19,11 +20,10 @@ export const Route = createFileRoute("/_authenticated/wallet")({
 });
 
 function Page() {
-  const user = useStore((s) => s.currentUser())!;
-  const wallet = useStore((s) => s.wallets[user.id]);
+  const user = useStore((s) => s.currentUser());
+  const wallet = useStore((s) => user ? s.wallets[user.id] : undefined);
   const transactions = useStore((s) => s.transactions);
-  // Claim Fund credits are visible to admins only.
-  const txs = transactions.filter((t) => t.userId === user.id && t.source !== "Claim Fund");
+  const txs = transactions.filter((t) => t.userId === user?.id && isMemberTransaction(t));
   const navigate = useNavigate();
 
   const actions = [
@@ -65,7 +65,7 @@ function Page() {
           {txs.length === 0 && <div className="py-8 text-center text-sm text-muted-foreground">No transactions yet</div>}
           {txs.map((t) => (
             <div key={t.id} className="flex items-center justify-between rounded-lg border border-border/40 p-3 text-sm">
-              <div><div className="font-medium capitalize">{t.type}</div><div className="text-xs text-muted-foreground">{new Date(t.createdAt).toLocaleString()}{t.source ? ` · ${t.source}` : ""}</div></div>
+              <div><div className="font-medium">{memberTransactionTitle(t)}</div><div className="text-xs text-muted-foreground">{memberTransactionSource(t) ? `${memberTransactionSource(t)} · ` : ""}{new Date(t.createdAt).toLocaleString()}</div></div>
               <div className="text-right"><div className="font-semibold">{fmtUsd(t.amount)}</div><Badge variant="outline" className={t.status === "approved" ? "text-success" : t.status === "rejected" ? "text-destructive" : "text-warning"}>{t.status}</Badge></div>
             </div>
           ))}

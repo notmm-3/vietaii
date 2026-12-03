@@ -1,5 +1,12 @@
 # Roadmap
 
+## Claim credits and direct balance editing (current)
+- [ ] Diagnose missing claim credits and restore reliable one-time sign-in crediting
+- [ ] Add admin approval of unclaimed funds, including existing signed-in members
+- [ ] Show member claim entries as Diversified bal and use service names instead of support adjustment notes
+- [ ] Add direct absolute balance edits without member notices or transaction entries
+- [ ] Run regression tests and verify signed-in claim/history/edit flows
+
 ## Funding dashboard refinement (complete)
 - [x] Separate admin review, deposit, withdrawal and declined-request tables with search and member filters
 - [x] Add polished full-detail views for members and admins, including every declined withdrawal field

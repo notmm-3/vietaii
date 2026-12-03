@@ -19,4 +19,6 @@
 - Persist transaction client identities across retries and preserve settled deposit/withdrawal records; settlement must be idempotent.
 - Settle member-to-member transfers atomically through the authenticated database operation with a stable request ID; retries must not debit either wallet twice.
 - Serialize admin wallet snapshots and invalidate earlier refresh results when a write begins; background synchronization must not overwrite newer admin edits.
+- Apply configured claim credits atomically before bootstrap reads, retain idempotent claim statements, and version-check member wallet snapshots; stale device writes must not erase credits or direct admin edits.
+- Use the shared member transaction presenter for member statement labels while preserving original admin audit details.
 - Serve payment documents only through an enabled unguessable payment-page capability, never expose member profiles on public payment pages, and keep invoice payments independent of withdrawal availability.

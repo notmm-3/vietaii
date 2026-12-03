@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { balanceEditPatch } from "./balance-edits";
 
 const walletSchema = z.object({
   balance: z.number(),
@@ -61,11 +62,16 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const userId = context.userId;
 
+    // Claim before reading any balances or statements; never silently swallow a failed credit.
+    const { error: claimError } = await context.supabase.rpc("claim_my_fund");
+    if (claimError) throw new Error("Your configured funds could not be loaded. Please retry.");
+
     const { data: roles } = await context.supabase.from("user_roles").select("user_id, role");
     const isAdmin = (roles ?? []).some((r) => r.user_id === userId && r.role === "admin");
 
     // make sure a wallet row exists
-    await supabaseAdmin.from("wallets").upsert({ user_id: userId }, { onConflict: "user_id" });
+    const { error: walletError } = await supabaseAdmin.from("wallets").upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true });
+    if (walletError) throw new Error(walletError.message);
 
     const profileIds = isAdmin ? undefined : [userId];
     const profilesQuery = supabaseAdmin.from("profiles").select("*").order("created_at", { ascending: false });
@@ -168,6 +174,7 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
         mined: Number(c.progress ?? 0), active: !!c.active, startedAt: c.started_at ?? new Date().toISOString(),
       })),
       userId,
+      walletVersion: wallets?.find(w => w.user_id === userId)?.updated_at ?? null,
       isAdmin,
       features,
       cryptoWallets,
@@ -222,7 +229,7 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
 /** Persists the signed-in user's wallet snapshot. */
 export const cloudSaveWallet = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => walletSchema.parse(input))
+  .inputValidator((input: unknown) => walletSchema.extend({ expectedUpdatedAt: z.string().nullable() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: restriction } = await context.supabase.from("account_restrictions").select("cashout_enabled").eq("user_id", context.userId).maybeSingle();
@@ -230,9 +237,8 @@ export const cloudSaveWallet = createServerFn({ method: "POST" })
       const { data: existing } = await context.supabase.from("wallets").select("profit_cashed_out").eq("user_id", context.userId).maybeSingle();
       if (data.profitCashedOut > Number(existing?.profit_cashed_out ?? 0)) throw new Error("Cashout unavailable");
     }
-    const { error } = await supabaseAdmin.from("wallets").upsert(
+    let query = supabaseAdmin.from("wallets").update(
       {
-        user_id: context.userId,
         balance: data.balance,
         total_profit: data.totalProfit,
         total_deposit: data.totalDeposit,
@@ -241,10 +247,23 @@ export const cloudSaveWallet = createServerFn({ method: "POST" })
         profit_cashed_out: data.profitCashedOut,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "user_id" },
-    );
+    ).eq("user_id", context.userId);
+    query = data.expectedUpdatedAt === null ? query.is("updated_at", null) : query.eq("updated_at", data.expectedUpdatedAt);
+    const { data: saved, error } = await query.select("updated_at").maybeSingle();
     if (error) throw new Error(error.message);
-    return { ok: true };
+    return { ok: !!saved, walletVersion: saved?.updated_at ?? null };
+  });
+
+/** Set a single balance, without notifications or statement rows. */
+export const adminSetBalance = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid(), target: z.enum(["balance", "bonus"]), amount: z.number().finite().min(0).max(1e12) }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: saved, error } = await supabaseAdmin.from("wallets").update({ ...balanceEditPatch(data.target, data.amount), updated_at: new Date().toISOString() }).eq("user_id", data.userId).select("balance,bonus").single();
+    if (error) throw new Error(error.message);
+    return { balance: Number(saved.balance ?? 0), bonus: Number(saved.bonus ?? 0) };
   });
 
 /** Persists new transactions belonging to the signed-in user. */

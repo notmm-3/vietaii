@@ -1,7 +1,7 @@
 import { FundingRequestTable } from "@/components/funding-request-table";
 import { CryptoFundingTable } from "@/components/crypto-funding-table";
 import { adminListDeletedUsers, adminRestoreUser, cloudDeleteUser } from "@/lib/cloud.functions";
-import { refreshCloud } from "@/lib/cloud";
+import { refreshCloud, setAccountBalance } from "@/lib/cloud";
 import { isCloudId } from "@/lib/cloud-bridge";
 import { ActivityFeed } from "@/components/activity-feed";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -263,7 +263,7 @@ function UsersTab() {
                     {u.verified && <Badge variant="outline" className="text-success">verified</Badge>}
                   </div>
                 </div>
-                <div><div className="text-xs text-muted-foreground">Trading balance</div><div className="font-semibold">{fmtUsd(wallets[u.id]?.balance ?? 0)}</div></div>
+                <DirectBalanceEdit userId={u.id} />
                 <div><div className="text-xs text-muted-foreground">Profit</div><div className="font-semibold text-success">{fmtUsd(wallets[u.id]?.totalProfit ?? 0)}</div></div>
                 <div><div className="text-xs text-muted-foreground">Crypto wallet</div><div className="font-semibold">{fmtUsd(cryptoUsd)}</div></div>
               </div>
@@ -549,6 +549,28 @@ function AdjustDialog({ userId }: { userId: string }) {
       </DialogContent>
     </Dialog>
   );
+}
+
+function DirectBalanceEdit({ userId }: { userId: string }) {
+  const wallet = useStore(s => s.wallets[userId]);
+  const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState<"balance" | "bonus">("balance");
+  const [amount, setAmount] = useState("");
+  const [saving, setSaving] = useState(false);
+  const changeTarget = (value: "balance" | "bonus") => { setTarget(value); setAmount(String(wallet?.[value] ?? 0)); };
+  return <Dialog open={open} onOpenChange={value => { setOpen(value); if (value) changeTarget("balance"); }}>
+    <div><div className="text-xs text-muted-foreground">Trading balance</div><DialogTrigger asChild><Button variant="ghost" className="h-auto px-0 py-1 font-semibold" aria-label="Edit trading balance">{fmtUsd(wallet?.balance ?? 0)}<Settings className="ml-2 h-3.5 w-3.5 text-muted-foreground" /></Button></DialogTrigger></div>
+    <DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Edit balance</DialogTitle></DialogHeader>
+      <div><Label>Balance</Label><Select value={target} onValueChange={value => changeTarget(value as "balance" | "bonus")}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="balance">Trading balance</SelectItem><SelectItem value="bonus">Bonus balance</SelectItem></SelectContent></Select></div>
+      <div><Label>New amount (USD)</Label><Input type="number" min={0} value={amount} onChange={e => setAmount(e.target.value)} /></div>
+      <Button loading={saving} disabled={amount.trim() === ""} onClick={async () => {
+        setSaving(true);
+        try { await setAccountBalance(userId, target, Number(amount)); setOpen(false); toast.success("Balance saved"); }
+        catch (error) { toast.error(error instanceof Error ? error.message : "Could not save balance"); }
+        finally { setSaving(false); }
+      }}>Save balance</Button>
+    </DialogContent>
+  </Dialog>;
 }
 
 /** Approve / reject / restatus / delete controls shared by the money tabs. */

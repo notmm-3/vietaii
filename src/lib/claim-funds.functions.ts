@@ -9,7 +9,7 @@ export type ClaimFund = {
   withdrawal: number;
   bonus: number;
 };
-export type ClaimFundEntry = ClaimFund & { email: string; claimed: boolean; createdAt: string; setupEnabled?: boolean };
+export type ClaimFundEntry = ClaimFund & { email: string; claimed: boolean; createdAt: string; setupEnabled?: boolean; approved?: boolean };
 
 type Ctx = { supabase: any; userId: string };
 
@@ -19,15 +19,9 @@ async function assertAdmin(context: Ctx) {
 }
 
 async function readAll(admin: any): Promise<Record<string, ClaimFundEntry>> {
-  const { data } = await admin.from("site_settings").select("value").eq("key", "claim_funds").maybeSingle();
-  return (data?.value ?? {}) as Record<string, ClaimFundEntry>;
-}
-
-async function writeAll(admin: any, map: Record<string, ClaimFundEntry>) {
-  const { error } = await admin
-    .from("site_settings")
-    .upsert({ key: "claim_funds", value: map, updated_at: new Date().toISOString() }, { onConflict: "key" });
+  const { data, error } = await admin.from("site_settings").select("value").eq("key", "claim_funds").maybeSingle();
   if (error) throw new Error(error.message);
+  return (data?.value ?? {}) as Record<string, ClaimFundEntry>;
 }
 
 const fundSchema = z.object({
@@ -56,21 +50,9 @@ export const setClaimFund = createServerFn({ method: "POST" })
   .inputValidator((d: ClaimFund & { email: string; setupEnabled?: boolean }) => fundSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as Ctx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const map = await readAll(supabaseAdmin);
     const key = data.email.trim().toLowerCase();
-    map[key] = {
-      email: key,
-      balance: data.balance,
-      profit: data.profit,
-      deposit: data.deposit,
-      withdrawal: data.withdrawal,
-      bonus: data.bonus,
-      setupEnabled: data.setupEnabled ?? false,
-      claimed: map[key]?.claimed ?? false,
-      createdAt: map[key]?.createdAt ?? new Date().toISOString(),
-    };
-    await writeAll(supabaseAdmin, map);
+    const { error } = await context.supabase.rpc("admin_save_claim_fund", { _email: key, _entry: { ...data, email: key, setupEnabled: data.setupEnabled ?? false } });
+    if (error) throw new Error(error.message);
     return { ok: true };
   });
 
@@ -80,11 +62,19 @@ export const deleteClaimFund = createServerFn({ method: "POST" })
   .inputValidator((d: { email: string }) => z.object({ email: z.string().email() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as Ctx);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const map = await readAll(supabaseAdmin);
-    delete map[data.email.trim().toLowerCase()];
-    await writeAll(supabaseAdmin, map);
+    const { error } = await context.supabase.rpc("admin_save_claim_fund", { _email: data.email.trim().toLowerCase(), _entry: {}, _delete: true });
+    if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+export const approveClaimFund = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ email: z.string().email() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { data: result, error } = await context.supabase.rpc("admin_approve_claim_fund", { _email: data.email.trim().toLowerCase() });
+    if (error) throw new Error(error.message);
+    return z.object({ credited: z.boolean(), claimed: z.boolean() }).parse(result);
   });
 
 /** Signed-in user: atomically claims once and credits the cloud wallet on the first eligible sign-in. */

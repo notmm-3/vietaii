@@ -2,6 +2,7 @@ import { markAccountReady } from "./boot-state";
 import { supabase } from "@/integrations/supabase/client";
 import {
   cloudAdminWrite,
+  adminSetBalance,
   cloudDeleteUser, adminSoftDeleteUser,
   cloudAdjustBalance,
   cloudBootstrap,
@@ -18,12 +19,24 @@ import {
 import { markSessionAlive, enforceBrowserSession } from "./session-guard";
 import { cloudMirror, isCloudId } from "./cloud-bridge";
 import { useStore, type Transaction, type Wallet } from "./store";
-import { claimMyFund } from "./claim-funds.functions";
 import { getServiceLimit } from "./admin-control.functions";
 import { claimWelcomeBonus } from "./admin-control.functions";
 import { AccountWriteQueue } from "./account-write-queue";
 
 const accountWrites = new AccountWriteQueue();
+
+export async function setAccountBalance(userId: string, target: "balance" | "bonus", amount: number) {
+  await accountWrites.enqueue(async () => {
+    while (flushing) await new Promise(resolve => setTimeout(resolve, 20));
+    const saved = await adminSetBalance({ data: { userId, target, amount } });
+    useStore.setState(state => {
+      const wallet = state.wallets[userId];
+      return wallet ? { wallets: { ...state.wallets, [userId]: { ...wallet, ...saved } } } : {};
+    });
+  });
+  const result = await refreshCloud();
+  if (!result.ok) throw new Error(result.error ?? "Could not refresh balance");
+}
 
 const isBrowser = typeof window !== "undefined";
 
@@ -86,22 +99,7 @@ export async function cloudRequestPasswordReset(email: string): Promise<{ ok: bo
 let claimInFlight: Promise<unknown> | null = null;
 function claimFundOnce(): Promise<unknown> {
   if (!claimInFlight) {
-    claimInFlight = claimMyFund({})
-      .then(async (fund) => {
-        if (fund) {
-          // The server has already credited the wallet and written the transactions.
-          // Hydrate them instead of applying a second optimistic credit locally.
-          const payload = await cloudBootstrap();
-          if (!accountWrites.pending) {
-            useStore.getState().hydrateCloud(payload);
-            lastWallet = JSON.stringify(useStore.getState().wallets[payload.userId] ?? {});
-          }
-          const total = fund.balance + fund.profit + fund.deposit + fund.bonus;
-          void import("sonner").then(({ toast }) => toast.success(`$${total.toLocaleString()} claim fund added to your account`));
-        }
-      })
-      .catch(() => { /* no claim fund — ignore */ })
-      .then(() => claimWelcomeBonus({}))
+    claimInFlight = claimWelcomeBonus({})
       .then((bonus) => {
         const uid2 = useStore.getState().currentUserId;
         if (bonus && uid2) useStore.getState().applyWelcomeBonus(uid2, bonus.coin, bonus.usd);
@@ -121,6 +119,7 @@ export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
     const payload = await cloudBootstrap();
     if (!accountWrites.acceptsRead(revision)) return { ok: true };
     useStore.getState().hydrateCloud(payload);
+    lastWalletVersion = payload.walletVersion;
     lastWallet = JSON.stringify(useStore.getState().wallets[payload.userId] ?? {});
     // Admin-configured service limit applies on every device.
     getServiceLimit({})
@@ -142,6 +141,7 @@ export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
 /* --------------------------------- syncing -------------------------------- */
 
 let lastWallet = "";
+let lastWalletVersion: string | null = null;
 let flushing = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -184,8 +184,13 @@ async function flush() {
     if (wallet) {
       const snapshot = JSON.stringify(wallet);
       if (snapshot !== lastWallet) {
-        await cloudSaveWallet({ data: wallet });
-        lastWallet = snapshot;
+        const result = await cloudSaveWallet({ data: { ...wallet, expectedUpdatedAt: lastWalletVersion } });
+        if (result.ok) {
+          lastWallet = snapshot;
+          lastWalletVersion = result.walletVersion;
+        } else {
+          await refreshCloud();
+        }
       }
     }
 

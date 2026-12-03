@@ -7,6 +7,7 @@ import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { SubmenuButton } from "@/components/submenu-button";
 import { EARNING_GROUPS as GROUPS } from "@/lib/earning-groups";
+import { isMemberTransaction, memberTransactionTitle } from "@/lib/member-transactions";
 import { Bot, Copy, Cpu, Gem, Radio, Zap, CircleDollarSign, PieChart, TrendingUp, Receipt } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/earnings")({
@@ -54,13 +55,14 @@ const sourceGroup = (source?: string) => {
 };
 
 function Page() {
-  const user = useStore((s) => s.currentUser())!;
+  const user = useStore((s) => s.currentUser());
   const s = useStore();
   const group = Route.useSearch().group ?? "All";
   const navigate = useNavigate();
   const setGroup = (g: string) => navigate({ to: "/earnings", search: { group: g === "All" ? undefined : g } });
 
   const rows = useMemo<Row[]>(() => {
+    if (!user) return [];
     const mine = <T extends { userId: string }>(list: T[]) => list.filter((x) => x.userId === user.id);
     const out: Row[] = [];
 
@@ -93,11 +95,11 @@ function Page() {
     }
     for (const t of mine(s.transactions)) {
       if (t.type === "withdrawal" || t.type === "deposit") continue;
-      if (t.source === "Claim Fund") continue; // claim credits are visible to admins only
+      if (!isMemberTransaction(t)) continue;
       out.push({
         id: t.id,
         group: sourceGroup(t.source),
-        title: t.note ?? `${t.type.charAt(0).toUpperCase()}${t.type.slice(1)}`,
+        title: memberTransactionTitle(t),
         invested: 0,
         earned: t.status === "rejected" ? 0 : t.amount,
         status: t.status,
@@ -105,7 +107,7 @@ function Page() {
       });
     }
     return out.sort((a, b) => (a.date < b.date ? 1 : -1));
-  }, [s, user.id]);
+  }, [s, user?.id]);
 
   const filtered = group === "All" ? rows : rows.filter((r) => r.group === group);
   const totalEarned = filtered.reduce((n, r) => n + r.earned, 0);

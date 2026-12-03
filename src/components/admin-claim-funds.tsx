@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { Trash2, Gift, Pencil, X, Mail } from "lucide-react";
 import { fmtUsd } from "@/lib/prices";
 import { supabase } from "@/integrations/supabase/client";
-import { getClaimFunds, setClaimFund, deleteClaimFund, sendClaimFundNotice, type ClaimFundEntry } from "@/lib/claim-funds.functions";
+import { getClaimFunds, setClaimFund, deleteClaimFund, sendClaimFundNotice, approveClaimFund, type ClaimFundEntry } from "@/lib/claim-funds.functions";
+import { refreshCloud } from "@/lib/cloud";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import { createClaimSignupLink } from "@/lib/signup-links.functions";
@@ -29,6 +30,8 @@ export function ClaimFundsTab() {
   const [email, setEmail] = useState("");
   const [amounts, setAmounts] = useState<Record<string, string>>({ balance: "", profit: "", deposit: "", withdrawal: "", bonus: "" });
   const [saving, setSaving] = useState(false);
+  const [approving, setApproving] = useState<string | null>(null);
+  const approve = useServerFn(approveClaimFund);
   const [sendingEmail, setSendingEmail] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [setupEnabled, setSetupEnabled] = useState(false);
@@ -55,7 +58,7 @@ export function ClaimFundsTab() {
   const refresh = async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) { setEntries([]); return; }
-    try { setEntries(await load({})); } catch { setEntries([]); }
+    try { setEntries(await load({})); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not load claim funds"); setEntries([]); }
   };
   useEffect(() => { void refresh(); }, []);
 
@@ -150,8 +153,18 @@ export function ClaimFundsTab() {
                 </div>
               </div>
               <Badge variant="outline" className={e.claimed ? "border-success/40 text-success" : "border-warning/40 text-warning"}>
-                {e.claimed ? "Claimed" : "Waiting"}
+                {e.claimed ? "Claimed" : e.approved ? "Approved · awaiting sign-in" : "Waiting"}
               </Badge>
+              {!e.claimed && <Button size="sm" variant="outline" loading={approving === e.email} disabled={approving !== null} onClick={async () => {
+                setApproving(e.email);
+                try {
+                  const result = await approve({ data: { email: e.email } });
+                  toast.success(result.claimed ? "Funds credited to the member account" : "Approved — funds will appear after email confirmation and sign-in");
+                  await refreshCloud();
+                  await refresh();
+                } catch (error) { toast.error(error instanceof Error ? error.message : "Could not approve funds"); }
+                finally { setApproving(null); }
+              }}>Approve claim</Button>}
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button size="sm" variant="outline" loading={sendingEmail === e.email} disabled={!!sendingEmail}>
