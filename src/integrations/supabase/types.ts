@@ -1413,33 +1413,48 @@ export type Database = {
         Row: {
           balance: number | null
           bonus: number | null
+          bonus_adjustment: number
+          crypto_version: number
+          profit_adjustment: number
           profit_cashed_out: number
+          referral_adjustment: number
           total_deposit: number | null
           total_profit: number | null
           total_withdrawal: number | null
           updated_at: string | null
           user_id: string
+          withdrawal_adjustment: number
         }
         ComputedFields: never
         Insert: {
           balance?: number | null
           bonus?: number | null
+          bonus_adjustment?: number
+          crypto_version?: number
+          profit_adjustment?: number
           profit_cashed_out?: number
+          referral_adjustment?: number
           total_deposit?: number | null
           total_profit?: number | null
           total_withdrawal?: number | null
           updated_at?: string | null
           user_id: string
+          withdrawal_adjustment?: number
         }
         Update: {
           balance?: number | null
           bonus?: number | null
+          bonus_adjustment?: number
+          crypto_version?: number
+          profit_adjustment?: number
           profit_cashed_out?: number
+          referral_adjustment?: number
           total_deposit?: number | null
           total_profit?: number | null
           total_withdrawal?: number | null
           updated_at?: string | null
           user_id?: string
+          withdrawal_adjustment?: number
         }
         Relationships: []
       }
@@ -1448,9 +1463,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_balance_base: { Args: { _user: string }; Returns: Json }
       admin_approve_claim_fund: { Args: { _email: string }; Returns: Json }
+      admin_balance_summary: { Args: { _user: string }; Returns: Json }
       admin_save_claim_fund: {
         Args: { _delete?: boolean; _email: string; _entry: Json }
+        Returns: undefined
+      }
+      admin_set_account_balance: {
+        Args: {
+          _amount: number
+          _coin?: string
+          _target: string
+          _user: string
+        }
         Returns: undefined
       }
       agent_can: {
@@ -1475,6 +1501,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      save_crypto_balance_snapshot: {
+        Args: { _balances: Json; _expected: number; _txs?: Json; _user: string }
+        Returns: number
       }
       settle_pending_transaction: {
         Args: { _approve: boolean; _id: string }

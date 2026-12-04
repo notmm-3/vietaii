@@ -1,7 +1,8 @@
 import { FundingRequestTable } from "@/components/funding-request-table";
 import { CryptoFundingTable } from "@/components/crypto-funding-table";
 import { adminListDeletedUsers, adminRestoreUser, cloudDeleteUser } from "@/lib/cloud.functions";
-import { refreshCloud, setAccountBalance } from "@/lib/cloud";
+import { refreshCloud } from "@/lib/cloud";
+import { AdminBalanceEditor } from "@/components/admin-balance-editor";
 import { isCloudId } from "@/lib/cloud-bridge";
 import { ActivityFeed } from "@/components/activity-feed";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -15,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { loadCloudReviews } from "@/lib/reviews-cloud";
-import { useStore, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey, type LoanRatePeriod, type CryptoTx, LOAN_PERIOD_DAYS } from "@/lib/store";
+import { useStore, computeWalletStats, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey, type LoanRatePeriod, type CryptoTx, LOAN_PERIOD_DAYS } from "@/lib/store";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
@@ -251,6 +252,7 @@ function UsersTab() {
       <div className="space-y-2">
         {list.map((u) => {
           const cryptoUsd = Object.entries(cryptoWallets[u.id] ?? {}).reduce((s, [c, amt]) => s + amt * (COIN_RATES[c] ?? 0), 0);
+          const totals = computeWalletStats(useStore.getState(), u.id, wallets[u.id]);
           return (
             <div key={u.id} className="space-y-3 rounded-lg border border-border/40 p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -263,15 +265,15 @@ function UsersTab() {
                     {u.verified && <Badge variant="outline" className="text-success">verified</Badge>}
                   </div>
                 </div>
-                <DirectBalanceEdit userId={u.id} />
-                <div><div className="text-xs text-muted-foreground">Profit</div><div className="font-semibold text-success">{fmtUsd(wallets[u.id]?.totalProfit ?? 0)}</div></div>
-                <div><div className="text-xs text-muted-foreground">Crypto wallet</div><div className="font-semibold">{fmtUsd(cryptoUsd)}</div></div>
+                <div><div className="text-xs text-muted-foreground">Trading balance</div><AdminBalanceEditor userId={u.id} value={fmtUsd(wallets[u.id]?.balance ?? 0)} /></div>
+                <div><div className="text-xs text-muted-foreground">Profit</div><AdminBalanceEditor userId={u.id} initialTarget="profit" value={fmtUsd(totals.totalProfit)} /></div>
+                <div><div className="text-xs text-muted-foreground">Crypto Vault</div><AdminBalanceEditor userId={u.id} initialTarget="crypto" value={fmtUsd(cryptoUsd)} /></div>
               </div>
 
               <div className="flex flex-wrap gap-2">
                 <FundDialog userId={u.id} />
                 <AssignProductDialog userId={u.id} />
-                <AdjustDialog userId={u.id} />
+                <AdminBalanceEditor userId={u.id} />
                 <AccountAvailabilityButton userId={u.id} />
                 <Button size="sm" variant="outline" onClick={() => setVerified(u.id, !u.verified)}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.verified ? "Unverify" : "Verify"}</Button>
                 <Button size="sm" variant="outline" className={u.suspended ? "" : "text-destructive"} onClick={() => { setSuspended(u.id, !u.suspended); toast.success(u.suspended ? "Unsuspended" : "Suspended"); }}>{u.suspended ? "Unsuspend" : <><ShieldOff className="mr-1 h-3.5 w-3.5" />Suspend</>}</Button>
@@ -525,52 +527,6 @@ function AssignProductDialog({ userId }: { userId: string }) {
       </DialogContent>
     </Dialog>
   );
-}
-
-function AdjustDialog({ userId }: { userId: string }) {
-  const adjustBalance = useStore((s) => s.adjustBalance);
-  const [open, setOpen] = useState(false);
-  const [amt, setAmt] = useState(0);
-  const [note, setNote] = useState("Balance updated by support");
-  const [txType, setTxType] = useState("deposit");
-  const [source, setSource] = useState<string>(PROFIT_SOURCES[0]);
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button size="sm" variant="outline">Adjust Balance</Button></DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Adjust Balance</DialogTitle></DialogHeader>
-        <div className="space-y-3">
-          <div><Label>Amount (positive credits, negative debits)</Label><Input type="number" value={amt} onChange={(e) => setAmt(Number(e.target.value))} /></div>
-          <TxTypeSelect value={txType} onChange={setTxType} />
-          <SourceSelect value={source} onChange={setSource} />
-          <div><Label>Note</Label><Input value={note} onChange={(e) => setNote(e.target.value)} /></div>
-          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => { adjustBalance(userId, amt, note, txType, source); toast.success("Balance updated"); setOpen(false); }}>Apply</Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function DirectBalanceEdit({ userId }: { userId: string }) {
-  const wallet = useStore(s => s.wallets[userId]);
-  const [open, setOpen] = useState(false);
-  const [target, setTarget] = useState<"balance" | "bonus">("balance");
-  const [amount, setAmount] = useState("");
-  const [saving, setSaving] = useState(false);
-  const changeTarget = (value: "balance" | "bonus") => { setTarget(value); setAmount(String(wallet?.[value] ?? 0)); };
-  return <Dialog open={open} onOpenChange={value => { setOpen(value); if (value) changeTarget("balance"); }}>
-    <div><div className="text-xs text-muted-foreground">Trading balance</div><DialogTrigger asChild><Button variant="ghost" className="h-auto px-0 py-1 font-semibold" aria-label="Edit trading balance">{fmtUsd(wallet?.balance ?? 0)}<Settings className="ml-2 h-3.5 w-3.5 text-muted-foreground" /></Button></DialogTrigger></div>
-    <DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Edit balance</DialogTitle></DialogHeader>
-      <div><Label>Balance</Label><Select value={target} onValueChange={value => changeTarget(value as "balance" | "bonus")}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="balance">Trading balance</SelectItem><SelectItem value="bonus">Bonus balance</SelectItem></SelectContent></Select></div>
-      <div><Label>New amount (USD)</Label><Input type="number" min={0} value={amount} onChange={e => setAmount(e.target.value)} /></div>
-      <Button loading={saving} disabled={amount.trim() === ""} onClick={async () => {
-        setSaving(true);
-        try { await setAccountBalance(userId, target, Number(amount)); setOpen(false); toast.success("Balance saved"); }
-        catch (error) { toast.error(error instanceof Error ? error.message : "Could not save balance"); }
-        finally { setSaving(false); }
-      }}>Save balance</Button>
-    </DialogContent>
-  </Dialog>;
 }
 
 /** Approve / reject / restatus / delete controls shared by the money tabs. */

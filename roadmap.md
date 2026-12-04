@@ -5,6 +5,7 @@
 - [ ] Add admin approval of unclaimed funds, including existing signed-in members
 - [ ] Show member claim entries as Diversified bal and use service names instead of support adjustment notes
 - [ ] Add direct absolute balance edits without member notices or transaction entries
+- [ ] Extend silent direct edits to Crypto Vault tokens, total profit, total withdrawal, bonus, and referral balances
 - [ ] Run regression tests and verify signed-in claim/history/edit flows
 
 ## Funding dashboard refinement (complete)

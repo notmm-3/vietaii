@@ -120,6 +120,13 @@
       "when": 1796267274920,
       "tag": "0016_reliable_claim_approval_and_crediting",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796357754323,
+      "tag": "0017_silent_multi_balance_editing",
+      "breakpoints": true
     }
   ]
 }

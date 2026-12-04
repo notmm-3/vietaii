@@ -22,17 +22,14 @@ import { useStore, type Transaction, type Wallet } from "./store";
 import { getServiceLimit } from "./admin-control.functions";
 import { claimWelcomeBonus } from "./admin-control.functions";
 import { AccountWriteQueue } from "./account-write-queue";
+import type { AccountBalanceTarget } from "./balance-edits";
 
 const accountWrites = new AccountWriteQueue();
 
-export async function setAccountBalance(userId: string, target: "balance" | "bonus", amount: number) {
+export async function setAccountBalance(userId: string, target: AccountBalanceTarget, amount: number, coin?: string) {
   await accountWrites.enqueue(async () => {
     while (flushing) await new Promise(resolve => setTimeout(resolve, 20));
-    const saved = await adminSetBalance({ data: { userId, target, amount } });
-    useStore.setState(state => {
-      const wallet = state.wallets[userId];
-      return wallet ? { wallets: { ...state.wallets, [userId]: { ...wallet, ...saved } } } : {};
-    });
+    await adminSetBalance({ data: { userId, target, amount, ...(coin ? { coin } : {}) } });
   });
   const result = await refreshCloud();
   if (!result.ok) throw new Error(result.error ?? "Could not refresh balance");
@@ -269,7 +266,18 @@ export function startCloudSync() {
   };
   cloudMirror.saveCryptoWallet = (userId, balances, txs) => {
     if (!isCloudId(userId)) return;
-    void cloudSaveCryptoWallet({ data: { userId, balances, ...(txs ? { txs } : {}) } }).catch(console.error);
+    void accountWrites.enqueue(async () => {
+      while (flushing) await new Promise(resolve => setTimeout(resolve, 20));
+      const expectedVersion = useStore.getState().wallets[userId]?.cryptoVersion ?? 0;
+      const result = await cloudSaveCryptoWallet({ data: { userId, balances, expectedVersion, ...(txs ? { txs } : {}) } });
+      if (result.version !== null) useStore.setState(state => {
+        const wallet = state.wallets[userId];
+        return wallet ? { wallets: { ...state.wallets, [userId]: { ...wallet, cryptoVersion: result.version } } } : {};
+      });
+    }).then(() => refreshCloud()).catch(error => {
+      console.error("[cloud] crypto balance save failed", error);
+      void import("sonner").then(({ toast }) => toast.error("Crypto balance could not be saved. Please retry."));
+    });
   };
   cloudMirror.saveWalletConnection = (conn) => {
     void cloudSaveWalletConnection({ data: conn }).catch(console.error);

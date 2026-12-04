@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { balanceEditPatch } from "./balance-edits";
+import { ACCOUNT_BALANCE_TARGETS } from "./balance-edits";
 
 const walletSchema = z.object({
   balance: z.number(),
@@ -81,6 +81,7 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
 
     const walletsQuery = supabaseAdmin.from("wallets").select("*");
     const { data: wallets } = profileIds ? await walletsQuery.in("user_id", profileIds) : await walletsQuery;
+    const { data: referralRows } = await supabaseAdmin.from("referrals").select("referrer_id,commission_earned").in("referrer_id", (wallets ?? []).map(w => w.user_id)).limit(10000);
 
     const txQuery = supabaseAdmin
       .from("transactions")
@@ -208,6 +209,11 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
         totalWithdrawal: Number(w.total_withdrawal ?? 0),
         bonus: Number(w.bonus ?? 0),
         profitCashedOut: Number(w.profit_cashed_out ?? 0),
+        profitAdjustment: Number(w.profit_adjustment ?? 0),
+        withdrawalAdjustment: Number(w.withdrawal_adjustment ?? 0),
+        bonusAdjustment: Number(w.bonus_adjustment ?? 0),
+        referralBalance: Math.max(0, (referralRows ?? []).filter(r => r.referrer_id === w.user_id).reduce((sum, r) => sum + Number(r.commission_earned ?? 0), 0) + Number(w.referral_adjustment ?? 0)),
+        cryptoVersion: w.crypto_version,
       })),
       transactions: (txs ?? []).map((t) => ({
         id: t.id,
@@ -257,13 +263,23 @@ export const cloudSaveWallet = createServerFn({ method: "POST" })
 /** Set a single balance, without notifications or statement rows. */
 export const adminSetBalance = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid(), target: z.enum(["balance", "bonus"]), amount: z.number().finite().min(0).max(1e12) }).parse(input))
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid(), target: z.enum(ACCOUNT_BALANCE_TARGETS), amount: z.number().finite().min(0).max(1e12), coin: z.string().regex(/^[A-Z0-9]{2,12}$/).optional() }).parse(input))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase as never, context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: saved, error } = await supabaseAdmin.from("wallets").update({ ...balanceEditPatch(data.target, data.amount), updated_at: new Date().toISOString() }).eq("user_id", data.userId).select("balance,bonus").single();
+    if (data.target === "crypto" && !data.coin) throw new Error("Select a token");
+    const { error } = await context.supabase.rpc("admin_set_account_balance", { _user: data.userId, _target: data.target, _amount: data.amount, ...(data.coin ? { _coin: data.coin } : {}) });
     if (error) throw new Error(error.message);
-    return { balance: Number(saved.balance ?? 0), bonus: Number(saved.bonus ?? 0) };
+    return { ok: true };
+  });
+
+export const adminGetBalances = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { data: result, error } = await context.supabase.rpc("admin_balance_summary", { _user: data.userId });
+    if (error) throw new Error(error.message);
+    return z.object({ balance: z.number(), profit: z.number(), withdrawal: z.number(), bonus: z.number(), referral: z.number(), crypto: z.record(z.string(), z.number()) }).parse(result);
   });
 
 /** Persists new transactions belonging to the signed-in user. */
@@ -560,7 +576,8 @@ export const cloudSaveCryptoWallet = createServerFn({ method: "POST" })
     z
       .object({
         userId: z.string().uuid(),
-        balances: z.record(z.string(), z.number()),
+        balances: z.record(z.string(), z.number().finite().min(0)),
+        expectedVersion: z.number().int().min(0),
         txs: z
           .array(
             z.object({
@@ -581,34 +598,9 @@ export const cloudSaveCryptoWallet = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     if (data.userId !== context.userId) await assertAdmin(context.supabase as never, context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
-      .from("site_settings")
-      .select("value")
-      .eq("key", "crypto_balances")
-      .maybeSingle();
-    const current = (row?.value ?? {}) as Record<string, Record<string, number>>;
-    const next = { ...current, [data.userId]: data.balances };
-    const { error } = await supabaseAdmin
-      .from("site_settings")
-      .upsert({ key: "crypto_balances", value: next, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    const { data: version, error } = await context.supabase.rpc("save_crypto_balance_snapshot", { _user: data.userId, _expected: data.expectedVersion, _balances: data.balances, ...(data.txs ? { _txs: data.txs } : {}) });
     if (error) throw new Error(error.message);
-
-    if (data.txs) {
-      const { data: txRow } = await supabaseAdmin
-        .from("site_settings")
-        .select("value")
-        .eq("key", "crypto_txs")
-        .maybeSingle();
-      const currentTxs = (Array.isArray(txRow?.value) ? txRow?.value : []) as { userId: string }[];
-      const others = currentTxs.filter((t) => t.userId !== data.userId);
-      const nextTxs = [...data.txs, ...others].slice(0, 2000);
-      const { error: txErr } = await supabaseAdmin
-        .from("site_settings")
-        .upsert({ key: "crypto_txs", value: nextTxs, updated_at: new Date().toISOString() }, { onConflict: "key" });
-      if (txErr) throw new Error(txErr.message);
-    }
-    return { ok: true };
+    return { ok: version !== null, version };
   });
 
 /** Records a wallet connection a user submitted so admins can review it. */

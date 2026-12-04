@@ -41,15 +41,16 @@ const TIERS = [
 ];
 
 function Page() {
-  const user = useStore((s) => s.currentUser())!;
+  const user = useStore((s) => s.currentUser());
+  const wallet = useStore(s => user ? s.wallets[user.id] : undefined);
   const users = useStore((s) => s.users);
-  const invited = users.filter((u) => u.referredBy && u.referredBy.toUpperCase() === user.referralCode.toUpperCase());
+  const invited = users.filter((u) => u.referredBy && u.referredBy.toUpperCase() === user?.referralCode.toUpperCase());
   const active = invited.filter((u) => !u.suspended).length;
-  const earned = invited.length * 25;
-  const tier = TIERS.slice().reverse().find((t) => invited.length >= t.min) ?? TIERS[0]!;
+  const earned = wallet?.referralBalance ?? 0;
+  const tier = TIERS.slice().reverse().find((t) => invited.length >= t.min) ?? { name: "Bronze", min: 3, rate: 5, reward: 0 };
   const nextTier = TIERS.find((t) => t.min > invited.length);
   const progress = nextTier ? Math.min(100, (invited.length / nextTier.min) * 100) : 100;
-  const link = typeof window !== "undefined" ? `${window.location.origin}/?ref=${user.referralCode}` : `?ref=${user.referralCode}`;
+  const link = typeof window !== "undefined" ? `${window.location.origin}/?ref=${user?.referralCode ?? ""}` : `?ref=${user?.referralCode ?? ""}`;
 
   return (
     <div className="space-y-6">
@@ -94,7 +95,7 @@ function Page() {
           <div className="flex-1 rounded-lg border border-border/60 bg-muted/30 p-3 font-mono text-sm break-all">{link}</div>
           <Button className="gradient-primary text-primary-foreground" onClick={() => { navigator.clipboard.writeText(link); toast.success("Link copied"); }}><Copy className="mr-1.5 h-4 w-4" /> Copy</Button>
         </div>
-        <div className="mt-3 text-xs text-muted-foreground">Your code: <span className="font-mono font-semibold text-foreground">{user.referralCode}</span></div>
+        <div className="mt-3 text-xs text-muted-foreground">Your code: <span className="font-mono font-semibold text-foreground">{user?.referralCode}</span></div>
       </Card>
 
       <Card className="glass-card p-6">

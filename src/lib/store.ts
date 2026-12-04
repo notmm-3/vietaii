@@ -35,6 +35,11 @@ export type Wallet = {
   bonus: number;
   /** Profit the user has already cashed out — subtracted from the derived Total Profit display. */
   profitCashedOut?: number;
+  profitAdjustment?: number;
+  withdrawalAdjustment?: number;
+  bonusAdjustment?: number;
+  referralBalance?: number;
+  cryptoVersion?: number;
 };
 
 /** Built-in transaction categories. Admins can add their own labels on top of these. */
@@ -478,7 +483,12 @@ export function computeWalletStats(
   const miningProfit = s.miningContracts.filter((m) => m.userId === userId).reduce((a, m) => a + Math.max(0, m.mined), 0);
   const investProfit = s.investments.filter((i) => i.userId === userId).reduce((a, i) => a + Math.max(0, i.earnings), 0);
   const grossProfit = txProfit + tradeProfit + botProfit + copyProfit + miningProfit + investProfit;
-  return { totalDeposit, totalWithdrawal: Math.max(totalWithdrawal, wallet?.totalWithdrawal ?? 0), bonus: Math.max(bonus, wallet?.bonus ?? 0), totalProfit: Math.max(0, Math.max(grossProfit, wallet?.totalProfit ?? 0) - (wallet?.profitCashedOut ?? 0)) };
+  return {
+    totalDeposit,
+    totalWithdrawal: Math.max(0, Math.max(totalWithdrawal, wallet?.totalWithdrawal ?? 0) + (wallet?.withdrawalAdjustment ?? 0)),
+    bonus: Math.max(0, Math.max(bonus, wallet?.bonus ?? 0) + (wallet?.bonusAdjustment ?? 0)),
+    totalProfit: Math.max(0, Math.max(grossProfit, wallet?.totalProfit ?? 0) - (wallet?.profitCashedOut ?? 0) + (wallet?.profitAdjustment ?? 0)),
+  };
 }
 
 const seedSpinPrizes: SpinPrize[] = [
@@ -1095,10 +1105,7 @@ export const useStore = create<AppState>()(
         ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
         const cryptoWallets = { ...s.cryptoWallets };
         for (const [uidKey, balances] of Object.entries(payload.cryptoWallets ?? {})) {
-          const local = cryptoWallets[uidKey];
-          const cloudEmpty = !Object.values(balances).some((v) => !!v);
-          const localHasValue = !!local && Object.values(local).some((v) => !!v);
-          cryptoWallets[uidKey] = cloudEmpty && localHasValue ? local : balances;
+          cryptoWallets[uidKey] = balances;
         }
         const cloudCryptoTxs = payload.cryptoTxs ?? [];
         const cloudCryptoTxIds = new Set(cloudCryptoTxs.map((t) => t.id));
