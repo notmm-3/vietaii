@@ -127,6 +127,13 @@
       "when": 1796357754323,
       "tag": "0017_silent_multi_balance_editing",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796481898772,
+      "tag": "0018_private_live_account_updates",
+      "breakpoints": true
     }
   ]
 }

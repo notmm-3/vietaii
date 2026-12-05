@@ -25,6 +25,13 @@ import { AccountWriteQueue } from "./account-write-queue";
 import type { AccountBalanceTarget } from "./balance-edits";
 
 const accountWrites = new AccountWriteQueue();
+let readRevision = 0;
+let accountReadAt = 0;
+export const lastAccountReadAt = () => accountReadAt;
+export async function refreshAccountLive() {
+  while (accountWrites.pending || flushing || timer) await new Promise(resolve => setTimeout(resolve, 100));
+  return refreshCloud();
+}
 
 export async function setAccountBalance(userId: string, target: AccountBalanceTarget, amount: number, coin?: string) {
   await accountWrites.enqueue(async () => {
@@ -110,14 +117,16 @@ function claimFundOnce(): Promise<unknown> {
 export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
   if (accountWrites.pending) return { ok: true };
   const revision = accountWrites.revision;
+  const read = ++readRevision;
   try {
     const { data } = await supabase.auth.getSession();
     if (!data.session) { markAccountReady(); return { ok: false, error: "Not signed in" }; }
     const payload = await cloudBootstrap();
-    if (!accountWrites.acceptsRead(revision)) return { ok: true };
+    if (!accountWrites.acceptsRead(revision) || read !== readRevision) return { ok: true };
     useStore.getState().hydrateCloud(payload);
     lastWalletVersion = payload.walletVersion;
     lastWallet = JSON.stringify(useStore.getState().wallets[payload.userId] ?? {});
+    accountReadAt = Date.now();
     // Admin-configured service limit applies on every device.
     getServiceLimit({})
       .then((limit) => {
@@ -258,7 +267,12 @@ export function startCloudSync() {
   };
   cloudMirror.setUserFlags = (userId, flags) => {
     if (!isCloudId(userId)) return;
-    void cloudSetUserFlags({ data: { userId, ...flags } }).catch(console.error);
+    void accountWrites.enqueue(() => cloudSetUserFlags({ data: { userId, ...flags } }))
+      .then(() => refreshCloud()).catch(error => {
+        console.error("[cloud] account status save failed", error);
+        void refreshCloud();
+        void import("sonner").then(({ toast }) => toast.error("Account status could not be saved. Please retry."));
+      });
   };
   cloudMirror.setUserFeature = (userId, feature, enabled) => {
     if (!isCloudId(userId)) return;

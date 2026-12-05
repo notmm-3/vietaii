@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useStore } from "@/lib/store";
+import { useStore, computeWalletStats } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { isMemberTransaction, memberTransactionTitle, memberTransactionSource } from "@/lib/member-transactions";
 
@@ -22,6 +22,7 @@ function Page() {
   const allTrades = useStore((s) => s.trades);
   const allTxs = useStore((s) => s.transactions);
   const wallet = useStore((s) => user ? s.wallets[user.id] : undefined);
+  const totalProfit = useStore(s => computeWalletStats(s, user?.id ?? "", wallet).totalProfit);
   const trades = allTrades.filter((t) => t.userId === user?.id);
   const txs = allTxs.filter((t) => t.userId === user?.id && isMemberTransaction(t));
   const wins = trades.filter(t => t.status === "win").length;
@@ -36,7 +37,7 @@ function Page() {
       <div className="grid gap-4 md:grid-cols-4">
         <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Total Trades</div><div className="mt-1 text-xl font-bold">{trades.length}</div></Card>
         <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Win Rate</div><div className="mt-1 text-xl font-bold text-success">{winRate}%</div></Card>
-        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Total Profit</div><div className="mt-1 text-xl font-bold gradient-text">{fmtUsd(wallet?.totalProfit ?? 0)}</div></Card>
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Total Profit</div><div className="mt-1 text-xl font-bold gradient-text">{fmtUsd(totalProfit)}</div></Card>
         <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Balance</div><div className="mt-1 text-xl font-bold">{fmtUsd(wallet?.balance ?? 0)}</div></Card>
       </div>
       <Card className="glass-card p-6">

@@ -228,7 +228,7 @@ function Dashboard() {
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg border border-border/60 p-3"><div className="text-lg font-bold gradient-text">0</div><div className="text-[10px] text-muted-foreground">Invited</div></div>
-            <div className="rounded-lg border border-border/60 p-3"><div className="text-lg font-bold text-success">$0</div><div className="text-[10px] text-muted-foreground">Earned</div></div>
+            <div className="rounded-lg border border-border/60 p-3"><div className="text-lg font-bold text-success">{fmtUsd(wallet?.referralBalance ?? 0)}</div><div className="text-[10px] text-muted-foreground">Earned</div></div>
             <div className="rounded-lg border border-border/60 p-3"><div className="text-lg font-bold text-primary">5%</div><div className="text-[10px] text-muted-foreground">Rate</div></div>
           </div>
         </Card>

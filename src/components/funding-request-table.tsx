@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FundingRequestCard, fundingStatusClass, fundingStatusLabel, type FundingRequestUser } from "@/components/funding-request-card";
 import { fmtUsd } from "@/lib/prices";
 import type { Transaction } from "@/lib/store";
+import { memberTransactionTitle, memberTransactionSource } from "@/lib/member-transactions";
 
 type Props = {
   requests: Transaction[];
@@ -103,7 +104,7 @@ export function FundingRequestTable({ requests, users, renderActions, emptyMessa
                 <DialogTitle>Full {selected.type} request</DialogTitle>
                 <DialogDescription>Reference {selected.id.slice(0, 8).toUpperCase()} · Submitted {new Date(selected.createdAt).toLocaleString()}</DialogDescription>
               </DialogHeader>
-              <FundingRequestCard t={selected} user={userFor(selected)} actions={renderActions?.(selected)} />
+              <FundingRequestCard t={showMembers ? selected : { ...selected, note: memberTransactionTitle(selected), source: memberTransactionSource(selected) }} user={userFor(selected)} actions={renderActions?.(selected)} />
             </>
           )}
         </DialogContent>

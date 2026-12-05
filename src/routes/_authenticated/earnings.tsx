@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useStore } from "@/lib/store";
+import { computeWalletStats, useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { SubmenuButton } from "@/components/submenu-button";
 import { EARNING_GROUPS as GROUPS } from "@/lib/earning-groups";
@@ -110,7 +110,9 @@ function Page() {
   }, [s, user?.id]);
 
   const filtered = group === "All" ? rows : rows.filter((r) => r.group === group);
-  const totalEarned = filtered.reduce((n, r) => n + r.earned, 0);
+  const totalEarned = group === "All" && user
+    ? computeWalletStats(s, user.id, s.wallets[user.id]).totalProfit
+    : filtered.reduce((n, r) => n + r.earned, 0);
   const totalInvested = filtered.reduce((n, r) => n + r.invested, 0);
   const roi = totalInvested > 0 ? (totalEarned / totalInvested) * 100 : 0;
 
@@ -139,21 +141,22 @@ function Page() {
           {filtered.map((r) => {
             const Icon = ICONS[r.group] ?? TrendingUp;
             return (
-              <div key={`${r.group}-${r.id}`} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm md:px-5">
+              <div key={`${r.group}-${r.id}`} className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 text-sm md:grid-cols-[36px_minmax(0,1fr)_minmax(80px,auto)_112px_auto] md:px-5">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></div>
-                <div className="min-w-[160px] flex-1">
+                <div className="min-w-0 break-words">
                   <div className="font-medium">{r.title}</div>
-                  <div className="text-xs text-muted-foreground">{r.group} · {new Date(r.date).toLocaleDateString()}</div>
+                  {r.title !== r.group && <div className="text-xs text-muted-foreground">{r.group}</div>}
+                  <div className="text-xs text-muted-foreground">{new Date(r.date).toLocaleDateString()}</div>
                 </div>
-                <div className="text-right">
+                <div className="col-start-2 row-start-2 min-w-0 break-all text-right md:col-start-3 md:row-start-1">
                   <div className="text-xs text-muted-foreground">Invested</div>
                   <div className="font-medium">{fmtUsd(r.invested)}</div>
                 </div>
-                <div className="w-28 text-right">
-                  <div className="text-xs text-muted-foreground">Earned</div>
+                <div className="col-start-3 row-start-2 min-w-0 break-all text-right md:col-start-4 md:row-start-1">
+                  <div className="text-xs text-muted-foreground">{r.group === "Account Statement" ? "Amount" : "Earned"}</div>
                   <div className={`font-semibold ${r.earned >= 0 ? "text-success" : "text-destructive"}`}>{fmtUsd(r.earned)}</div>
                 </div>
-                <Badge variant="outline" className="capitalize">{r.status}</Badge>
+                <Badge variant="outline" className="col-start-3 row-start-1 justify-self-end capitalize md:col-start-5">{r.status}</Badge>
               </div>
             );
           })}

@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useStore } from "@/lib/store";
+import { useStore, computeWalletStats } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { isMemberTransaction, memberTransactionTitle, memberTransactionSource } from "@/lib/member-transactions";
 import { ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet as WalletIcon } from "lucide-react";
@@ -25,6 +25,7 @@ function Page() {
   const transactions = useStore((s) => s.transactions);
   const txs = transactions.filter((t) => t.userId === user?.id && isMemberTransaction(t));
   const navigate = useNavigate();
+  const totalWithdrawal = useStore(s => computeWalletStats(s, user?.id ?? "", wallet).totalWithdrawal);
 
   const actions = [
     { to: "/deposit" as const, label: "Deposit", desc: "Fund your account with crypto", icon: ArrowDownToLine },
@@ -41,7 +42,7 @@ function Page() {
       <div className="grid gap-4 md:grid-cols-4">
         <Card className="glass-card p-4 md:col-span-2"><div className="flex items-center gap-3"><WalletIcon className="h-6 w-6 text-primary" /><div><div className="text-xs text-muted-foreground">Available Balance</div><div className="font-[Space_Grotesk] text-2xl font-bold gradient-text">{fmtUsd(wallet?.balance ?? 0)}</div></div></div></Card>
         <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Total Deposits</div><div className="mt-1 text-xl font-bold">{fmtUsd(wallet?.totalDeposit ?? 0)}</div></Card>
-        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Total Withdrawals</div><div className="mt-1 text-xl font-bold">{fmtUsd(wallet?.totalWithdrawal ?? 0)}</div></Card>
+        <Card className="glass-card p-4"><div className="text-xs text-muted-foreground">Total Withdrawals</div><div className="mt-1 text-xl font-bold">{fmtUsd(totalWithdrawal)}</div></Card>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">

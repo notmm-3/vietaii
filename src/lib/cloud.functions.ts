@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { ACCOUNT_BALANCE_TARGETS } from "./balance-edits";
+import { accountBalanceEditSchema } from "./balance-edits";
 
 const walletSchema = z.object({
   balance: z.number(),
@@ -263,7 +263,7 @@ export const cloudSaveWallet = createServerFn({ method: "POST" })
 /** Set a single balance, without notifications or statement rows. */
 export const adminSetBalance = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid(), target: z.enum(ACCOUNT_BALANCE_TARGETS), amount: z.number().finite().min(0).max(1e12), coin: z.string().regex(/^[A-Z0-9]{2,12}$/).optional() }).parse(input))
+  .inputValidator((input: unknown) => accountBalanceEditSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase as never, context.userId);
     if (data.target === "crypto" && !data.coin) throw new Error("Select a token");

@@ -17,6 +17,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { startCloudSync } from "@/lib/cloud";
 import { LiveChat } from "@/components/live-chat";
 import { AddressPoolSync } from "@/components/address-pool-sync";
+import { AccountLiveSync } from "@/components/account-live-sync";
 import { CurrencySync } from "@/components/currency-sync";
 import { useStore } from "@/lib/store";
 import { PageLoader, PageTransition } from "@/components/page-loader";
@@ -145,6 +146,7 @@ function RootComponent() {
       <CurrencySync><PageTransition><Outlet /></PageTransition></CurrencySync>
       {showChat && <LiveChat />}
       <AddressPoolSync />
+      <AccountLiveSync />
       <Toaster position="top-right" richColors />
     </QueryClientProvider>
   );

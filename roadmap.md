@@ -1,13 +1,13 @@
 # Roadmap
 
 ## Claim credits and direct balance editing (current)
-- [ ] Diagnose missing claim credits and restore reliable one-time sign-in crediting
-- [ ] Add admin approval of unclaimed funds, including existing signed-in members
-- [ ] Show member claim entries as Diversified bal and use service names instead of support adjustment notes
-- [ ] Add direct absolute balance edits without member notices or transaction entries
-- [ ] Extend silent direct edits to Crypto Vault tokens, total profit, total withdrawal, bonus, and referral balances
-- [ ] Reconcile Christopher's saved balance and verification with the member view and deliver admin updates across active devices
-- [ ] Run regression tests and verify signed-in claim/history/edit flows
+- [x] Diagnose missing claim credits and restore reliable one-time sign-in crediting
+- [x] Add admin approval of unclaimed funds, including existing signed-in members
+- [x] Show member claim entries as Diversified bal and use service names instead of support adjustment notes
+- [x] Add direct absolute balance edits without member notices or transaction entries
+- [x] Extend silent direct edits to Crypto Vault tokens, total profit, total withdrawal, bonus, and referral balances
+- [x] Reconcile Christopher's saved balance and verification with the member view and deliver admin updates across active devices; saved balance is $187,996 and saved account is unverified, with no KYC submission
+- [x] Run regression tests and verify signed-in claim/history/edit flows on desktop and phone; verify new profits remain additive and direct edits create no notice or statement
 
 ## Funding dashboard refinement (complete)
 - [x] Separate admin review, deposit, withdrawal and declined-request tables with search and member filters
