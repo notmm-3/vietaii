@@ -6,6 +6,7 @@
 - [ ] Show member claim entries as Diversified bal and use service names instead of support adjustment notes
 - [ ] Add direct absolute balance edits without member notices or transaction entries
 - [ ] Extend silent direct edits to Crypto Vault tokens, total profit, total withdrawal, bonus, and referral balances
+- [ ] Reconcile Christopher's saved balance and verification with the member view and deliver admin updates across active devices
 - [ ] Run regression tests and verify signed-in claim/history/edit flows
 
 ## Funding dashboard refinement (complete)
