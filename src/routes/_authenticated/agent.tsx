@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -18,13 +18,23 @@ import { fmtUsd } from "@/lib/prices";
 import { useStore } from "@/lib/store";
 import { toast } from "sonner";
 
-const agentQuery = queryOptions({ queryKey: ["agent-dashboard"], queryFn: () => agentDashboard(), refetchInterval: 15000 });
+const agentQuery = queryOptions({ queryKey: ["agent-dashboard"], queryFn: () => agentDashboard(), refetchInterval: 15000, retry: false });
 export const Route = createFileRoute("/_authenticated/agent")({
   head: () => ({ meta: [{ title: "Agent workspace — VietAi" }, { name: "description", content: "Manage your assigned VietAi members, support conversations and permitted account actions." }, { property: "og:title", content: "Agent workspace — VietAi" }, { property: "og:description", content: "Your assigned members and permitted account actions." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex,nofollow" }] }),
   ssr: false,
   loader: ({ context }) => context.queryClient.ensureQueryData(agentQuery),
   component: AgentWorkspace,
+  errorComponent: AgentAccessStatus,
 });
+function AgentAccessStatus({ error, reset }: ErrorComponentProps) {
+  const router = useRouter();
+  const unavailable = error.message.includes("agent action is not enabled");
+  return <section className="mx-auto max-w-xl space-y-4 py-12">
+    <h1 className="text-2xl font-semibold">{unavailable ? "Agent access is not enabled" : "Agent workspace unavailable"}</h1>
+    <p className="text-sm text-muted-foreground">{unavailable ? "Your administrator must enable agent access for this account. Member assignments and permitted actions will appear here once granted." : "Your workspace could not be loaded. Check your connection and try again."}</p>
+    <div className="flex flex-wrap gap-2"><Button onClick={() => { void router.invalidate(); reset(); }}>Try again</Button><Button variant="outline" asChild><Link to="/dashboard">Account dashboard</Link></Button></div>
+  </section>;
+}
 function AgentWorkspace() {
   const { data } = useSuspenseQuery(agentQuery);
   const queryClient = useQueryClient();

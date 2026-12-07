@@ -1,6 +1,6 @@
 import { FundingRequestTable } from "@/components/funding-request-table";
 import { CryptoFundingTable } from "@/components/crypto-funding-table";
-import { adminListDeletedUsers, adminRestoreUser, cloudDeleteUser } from "@/lib/cloud.functions";
+import { adminListDeletedUsers, adminRestoreUser, cloudDeleteUser, cloudSettleTransaction } from "@/lib/cloud.functions";
 import { refreshCloud } from "@/lib/cloud";
 import { AdminBalanceEditor } from "@/components/admin-balance-editor";
 import { isCloudId } from "@/lib/cloud-bridge";
@@ -531,25 +531,40 @@ function AssignProductDialog({ userId }: { userId: string }) {
 
 /** Approve / reject / restatus / delete controls shared by the money tabs. */
 function TxControls({ id, status }: { id: string; status: "pending" | "approved" | "rejected" }) {
+  const settle = useServerFn(cloudSettleTransaction);
+  const [busy, setBusy] = useState(false);
   const setTxStatus = useStore((s) => s.setTxStatus);
   const deleteTx = useStore((s) => s.deleteTx);
   const transaction = useStore(s => s.transactions.find(t => t.id === id));
   const fundingRecord = transaction?.type === "deposit" || transaction?.type === "withdrawal";
+  const decide = async (next: "approved" | "rejected") => {
+    if (busy || !window.confirm(`${next === "approved" ? "Approve" : "Reject"} this request?`)) return;
+    setBusy(true);
+    try {
+      if (fundingRecord && isCloudId(id)) {
+        const result = await settle({ data: { id, approve: next === "approved" } });
+        if (!result.ok) throw new Error(result.error);
+        await refreshCloud();
+      } else setTxStatus(id, next);
+      toast.success(next === "approved" ? "Approved" : "Rejected — history retained");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "This request could not be processed. Please retry."); }
+    finally { setBusy(false); }
+  };
   if (fundingRecord && status !== "pending") return <Badge variant="outline">{status === "rejected" ? "Declined · history retained" : "History retained"}</Badge>;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Select value={status} onValueChange={(v) => { setTxStatus(id, v as typeof status); toast.success(`Marked as ${v}`); }}>
+      {!fundingRecord && <Select value={status} onValueChange={(v) => { setTxStatus(id, v as typeof status); toast.success(`Marked as ${v}`); }}>
         <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="pending">Pending</SelectItem>
           <SelectItem value="approved">Approved</SelectItem>
           <SelectItem value="rejected">Rejected</SelectItem>
         </SelectContent>
-      </Select>
+      </Select>}
       {status === "pending" && (
         <>
-          <Button size="sm" className="h-8 gradient-primary text-primary-foreground" onClick={() => { if (!window.confirm("Approve this request?")) return; setTxStatus(id, "approved"); toast.success("Approved"); }}>Approve</Button>
-          <Button size="sm" variant="outline" className="h-8 border-destructive/50 text-destructive hover:bg-destructive/10" onClick={() => { if (!window.confirm("Reject this request?")) return; setTxStatus(id, "rejected"); toast.success("Rejected"); }}>Reject</Button>
+          <Button size="sm" loading={busy} className="h-8 gradient-primary text-primary-foreground" onClick={() => void decide("approved")}>Approve</Button>
+          <Button size="sm" disabled={busy} variant="outline" className="h-8 border-destructive/50 text-destructive hover:bg-destructive/10" onClick={() => void decide("rejected")}>Reject</Button>
         </>
       )}
       {!fundingRecord && <Button size="sm" variant="outline" className="h-8 text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteTx(id); toast.success("Transaction deleted"); }}><Trash2 className="h-3.5 w-3.5" /></Button>}

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { notifyEmail, supportReceipt, usd as money } from "./notify";
 import { persist } from "zustand/middleware";
-import { cloudMirror } from "./cloud-bridge";
+import { cloudMirror, isCloudId } from "./cloud-bridge";
 
 export type User = {
   id: string;
@@ -627,6 +627,7 @@ type AppState = {
     copyPositions?: CopyPos[];
     miningContracts?: MiningContract[];
     kyc?: Record<string, KycSubmission>;
+    addressPool?: { depositAddresses: DepositAddress[]; paymentMethods: PaymentMethod[] } | null;
   }) => void;
 
   ensureWallet: (userId: string) => Wallet;
@@ -642,7 +643,7 @@ type AppState = {
   stopCopy: (posId: string) => void;
 
   requestDeposit: (amount: number, submission?: { clientKey: string; method: string; address: string; fee?: number }) => void;
-  requestWithdrawal: (amount: number, method?: string, details?: string) => { ok: boolean; error?: string };
+  requestWithdrawal: (amount: number, method?: string, details?: string, clientKey?: string) => { ok: boolean; error?: string };
 
   approveTx: (id: string) => void;
   rejectTx: (id: string) => void;
@@ -1097,7 +1098,7 @@ export const useStore = create<AppState>()(
           Object.assign(kyc, payload.kyc);
         }
         const savedClientKeys = new Set(payload.transactions.map(t => t.clientKey).filter(Boolean));
-        const keptLocal = s.transactions.filter((t) => !cloudUserIds.has(t.userId) || (!t.id.includes("-") && !savedClientKeys.has(t.id)));
+        const keptLocal = s.transactions.filter((t) => !cloudUserIds.has(t.userId) || (!isCloudId(t.id) && !savedClientKeys.has(t.clientKey ?? t.id)));
         const cloudIds = new Set(payload.transactions.map((t) => t.id));
         const merged = [
           ...payload.transactions,
@@ -1148,6 +1149,7 @@ export const useStore = create<AppState>()(
             ? { walletConnections: [...conns, ...s.walletConnections.filter((c) => !conns.some((x) => x.id === c.id))] }
             : {}),
           currentUserId: payload.userId,
+          ...(payload.addressPool ? { settings: { ...s.settings, depositAddresses: realAddresses(payload.addressPool.depositAddresses), paymentMethods: payload.addressPool.paymentMethods } } : {}),
         });
       },
       ensureWallet: (userId) => {
@@ -1295,8 +1297,9 @@ export const useStore = create<AppState>()(
         if (submission && s.transactions.some(t => t.userId === uid2 && t.clientKey === submission.clientKey)) return;
         set({ transactions: [{ id: uid(), ...(submission ? { clientKey: submission.clientKey, method: submission.method, details: submission.address, fee: submission.fee } : {}), userId: uid2, type: "deposit", amount, status: "pending", createdAt: now() }, ...s.transactions] });
       },
-      requestWithdrawal: (amount, method, details) => {
+      requestWithdrawal: (amount, method, details, clientKey) => {
         const s = get(); const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
+        if (clientKey && s.transactions.some(t => t.userId === uid2 && t.clientKey === clientKey)) return { ok: true };
         const owner = s.users.find(u => u.id === uid2);
         if (owner?.withdrawalsEnabled === false) return { ok: false, error: owner.withdrawalReason || "Withdrawal currently unavailable" };
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
@@ -1305,7 +1308,7 @@ export const useStore = create<AppState>()(
         const id = uid();
         set({
           wallets: { ...s.wallets, [uid2]: { ...w, balance: w.balance - amount } },
-          transactions: [{ id, userId: uid2, type: "withdrawal", amount, fee, status: "pending", method, details, note: fee > 0 ? `Withdrawal fee $${fee.toFixed(2)} — you receive $${(amount - fee).toFixed(2)}` : undefined, createdAt: now() }, ...s.transactions],
+          transactions: [{ id, ...(clientKey ? { clientKey } : {}), userId: uid2, type: "withdrawal", amount, fee, status: "pending", method, details, note: fee > 0 ? `Withdrawal fee $${fee.toFixed(2)} — you receive $${(amount - fee).toFixed(2)}` : undefined, createdAt: now() }, ...s.transactions],
         });
         notifyEmail({ kind: "withdraw_request", idKey: id, path: "/withdraw", title: "Withdrawal request received", message: "Your withdrawal request is being reviewed. We'll email you once it is processed.", rows: [{ label: "Amount", value: money(amount) }, { label: "Fee", value: money(fee) }, { label: "You receive", value: money(amount - fee) }, ...(method ? [{ label: "Method", value: method }] : [])] });
         return { ok: true };

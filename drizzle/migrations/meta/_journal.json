@@ -134,6 +134,13 @@
       "when": 1796481898772,
       "tag": "0018_private_live_account_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796623954501,
+      "tag": "0019_atomic_member_funding_submission",
+      "breakpoints": true
     }
   ]
 }

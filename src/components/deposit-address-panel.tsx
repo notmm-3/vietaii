@@ -9,6 +9,7 @@ import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/
 import { fmtUsd } from "@/lib/prices";
 import { activeFx, useCurrency } from "@/lib/currency";
 import { toast } from "sonner";
+import { persistAccountChanges } from "@/lib/cloud";
 import { DepositSubmittedDialog, liveAddress } from "@/components/deposit-submitted-dialog";
 import { Copy, ShieldAlert, QrCode } from "lucide-react";
 
@@ -38,6 +39,7 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
   const addr = liveAddress(drawn, pool);
   const [done, setDone] = useState(false);
   const [submissionKey, setSubmissionKey] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const rate = method ? (COIN_RATES[method.coin] ?? 1) : 1;
   const coinAmount = total / rate;
@@ -109,12 +111,17 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
               <Button variant="outline" onClick={() => { void navigator.clipboard.writeText(addr.address); toast.success("Address copied"); }}>
                 <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy
               </Button>
-              <Button className="gradient-primary text-primary-foreground" onClick={() => {
+              <Button className="gradient-primary text-primary-foreground" loading={saving} onClick={async () => {
                 if (amount < method.minDeposit) { toast.error(`Minimum deposit is ${fmtUsd(method.minDeposit)}`); return; }
-                requestDeposit(total, { clientKey: submissionKey, method: method.name, address: addr.address, fee });
-                onConfirm?.(amount);
-                setAddr(null);
-                setDone(true);
+                setSaving(true);
+                try {
+                  requestDeposit(total, { clientKey: submissionKey, method: method.name, address: `${addr.address} • Coin: ${method.coin} • Network: ${method.network}`, fee });
+                  await persistAccountChanges();
+                  onConfirm?.(amount);
+                  setAddr(null);
+                  setDone(true);
+                } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save this deposit. Please retry."); }
+                finally { setSaving(false); }
               }}>I have paid</Button>
             </div>
             <p className="flex items-start gap-2 text-xs text-muted-foreground">

@@ -66,7 +66,8 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     const { error: claimError } = await context.supabase.rpc("claim_my_fund");
     if (claimError) throw new Error("Your configured funds could not be loaded. Please retry.");
 
-    const { data: roles } = await context.supabase.from("user_roles").select("user_id, role");
+    const { data: roles, error: roleError } = await context.supabase.from("user_roles").select("user_id, role");
+    if (roleError) throw new Error("Your account permissions could not be loaded. Please retry.");
     const isAdmin = (roles ?? []).some((r) => r.user_id === userId && r.role === "admin");
 
     // make sure a wallet row exists
@@ -75,12 +76,13 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
 
     const profileIds = isAdmin ? undefined : [userId];
     const profilesQuery = supabaseAdmin.from("profiles").select("*").order("created_at", { ascending: false });
-    const { data: profiles } = profileIds
+    const { data: profiles, error: profileError } = profileIds
       ? await profilesQuery.in("id", profileIds)
       : await profilesQuery.is("deleted_at", null);
 
     const walletsQuery = supabaseAdmin.from("wallets").select("*");
-    const { data: wallets } = profileIds ? await walletsQuery.in("user_id", profileIds) : await walletsQuery;
+    const { data: wallets, error: walletsError } = profileIds ? await walletsQuery.in("user_id", profileIds) : await walletsQuery;
+    if (profileError || walletsError) throw new Error("Your account and balances could not be loaded. Please retry.");
     const { data: referralRows } = await supabaseAdmin.from("referrals").select("referrer_id,commission_earned").in("referrer_id", (wallets ?? []).map(w => w.user_id)).limit(10000);
 
     const txQuery = supabaseAdmin
@@ -88,7 +90,11 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
       .select("*")
       .order("created_at", { ascending: false })
       .limit(500);
-    const { data: txs } = profileIds ? await txQuery.in("user_id", profileIds) : await txQuery;
+    const { data: txs, error: transactionsError } = profileIds ? await txQuery.in("user_id", profileIds) : await txQuery;
+    if (transactionsError) throw new Error("Account transactions could not be loaded. Please retry.");
+
+    const { data: poolRow, error: poolError } = await supabaseAdmin.from("site_settings").select("value").eq("key", "address_pool").maybeSingle();
+    if (poolError) throw new Error("Payment methods could not be loaded. Please retry.");
 
     const adminIds = new Set((roles ?? []).filter((r) => r.role === "admin").map((r) => r.user_id));
     const { data: agentAccounts } = await context.supabase.from("agent_accounts").select("user_id,enabled");
@@ -135,7 +141,8 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     const svc = svcRows ?? [];
 
     const kycQuery = supabaseAdmin.from("kyc_submissions").select("*").order("submitted_at", { ascending: false });
-    const { data: kycRows } = profileIds ? await kycQuery.in("user_id", profileIds) : await kycQuery;
+    const { data: kycRows, error: kycError } = profileIds ? await kycQuery.in("user_id", profileIds) : await kycQuery;
+    if (kycError) throw new Error("Verification submissions could not be loaded. Please retry.");
     const kyc: Record<string, {
       status: "none" | "pending" | "verified" | "declined";
       firstName?: string; middleName?: string; lastName?: string; email?: string; phone?: string;
@@ -175,6 +182,7 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
         mined: Number(c.progress ?? 0), active: !!c.active, startedAt: c.started_at ?? new Date().toISOString(),
       })),
       userId,
+      addressPool: poolRow?.value as { depositAddresses: import("./store").DepositAddress[]; paymentMethods: import("./store").PaymentMethod[] } | null,
       walletVersion: wallets?.find(w => w.user_id === userId)?.updated_at ?? null,
       isAdmin,
       features,
@@ -292,10 +300,19 @@ export const cloudSaveTransactions = createServerFn({ method: "POST" })
     const { data: restriction } = await supabaseAdmin.from("account_restrictions").select("*").eq("user_id", context.userId).maybeSingle();
     if (data.items.some(t => t.type === "withdrawal") && restriction?.withdrawals_enabled === false) throw new Error("Withdrawal currently unavailable");
     if (data.items.some(t => t.source === "Profit Withdrawal") && restriction?.cashout_enabled === false) throw new Error("Cashout unavailable");
+    const funding = data.items.filter(t => (t.type === "deposit" || t.type === "withdrawal") && t.status === "pending");
+    const other = data.items.filter(t => !funding.includes(t));
+    const fundingIds: string[] = [];
+    if (funding.length) {
+      const { data: saved, error: fundingError } = await context.supabase.rpc("submit_member_funding", { _items: funding });
+      if (fundingError) throw new Error(fundingError.message);
+      fundingIds.push(...z.object({ ids: z.array(z.string()) }).parse(saved).ids);
+    }
+    if (!other.length) return { ok: true, ids: fundingIds };
     const { data: rows, error } = await supabaseAdmin
       .from("transactions")
       .upsert(
-        data.items.map((t) => ({
+        other.map((t) => ({
           user_id: context.userId,
           client_key: t.clientKey,
           type: t.type,
@@ -309,7 +326,7 @@ export const cloudSaveTransactions = createServerFn({ method: "POST" })
       )
       .select("id");
     if (error) throw new Error(error.message);
-    return { ok: true, ids: (rows ?? []).map((r) => r.id) };
+    return { ok: true, ids: [...fundingIds, ...(rows ?? []).map((r) => r.id)] };
   });
 
 /** Updates the signed-in user's own profile fields. */

@@ -16,7 +16,8 @@ import {
   cloudSetUserFeature,
   cloudSettleTransaction,
 } from "./cloud.functions";
-import { markSessionAlive, enforceBrowserSession } from "./session-guard";
+import { markSessionAlive } from "./session-guard";
+import { initializeBrowserSession } from "./auth-session";
 import { cloudMirror, isCloudId } from "./cloud-bridge";
 import { useStore, type Transaction, type Wallet } from "./store";
 import { getServiceLimit } from "./admin-control.functions";
@@ -120,7 +121,7 @@ export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
   const read = ++readRevision;
   try {
     const { data } = await supabase.auth.getSession();
-    if (!data.session) { markAccountReady(); return { ok: false, error: "Not signed in" }; }
+    if (!data.session) { useStore.setState({ currentUserId: null }); markAccountReady(); return { ok: false, error: "Please sign in again to access your account." }; }
     const payload = await cloudBootstrap();
     if (!accountWrites.acceptsRead(revision) || read !== readRevision) return { ok: true };
     useStore.getState().hydrateCloud(payload);
@@ -151,6 +152,17 @@ let lastWalletVersion: string | null = null;
 let flushing = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+/** Resolve only once the member's queued statements are saved online. */
+export async function persistAccountChanges() {
+  if (timer) { clearTimeout(timer); timer = undefined; }
+  while (flushing || accountWrites.pending) await new Promise(resolve => setTimeout(resolve, 50));
+  await flush();
+  const state = useStore.getState();
+  if (state.transactions.some(t => t.userId === state.currentUserId && !isCloudId(t.id))) {
+    throw new Error("Your request has not been saved yet. Check your connection and try again.");
+  }
+}
+
 async function flush() {
   if (flushing || accountWrites.pending) return;
   const state = useStore.getState();
@@ -163,6 +175,7 @@ async function flush() {
   flushing = true;
   try {
     const pending: Transaction[] = state.transactions.filter((t) => t.userId === userId && !isCloudId(t.id));
+    const funding = pending.some(t => (t.type === "deposit" || t.type === "withdrawal") && t.status === "pending");
     let inserted = false;
     if (pending.length > 0) {
       await cloudSaveTransactions({
@@ -187,7 +200,7 @@ async function flush() {
     }
 
     const wallet: Wallet | undefined = state.wallets[userId];
-    if (wallet) {
+    if (wallet && !funding) {
       const snapshot = JSON.stringify(wallet);
       if (snapshot !== lastWallet) {
         const result = await cloudSaveWallet({ data: { ...wallet, expectedUpdatedAt: lastWalletVersion } });
@@ -203,6 +216,7 @@ async function flush() {
     if (inserted) await refreshCloud();
   } catch (e) {
     console.error("[cloud] sync failed", e);
+    void import("sonner").then(({ toast }) => toast.error("Your latest changes have not synced yet. Reconnecting will retry them.", { id: "account-sync" }));
   } finally {
     flushing = false;
   }
@@ -223,7 +237,13 @@ export function startCloudSync() {
 
   cloudMirror.settleTx = (id, approve) => {
     if (!isCloudId(id)) return;
-    void cloudSettleTransaction({ data: { id, approve } }).then(() => refreshCloud()).catch(console.error);
+    void cloudSettleTransaction({ data: { id, approve } }).then(result => {
+      if (!result.ok) throw new Error(result.error);
+      return refreshCloud();
+    }).catch(error => {
+      void refreshCloud();
+      void import("sonner").then(({ toast }) => toast.error(error instanceof Error ? error.message : "This request could not be processed. Please retry."));
+    });
   };
   cloudMirror.adjustBalance = (userId, delta, note) => {
     if (!isCloudId(userId)) return;
@@ -303,12 +323,12 @@ export function startCloudSync() {
     void cloudSaveServiceConnection({ data: conn }).catch(console.error);
   };
 
-  void enforceBrowserSession().then(() => refreshCloud());
+  void initializeBrowserSession().then(() => refreshCloud());
 
   // Pick up admin decisions (including KYC approval) without requiring the member
   // to sign out or manually refresh. Paused while the tab is hidden.
   const refreshVisibleAccount = () => {
-    if (!flushing && !timer && document.visibilityState === "visible" && useStore.getState().currentUserId) void refreshCloud();
+    if (!flushing && !timer && document.visibilityState === "visible" && useStore.getState().currentUserId) void flush().then(() => refreshCloud());
   };
   window.addEventListener("focus", refreshVisibleAccount);
   window.setInterval(refreshVisibleAccount, 15000);
@@ -319,8 +339,11 @@ export function startCloudSync() {
       useStore.setState({ currentUserId: null });
       return;
     }
-    if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") void refreshCloud();
+    // Defer work until the auth client's session lock is released.
+    if (event === "SIGNED_IN" || event === "USER_UPDATED") setTimeout(() => { void refreshCloud(); }, 0);
   });
+
+  window.addEventListener("online", refreshVisibleAccount);
 
   useStore.subscribe(schedule);
 }

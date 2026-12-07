@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStore } from "@/lib/store";
+import { refreshCloud } from "@/lib/cloud";
 import { toast } from "sonner";
 import {
   Upload, Fingerprint, CheckCircle2, AlertCircle, Camera, IdCard, ShieldCheck,
@@ -200,7 +201,6 @@ function FileTile({ label, hint, value, onChange }: { label: string; hint: strin
 function Page() {
   const user = useStore((s) => s.currentUser())!;
   const kyc = useStore((s) => s.kyc[user.id]);
-  const submitKyc = useStore((s) => s.submitKyc);
   const submitVerification = useServerFn(submitKycVerification);
   const uploadFile = useServerFn(uploadKycFile);
   const removeFiles = useServerFn(removeKycFiles);
@@ -241,6 +241,7 @@ function Page() {
     if (!form.idFront || (needsBack && !form.idBack) || !form.selfie) return;
     setSubmitting(true);
     const uploaded: string[] = [];
+    let submitted = false;
     try {
       const upload = async (file: File) => {
         const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -272,21 +273,11 @@ function Page() {
         docType: doc.label,
         selfie,
       } });
-      const res = submitKyc({
-        firstName: form.firstName,
-        lastName: form.lastName,
-        email: user.email,
-        phone: form.phone,
-        address: form.address,
-        idImage,
-        idBack,
-        docType: doc.label,
-        selfie,
-      });
-      if (!res.ok) throw new Error(res.error ?? "Submission failed");
+      submitted = true;
+      await refreshCloud();
       toast.success("Identity submitted — your details and documents are ready for admin review.");
     } catch (error) {
-      if (uploaded.length) await removeFiles({ data: { paths: uploaded } }).catch(() => undefined);
+      if (!submitted && uploaded.length) await removeFiles({ data: { paths: uploaded } }).catch(() => undefined);
       toast.error(error instanceof Error ? error.message : "Could not submit verification. Please try again.");
     } finally { setSubmitting(false); }
   };

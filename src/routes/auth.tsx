@@ -12,6 +12,7 @@ import { Logo } from "@/components/logo";
 import { useStore } from "@/lib/store";
 import { cloudRequestPasswordReset, cloudSignIn, cloudSignUp } from "@/lib/cloud";
 import { toast } from "sonner";
+import { authenticatedIdentity, matchesSession } from "@/lib/auth-session";
 import { Mail, Lock, Eye, EyeOff, User, Phone, ShieldCheck, Zap, Radio, ArrowRight } from "lucide-react";
 
 type Search = { mode?: "login" | "register" };
@@ -33,7 +34,15 @@ function Auth() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const user = useStore((s) => s.currentUser());
-  useEffect(() => { if (user) navigate({ to: user.role === "admin" ? "/admin" : "/dashboard" }); }, [user, navigate]);
+  useEffect(() => {
+    let cancelled = false;
+    void authenticatedIdentity().then(identity => {
+      if (!cancelled && user && matchesSession(user.id, identity?.id)) {
+        void navigate({ to: user.role === "admin" ? "/admin" : "/dashboard" });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [user, navigate]);
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">

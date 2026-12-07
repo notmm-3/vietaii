@@ -1,5 +1,13 @@
 # Roadmap
 
+## Session, submissions and agent access
+- [ ] Require a current signed-in session before protected pages and clear stale account state
+- [ ] Verify KYC uploads and admin document review/approval
+- [ ] Make funding synchronization retryable and verify submitted payment/destination details and settlement
+- [ ] Handle unavailable agent access without crashing; verify enabled agent actions
+- [ ] Verify active address pool hydration and matching payment methods
+- [ ] Run regression and signed-in browser checks
+
 ## Claim credits and direct balance editing (current)
 - [x] Diagnose missing claim credits and restore reliable one-time sign-in crediting
 - [x] Add admin approval of unclaimed funds, including existing signed-in members

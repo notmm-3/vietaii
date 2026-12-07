@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { transferMemberFunds, getTransferFees } from "@/lib/transfers.functions";
-import { refreshCloud } from "@/lib/cloud";
+import { refreshCloud, persistAccountChanges } from "@/lib/cloud";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -201,6 +201,8 @@ export function WithdrawPanel() {
   const [methodId, setMethodId] = useState(active[0]?.id ?? WEB3_ID);
   const [amount, setAmount] = useState(100);
   const [values, setValues] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [requestKey, setRequestKey] = useState<string | null>(null);
   const wPct = useStore((s) => s.settings.withdrawFeePct ?? 0);
   const wFlat = useStore((s) => s.settings.withdrawFeeFlat ?? 0);
   const wFee = Math.max(0, amount) * (wPct / 100) + wFlat;
@@ -263,14 +265,21 @@ export function WithdrawPanel() {
           );
         })}
       </div>
-      <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
+      <Button className="w-full gradient-primary text-primary-foreground" loading={saving} onClick={async () => {
         const missing = method.fields.filter((f) => !(values[f] ?? "").trim());
         if (missing.length) { toast.error(`Please fill in: ${missing.join(", ")}`); return; }
         const details = method.fields.map((f) => `${f}: ${values[f]}`).join(" • ");
-        const r = requestWithdrawal(amount, method.name, details);
-        if (!r.ok) { toast.error(r.error!); return; }
-        setValues({});
-        toast.success("Withdrawal request submitted");
+        const key = requestKey ?? crypto.randomUUID();
+        setRequestKey(key);
+        const r = requestWithdrawal(amount, method.name, details, key);
+        if (!r.ok) { toast.error(r.error ?? "Could not request withdrawal"); setRequestKey(null); return; }
+        setSaving(true);
+        try {
+          await persistAccountChanges();
+          setRequestKey(null); setValues({});
+          toast.success("Withdrawal request submitted");
+        } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save this withdrawal. Please retry."); }
+        finally { setSaving(false); }
       }}>Request Withdrawal</Button>
     </div>
   );

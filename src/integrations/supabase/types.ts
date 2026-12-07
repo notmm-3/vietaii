@@ -1510,6 +1510,7 @@ export type Database = {
         Args: { _approve: boolean; _id: string }
         Returns: Json
       }
+      submit_member_funding: { Args: { _items: Json }; Returns: Json }
       transfer_account_funds: {
         Args: { _amount: number; _email: string; _request: string }
         Returns: Json

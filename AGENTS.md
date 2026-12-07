@@ -24,3 +24,6 @@
 - Store silent total edits as wallet adjustments against the underlying ledger so later earnings remain additive, and version-check token snapshots so stale devices cannot erase admin token edits.
 - Deliver account changes through private data-free realtime topics and refresh authoritative snapshots after writes settle; never transmit member records in broadcast payloads.
 - Serve payment documents only through an enabled unguessable payment-page capability, never expose member profiles on public payment pages, and keep invoice payments independent of withdrawal availability.
+- Gate protected pages with a validated current identity and shared browser-session initialization; cached account data is never proof of sign-in.
+- Retry unsynced account writes before periodic reads so temporary connection failures cannot silently strand member submissions.
+- Submit pending account funding through the authenticated atomic funding operation; reserve withdrawals with their request and never overwrite that reservation with a pre-submit wallet snapshot.

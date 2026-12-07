@@ -13,12 +13,14 @@ export function AddressPoolSync() {
   const fetchPool = useServerFn(getAddressPool);
   const savePool = useServerFn(saveAddressPool);
   const loaded = useRef(false);
+  const saving = useRef(false);
 
   useEffect(() => {
     loaded.current = false;
     if (!userId) return;
     let cancelled = false;
-    (async () => {
+    const load = async () => {
+      if (saving.current) return;
       const { supabase } = await import("@/integrations/supabase/client");
       const { data } = await supabase.auth.getSession();
       if (!data.session || cancelled) return;
@@ -38,9 +40,14 @@ export function AddressPoolSync() {
           }
         }
         loaded.current = true;
-      } catch { /* keep local copy */ }
-    })();
-    return () => { cancelled = true; };
+      } catch { /* retry on focus, reconnect, and the next poll */ }
+    };
+    void load();
+    const retry = () => { if (document.visibilityState === "visible") void load(); };
+    const interval = setInterval(retry, 15000);
+    window.addEventListener("focus", retry);
+    window.addEventListener("online", retry);
+    return () => { cancelled = true; clearInterval(interval); window.removeEventListener("focus", retry); window.removeEventListener("online", retry); };
   }, [userId, fetchPool, savePool]);
 
   useEffect(() => {
@@ -50,9 +57,10 @@ export function AddressPoolSync() {
       if (!loaded.current) return;
       if (s.settings.depositAddresses === prev.settings.depositAddresses && s.settings.paymentMethods === prev.settings.paymentMethods) return;
       clearTimeout(timer);
+      saving.current = true;
       timer = setTimeout(() => {
         const cur = useStore.getState().settings;
-        savePool({ data: { depositAddresses: realAddresses(cur.depositAddresses) as any, paymentMethods: cur.paymentMethods as any } }).catch(() => {});
+        savePool({ data: { depositAddresses: realAddresses(cur.depositAddresses) as any, paymentMethods: cur.paymentMethods as any } }).finally(() => { saving.current = false; }).catch(() => {});
       }, 600);
     });
     return () => { unsub(); clearTimeout(timer); };
