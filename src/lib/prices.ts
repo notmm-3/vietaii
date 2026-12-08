@@ -59,13 +59,12 @@ export const COIN_IDS: Record<string, string> = {
 export type LiveRate = { price: number; change24h: number; dir: 1 | -1 | 0 };
 
 /**
- * Live, actively fluctuating coin prices: real CoinGecko quotes refreshed every
- * 60s, with small random ticks in between so the market feels alive.
+ * Shared real quotes refreshed every 60s. Base values identify symbols only;
+ * sample prices are never used for payment calculations.
  */
 export function useLiveRates(base: Record<string, number>) {
-  const [rates, setRates] = useState<Record<string, LiveRate>>(() =>
-    Object.fromEntries(Object.entries(base).map(([c, p]) => [c, { price: p, change24h: 0, dir: 0 as const }])),
-  );
+  const market = useCurrency(s => s.market);
+  const cmc = useCurrency(s => s.crypto);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,33 +72,23 @@ export function useLiveRates(base: Record<string, number>) {
     const ids = symbols.map((c) => COIN_IDS[c]).join(",");
 
     const load = async () => {
-      const cmc = useCurrency.getState().crypto;
-      if (Object.keys(cmc).length) {
-        setRates((prev) => {
-          const next = { ...prev };
-          for (const c of Object.keys(base)) {
-            const q = cmc[c];
-            if (!q) continue;
-            next[c] = { price: q.price, change24h: q.change24h, dir: q.price > (prev[c]?.price ?? q.price) ? 1 : q.price < (prev[c]?.price ?? q.price) ? -1 : 0 };
-          }
-          return next;
-        });
-        return;
-      }
+      if (symbols.every(c => useCurrency.getState().crypto[c]?.price)) return;
       try {
         const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`);
         if (!res.ok) return;
         const data = await res.json();
         if (cancelled) return;
-        setRates((prev) => {
-          const next = { ...prev };
+        useCurrency.setState((prev) => {
+          const next = { ...prev.market };
           for (const c of symbols) {
-            const row = data[COIN_IDS[c]!];
-            if (!row?.usd) continue;
+            const id = COIN_IDS[c];
+            if (!id) continue;
+            const row = data[id];
+            if (!Number.isFinite(row?.usd) || row.usd <= 0) continue;
             const price = row.usd as number;
-            next[c] = { price, change24h: row.usd_24h_change ?? 0, dir: price > (prev[c]?.price ?? price) ? 1 : price < (prev[c]?.price ?? price) ? -1 : 0 };
+            next[c] = { price, change24h: row.usd_24h_change ?? 0 };
           }
-          return next;
+          return { market: next };
         });
       } catch { /* keep last known values */ }
     };
@@ -111,6 +100,11 @@ export function useLiveRates(base: Record<string, number>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const rates: Record<string, LiveRate> = {};
+  for (const c of Object.keys(base)) {
+    const quote = cmc[c] ?? market[c];
+    if (quote && Number.isFinite(quote.price) && quote.price > 0) rates[c] = { ...quote, dir: 0 };
+  }
   return rates;
 }
 

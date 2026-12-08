@@ -18,7 +18,7 @@ export function CurrencySync({ children }: { children: ReactNode }) {
       if (!local && useCurrency.getState().currency === "USD" && r.defaultCurrency) useCurrency.setState({ currency: r.defaultCurrency });
     }).catch(() => {});
     load();
-    const t = setInterval(load, 15 * 60_000);
+    const t = setInterval(load, 60_000);
 
     // Account preference (saved on the profile) wins and follows the user across devices.
     const applyUser = (meta: any) => {

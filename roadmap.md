@@ -1,5 +1,12 @@
 # Roadmap
 
+## Current sync and pricing fixes
+- [ ] Stop repeated sync popups while preserving retryable submissions and surfacing permanent rejections
+- [ ] Use shared live quotes for deposits, withdrawals, vault transfers and swaps
+- [ ] Verify private admin refresh signals and cross-device funding visibility
+- [ ] Separate explicitly identified test requests without deleting real or settled funding
+- [ ] Run focused regressions and signed-in funding checks; leave working KYC unchanged
+
 ## Session, submissions and agent access
 - [ ] Require a current signed-in session before protected pages and clear stale account state
 - [ ] Verify KYC uploads and admin document review/approval

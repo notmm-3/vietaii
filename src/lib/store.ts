@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { cryptoRate } from "./currency";
 import { notifyEmail, supportReceipt, usd as money } from "./notify";
 import { persist } from "zustand/middleware";
 import { cloudMirror, isCloudId } from "./cloud-bridge";
@@ -1820,7 +1821,7 @@ export const useStore = create<AppState>()(
       cryptoDepositRequest: (coin, usd, network) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
-        const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
+        const rate = cryptoRate(coin); if (!rate) return { ok: false, error: "Live price unavailable. Please try again shortly." };
         if (!(usd > 0)) return { ok: false, error: "Enter a valid amount" };
         const amount = usd / rate;
         const picked = get().randomCryptoWalletAddress(coin, network);
@@ -1835,7 +1836,7 @@ export const useStore = create<AppState>()(
       cryptoWithdrawRequest: (coin, amount, address) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
-        const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
+        const rate = cryptoRate(coin); if (!rate) return { ok: false, error: "Live price unavailable. Please try again shortly." };
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
         if (!address.trim()) return { ok: false, error: "Destination address is required" };
         const held = s.cryptoWallets[uid2]?.[coin] ?? 0;
@@ -1852,8 +1853,8 @@ export const useStore = create<AppState>()(
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
         if (from === to) return { ok: false, error: "Choose two different coins" };
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
-        const fromRate = COIN_RATES[from] ?? 0;
-        const toRate = COIN_RATES[to] ?? 0;
+        const fromRate = cryptoRate(from);
+        const toRate = cryptoRate(to);
         if (!fromRate || !toRate) return { ok: false, error: "Live rate unavailable for this pair" };
         const held = s.cryptoWallets[uid2]?.[from] ?? 0;
         if (held < amount) return { ok: false, error: `Insufficient ${from} balance` };
@@ -1900,7 +1901,7 @@ export const useStore = create<AppState>()(
       fundTradingFromCrypto: (coin, amount) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
-        const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
+        const rate = cryptoRate(coin); if (!rate) return { ok: false, error: "Live price unavailable. Please try again shortly." };
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
         const held = s.cryptoWallets[uid2]?.[coin] ?? 0;
         if (held < amount) return { ok: false, error: "Insufficient crypto balance" };
@@ -1924,7 +1925,7 @@ export const useStore = create<AppState>()(
       sellCryptoToCash: (coin, amount, payout) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
-        const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
+        const rate = cryptoRate(coin); if (!rate) return { ok: false, error: "Live price unavailable. Please try again shortly." };
         if (!(amount > 0)) return { ok: false, error: "Enter a valid amount" };
         if (!payout.country) return { ok: false, error: "Select your country" };
         if (!payout.details.trim()) return { ok: false, error: "Enter your payout details" };
@@ -1943,7 +1944,7 @@ export const useStore = create<AppState>()(
       withdrawTradingToCrypto: (coin, usd) => {
         const s = get();
         const uid2 = s.currentUserId; if (!uid2) return { ok: false, error: "Not signed in" };
-        const rate = COIN_RATES[coin]; if (!rate) return { ok: false, error: "Unsupported coin" };
+        const rate = cryptoRate(coin); if (!rate) return { ok: false, error: "Live price unavailable. Please try again shortly." };
         if (!(usd > 0)) return { ok: false, error: "Enter a valid amount" };
         const w = s.wallets[uid2]; if (!w || w.balance < usd) return { ok: false, error: "Insufficient trading balance" };
         const amount = usd / rate;
@@ -2010,7 +2011,7 @@ export const useStore = create<AppState>()(
 
       applyWelcomeBonus: (userId, coin, usd) => {
         const s = get();
-        const rate = COIN_RATES[coin] ?? (coin === "USDT" || coin === "USDC" ? 1 : 0);
+        const rate = cryptoRate(coin);
         if (!rate || !(usd > 0)) return;
         const amount = usd / rate;
         const balances = { ...(s.cryptoWallets[userId] ?? {}), [coin]: (s.cryptoWallets[userId]?.[coin] ?? 0) + amount };
@@ -2073,7 +2074,8 @@ export const useStore = create<AppState>()(
           createdAt: now(),
         };
         if (dest === "crypto") {
-          const rate = COIN_RATES[coin] ?? 1;
+          const rate = cryptoRate(coin);
+          if (!rate) return { ok: false, error: "Live price unavailable. Please try again shortly." };
           const balances = { ...(s.cryptoWallets[uid2] ?? {}), [coin]: (s.cryptoWallets[uid2]?.[coin] ?? 0) + amount / rate };
           const ctx: CryptoTx = { id: uid(), userId: uid2, kind: "crypto_deposit", coin, amount: amount / rate, usd: amount, status: "completed", createdAt: now() };
           set({
@@ -2104,7 +2106,7 @@ export const useStore = create<AppState>()(
         if (!amount) return { ok: false, error: "Enter an amount" };
         if (target === "crypto") {
           const c = coin ?? "BTC";
-          const rate = COIN_RATES[c]; if (!rate) return { ok: false, error: "Unsupported coin" };
+          const rate = cryptoRate(c); if (!rate) return { ok: false, error: "Live price unavailable. Please try again shortly." };
           const held = s.cryptoWallets[userId]?.[c] ?? 0;
           const units = amount / rate;
           if (held + units < 0) return { ok: false, error: "Balance cannot go negative" };

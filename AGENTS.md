@@ -26,4 +26,8 @@
 - Serve payment documents only through an enabled unguessable payment-page capability, never expose member profiles on public payment pages, and keep invoice payments independent of withdrawal availability.
 - Gate protected pages with a validated current identity and shared browser-session initialization; cached account data is never proof of sign-in.
 - Retry unsynced account writes before periodic reads so temporary connection failures cannot silently strand member submissions.
+- Isolate explicit funding rejections, retain retryable requests with backoff, and never spam background sync toasts; a refused request must not block valid deposits.
+- Resolve actionable crypto conversions through the shared provider/market quotes and refuse missing quotes; sample display prices must never determine funding or swaps.
+- Separate legacy address-generation events from submitted funding without deleting records; generating an address is not evidence of a paid deposit.
+- Read transaction history in stable ordered pages instead of a fixed row cap; older member deposits must remain visible to administrators.
 - Submit pending account funding through the authenticated atomic funding operation; reserve withdrawals with their request and never overwrite that reservation with a pre-submit wallet snapshot.

@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/agent")({
 });
 function AgentAccessStatus({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
-  const unavailable = error.message.includes("agent action is not enabled");
+  const unavailable = error instanceof Error && error.message.includes("agent action is not enabled");
   return <section className="mx-auto max-w-xl space-y-4 py-12">
     <h1 className="text-2xl font-semibold">{unavailable ? "Agent access is not enabled" : "Agent workspace unavailable"}</h1>
     <p className="text-sm text-muted-foreground">{unavailable ? "Your administrator must enable agent access for this account. Member assignments and permitted actions will appear here once granted." : "Your workspace could not be loaded. Check your connection and try again."}</p>

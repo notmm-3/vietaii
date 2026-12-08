@@ -24,13 +24,16 @@ import { getServiceLimit } from "./admin-control.functions";
 import { claimWelcomeBonus } from "./admin-control.functions";
 import { AccountWriteQueue } from "./account-write-queue";
 import type { AccountBalanceTarget } from "./balance-edits";
+import { syncErrorKind } from "./sync-errors";
 
 const accountWrites = new AccountWriteQueue();
 let readRevision = 0;
 let accountReadAt = 0;
 export const lastAccountReadAt = () => accountReadAt;
 export async function refreshAccountLive() {
-  while (accountWrites.pending || flushing || timer) await new Promise(resolve => setTimeout(resolve, 100));
+  if (timer) { clearTimeout(timer); timer = undefined; }
+  while (accountWrites.pending || flushing) await new Promise(resolve => setTimeout(resolve, 100));
+  await flush();
   return refreshCloud();
 }
 
@@ -151,36 +154,39 @@ let lastWallet = "";
 let lastWalletVersion: string | null = null;
 let flushing = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let retryAfter = 0;
+let lastSyncError: Error | undefined;
+const reportedRejections = new Set<string>();
 
 /** Resolve only once the member's queued statements are saved online. */
 export async function persistAccountChanges() {
   if (timer) { clearTimeout(timer); timer = undefined; }
   while (flushing || accountWrites.pending) await new Promise(resolve => setTimeout(resolve, 50));
-  await flush();
+  await flush(true);
+  if (lastSyncError) throw lastSyncError;
   const state = useStore.getState();
   if (state.transactions.some(t => t.userId === state.currentUserId && !isCloudId(t.id))) {
     throw new Error("Your request has not been saved yet. Check your connection and try again.");
   }
 }
 
-async function flush() {
-  if (flushing || accountWrites.pending) return;
+async function flush(force = false) {
+  if (flushing || accountWrites.pending || (!force && Date.now() < retryAfter)) return;
   const state = useStore.getState();
   const userId = state.currentUserId;
   if (!userId) return;
-  const { data } = await supabase.auth.getSession();
-  if (!data.session || data.session.user.id !== userId) return;
-  if (accountWrites.pending) return;
-
   flushing = true;
   try {
+    lastSyncError = undefined;
+    const { data } = await supabase.auth.getSession();
+    if (!data.session || data.session.user.id !== userId) throw new Error("Please sign in again to save your request.");
     const pending: Transaction[] = state.transactions.filter((t) => t.userId === userId && !isCloudId(t.id));
     const funding = pending.some(t => (t.type === "deposit" || t.type === "withdrawal") && t.status === "pending");
     let inserted = false;
     if (pending.length > 0) {
-      await cloudSaveTransactions({
+      const save = (items: Transaction[]) => cloudSaveTransactions({
         data: {
-          items: pending.slice(0, 50).map((t) => ({
+          items: items.map((t) => ({
             clientKey: t.clientKey ?? t.id,
             type: t.type,
             amount: t.amount,
@@ -194,13 +200,34 @@ async function flush() {
           })),
         },
       });
-      const savedIds = new Set(pending.slice(0, 50).map(t => t.id));
+      const batch = pending.slice(0, 50);
+      const savedIds = new Set<string>();
+      try {
+        await save(batch);
+        batch.forEach(t => savedIds.add(t.id));
+      } catch (error) {
+        if (syncErrorKind(error) !== "rejected") throw error;
+        // Isolate a refused request so it cannot strand other valid submissions.
+        for (const item of batch) {
+          try { await save([item]); savedIds.add(item.id); }
+          catch (failure) {
+            if (syncErrorKind(failure) !== "rejected") throw failure;
+            savedIds.add(item.id);
+            lastSyncError = failure instanceof Error ? failure : new Error(String(failure));
+            if (!reportedRejections.has(item.id)) {
+              reportedRejections.add(item.id);
+              const message = lastSyncError.message;
+              void import("sonner").then(({ toast }) => toast.error(message, { id: `rejected-${item.id}` }));
+            }
+          }
+        }
+      }
       useStore.setState(st => ({ transactions: st.transactions.filter(t => !savedIds.has(t.id)) }));
       inserted = true;
     }
 
     const wallet: Wallet | undefined = state.wallets[userId];
-    if (wallet && !funding) {
+    if (wallet && !funding && !lastSyncError) {
       const snapshot = JSON.stringify(wallet);
       if (snapshot !== lastWallet) {
         const result = await cloudSaveWallet({ data: { ...wallet, expectedUpdatedAt: lastWalletVersion } });
@@ -214,9 +241,14 @@ async function flush() {
     }
 
     if (inserted) await refreshCloud();
+    retryAfter = 0;
+    void import("sonner").then(({ toast }) => toast.dismiss("account-sync"));
   } catch (e) {
     console.error("[cloud] sync failed", e);
-    void import("sonner").then(({ toast }) => toast.error("Your latest changes have not synced yet. Reconnecting will retry them.", { id: "account-sync" }));
+    lastSyncError = e instanceof Error ? e : new Error("Could not save your request. Please try again.");
+    retryAfter = Date.now() + 30000;
+    // Background failures retain unsaved requests, without repeatedly interrupting members.
+    // Foreground submissions report the exact error through persistAccountChanges.
   } finally {
     flushing = false;
   }
@@ -336,6 +368,9 @@ export function startCloudSync() {
   supabase.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT") {
       lastWallet = "";
+      retryAfter = 0;
+      lastSyncError = undefined;
+      reportedRejections.clear();
       useStore.setState({ currentUserId: null });
       return;
     }

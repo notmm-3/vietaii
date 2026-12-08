@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fmtUsd } from "@/lib/prices";
+import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/lib/store";
+import { persistAccountChanges } from "@/lib/cloud";
 import { toast } from "sonner";
 import { DepositSubmittedDialog, liveAddress } from "@/components/deposit-submitted-dialog";
 import { CheckCircle2, Copy, CreditCard, DollarSign, Info } from "lucide-react";
@@ -50,6 +51,8 @@ export function PurchaseDialog({
   const addr = liveAddress(drawn, pool);
   const [done, setDone] = useState(false);
   const [submissionKey, setSubmissionKey] = useState("");
+  const rates = useLiveRates(COIN_RATES);
+  const [saving, setSaving] = useState(false);
   const crypto = cryptoMethods.find((m) => m.id === method);
 
   const pick = (v: string) => {
@@ -59,15 +62,20 @@ export function PurchaseDialog({
     setAddr(m ? randomDepositAddress(m.coin, m.network) : null);
   };
 
-  const confirm = () => {
+  const confirm = async () => {
+    if (saving) return;
     if (!crypto) { onConfirm(WALLET); return; }
     if (!(amount > 0)) { toast.error("Enter a valid amount"); return; }
     if (amount < crypto.minDeposit) { toast.error(`Minimum is ${fmtUsd(crypto.minDeposit)}`); return; }
     if (!addr) { toast.error("Choose an active payment address first"); return; }
-    requestDeposit(amount, { clientKey: submissionKey, method: crypto.name, address: addr.address });
-    onOpenChange(false);
-    setAddr(null);
-    setDone(true);
+    if (!rates[crypto.coin]?.price) { toast.error("Live price unavailable. Please try again shortly."); return; }
+    setSaving(true);
+    try {
+      requestDeposit(amount, { clientKey: submissionKey, method: crypto.name, address: `${addr.address} • Coin: ${crypto.coin} • Network: ${crypto.network}` });
+      await persistAccountChanges();
+      onOpenChange(false); setAddr(null); setDone(true);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save this deposit. Please retry."); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -131,7 +139,7 @@ export function PurchaseDialog({
           {crypto && (
             addr ? (
               <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-4 text-sm">
-                <div className="flex justify-between"><span className="text-muted-foreground">Send</span><span className="font-semibold">{(amount / (COIN_RATES[crypto.coin] ?? 1)).toLocaleString(undefined, { maximumFractionDigits: 8 })} {crypto.coin}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Send</span><span className="font-semibold">{rates[crypto.coin]?.price ? `${(amount / (rates[crypto.coin]?.price ?? 1)).toLocaleString(undefined, { maximumFractionDigits: 8 })} ${crypto.coin}` : "Live price unavailable"}</span></div>
                 <div className="flex justify-center rounded-lg bg-white p-3"><QRCodeSVG value={addr.address} size={140} /></div>
                 <div className="break-all rounded bg-background/60 p-2 text-center font-mono text-xs">{addr.address}</div>
                 <Button variant="outline" size="sm" className="w-full" onClick={() => { void navigator.clipboard.writeText(addr.address); toast.success("Address copied"); }}>
@@ -158,7 +166,8 @@ export function PurchaseDialog({
             <Button variant="secondary" className="h-12 text-base" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button
               className="h-12 gradient-primary text-base font-semibold text-primary-foreground hover:opacity-90"
-              disabled={disabled || (!!crypto && !addr)}
+              loading={saving}
+              disabled={disabled || (!!crypto && (!addr || !rates[crypto.coin]?.price))}
               onClick={confirm}
             >
               <CheckCircle2 className="mr-2 h-4 w-4" /> {crypto ? "I have paid" : confirmLabel}

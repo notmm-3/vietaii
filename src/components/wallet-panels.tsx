@@ -22,7 +22,7 @@ export function Web3FundPanel() {
   const [open, setOpen] = useState(false);
   const [coin, setCoin] = useState<string | null>(null);
   const [amount, setAmount] = useState(100);
-  const rate = coin ? (rates[coin]?.price ?? COIN_RATES[coin] ?? 0) : 0;
+  const rate = coin ? (rates[coin]?.price ?? 0) : 0;
 
   return (
     <div className="space-y-4">
@@ -49,7 +49,7 @@ export function Web3FundPanel() {
                   <CoinIcon coin={c} size={24} />
                   <div>
                     <div className="font-semibold">{c}</div>
-                    <div className="text-[11px] text-muted-foreground">{fmtUsd(rates[c]?.price ?? COIN_RATES[c] ?? 0, 2)}</div>
+                    <div className="text-[11px] text-muted-foreground">{fmtUsd(rates[c]?.price ?? 0, 2)}</div>
                   </div>
                 </button>
               ))}
@@ -102,7 +102,7 @@ export function Web3ToTradingPanel() {
   const [open, setOpen] = useState(false);
   const [coin, setCoin] = useState<string | null>(null);
   const [qty, setQty] = useState(0);
-  const rate = coin ? (rates[coin]?.price ?? COIN_RATES[coin] ?? 0) : 0;
+  const rate = coin ? (rates[coin]?.price ?? 0) : 0;
   const held = coin ? (balances[coin] ?? 0) : 0;
   const owned = COINS.filter((c) => (balances[c] ?? 0) > 0);
 
@@ -122,7 +122,7 @@ export function Web3ToTradingPanel() {
                 <CoinIcon coin={c} size={24} />
                 <div className="min-w-0">
                   <div className="font-semibold">{c}</div>
-                  <div className="truncate text-[11px] text-muted-foreground">{(balances[c] ?? 0).toFixed(6)} · {fmtUsd((balances[c] ?? 0) * (rates[c]?.price ?? COIN_RATES[c] ?? 0))}</div>
+                  <div className="truncate text-[11px] text-muted-foreground">{(balances[c] ?? 0).toFixed(6)} · {fmtUsd((balances[c] ?? 0) * (rates[c]?.price ?? 0))}</div>
                 </div>
               </button>
             ))}
@@ -203,6 +203,9 @@ export function WithdrawPanel() {
   const [values, setValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [requestKey, setRequestKey] = useState<string | null>(null);
+  const rates = useLiveRates(COIN_RATES);
+  const selectedCoin = values["Coin"];
+  const coinRate = selectedCoin ? rates[selectedCoin]?.price ?? 0 : 0;
   const wPct = useStore((s) => s.settings.withdrawFeePct ?? 0);
   const wFlat = useStore((s) => s.settings.withdrawFeeFlat ?? 0);
   const wFee = Math.max(0, amount) * (wPct / 100) + wFlat;
@@ -232,6 +235,7 @@ export function WithdrawPanel() {
         <div className="flex justify-between"><span className="text-muted-foreground">Withdrawal fee{wPct ? ` (${wPct}%${wFlat ? ` + ${fmtUsd(wFlat)}` : ""})` : ""}</span><span className="font-medium">{wFee > 0 ? fmtUsd(wFee) : "Free"}</span></div>
         <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{fmtUsd(Math.max(0, amount - wFee))}</span></div>
       </div>
+      {selectedCoin && <div className="text-sm text-muted-foreground">{coinRate ? `≈ ${(Math.max(0, amount - wFee) / coinRate).toLocaleString(undefined, { maximumFractionDigits: 8 })} ${selectedCoin}` : "Live price unavailable"}</div>}
       <div className="grid gap-3">
         {method.fields.map((f) => {
           if (f === "Coin") {
@@ -268,7 +272,8 @@ export function WithdrawPanel() {
       <Button className="w-full gradient-primary text-primary-foreground" loading={saving} onClick={async () => {
         const missing = method.fields.filter((f) => !(values[f] ?? "").trim());
         if (missing.length) { toast.error(`Please fill in: ${missing.join(", ")}`); return; }
-        const details = method.fields.map((f) => `${f}: ${values[f]}`).join(" • ");
+        if (selectedCoin && !coinRate) { toast.error("Live price unavailable. Please try again shortly."); return; }
+        const details = method.fields.map((f) => `${f}: ${values[f]}`).concat(selectedCoin ? [`Estimated crypto amount: ${Math.max(0, amount - wFee) / coinRate} ${selectedCoin}`, `USD quote: ${coinRate}`] : []).join(" • ");
         const key = requestKey ?? crypto.randomUUID();
         setRequestKey(key);
         const r = requestWithdrawal(amount, method.name, details, key);

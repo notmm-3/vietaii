@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/lib/store";
-import { fmtUsd } from "@/lib/prices";
+import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
 import { DepositSubmittedDialog, liveAddress } from "@/components/deposit-submitted-dialog";
 import { Copy, QrCode, ShieldAlert } from "lucide-react";
@@ -34,7 +34,9 @@ export function FeePaymentDialog({
   const addr = liveAddress(drawn, pool);
   const [done, setDone] = useState(false);
   const method = active.find((m) => m.id === methodId) ?? active[0];
-  const coinAmount = method ? amountUsd / (COIN_RATES[method.coin] ?? 1) : 0;
+  const rates = useLiveRates(COIN_RATES);
+  const rate = method ? rates[method.coin]?.price ?? 0 : 0;
+  const coinAmount = rate ? amountUsd / rate : 0;
 
   return (
     <>
@@ -61,12 +63,12 @@ export function FeePaymentDialog({
               </Select>
             </div>
             <div className="rounded-lg bg-muted/30 p-3 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">You send</span><span className="font-semibold">{coinAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {method.coin}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">You send</span><span className="font-semibold">{rate ? `${coinAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${method.coin}` : "Live price unavailable"}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Network</span><span>{method.network}</span></div>
             </div>
 
             {!addr ? (
-              <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
+              <Button className="w-full gradient-primary text-primary-foreground" disabled={!rate} onClick={() => {
                 const a = randomDepositAddress(method.coin, method.network);
                 if (!a) { toast.error("No wallet address is available for this network yet."); return; }
                 setAddr(a);
@@ -82,7 +84,7 @@ export function FeePaymentDialog({
                   <Button variant="outline" onClick={() => { void navigator.clipboard.writeText(addr.address); toast.success("Address copied"); }}>
                     <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy
                   </Button>
-                  <Button className="gradient-primary text-primary-foreground" onClick={() => { onPaid(`${method.name} (${method.network})`); setAddr(null); setDone(true); }}>I have paid</Button>
+                  <Button className="gradient-primary text-primary-foreground" disabled={!rate} onClick={() => { onPaid(`${method.name} (${method.network})`); setAddr(null); setDone(true); }}>I have paid</Button>
                 </div>
                 <p className="flex items-start gap-2 text-xs text-muted-foreground">
                   <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { accountBalanceEditSchema } from "./balance-edits";
+import { readAllPages } from "./read-all-pages";
 
 const walletSchema = z.object({
   balance: z.number(),
@@ -85,13 +86,10 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     if (profileError || walletsError) throw new Error("Your account and balances could not be loaded. Please retry.");
     const { data: referralRows } = await supabaseAdmin.from("referrals").select("referrer_id,commission_earned").in("referrer_id", (wallets ?? []).map(w => w.user_id)).limit(10000);
 
-    const txQuery = supabaseAdmin
-      .from("transactions")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(500);
-    const { data: txs, error: transactionsError } = profileIds ? await txQuery.in("user_id", profileIds) : await txQuery;
-    if (transactionsError) throw new Error("Account transactions could not be loaded. Please retry.");
+    const txs = await readAllPages((from, to) => {
+      const query = supabaseAdmin.from("transactions").select("*").order("created_at", { ascending: false }).order("id", { ascending: false }).range(from, to);
+      return profileIds ? query.in("user_id", profileIds) : query;
+    });
 
     const { data: poolRow, error: poolError } = await supabaseAdmin.from("site_settings").select("value").eq("key", "address_pool").maybeSingle();
     if (poolError) throw new Error("Payment methods could not be loaded. Please retry.");

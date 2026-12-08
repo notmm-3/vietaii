@@ -1,4 +1,5 @@
 import { FundingRequestTable } from "@/components/funding-request-table";
+import { isAddressActivity } from "@/lib/funding-kind";
 import { CryptoFundingTable } from "@/components/crypto-funding-table";
 import { adminListDeletedUsers, adminRestoreUser, cloudDeleteUser, cloudSettleTransaction } from "@/lib/cloud.functions";
 import { refreshCloud } from "@/lib/cloud";
@@ -721,7 +722,8 @@ function FundsTab() {
   const deleteCryptoTx = useStore((s) => s.deleteCryptoTx);
   const [query, setQuery] = useState("");
   const [userFilter, setUserFilter] = useState("all");
-  const funds = txs.filter((t) => t.type === "deposit" || t.type === "withdrawal");
+  const funds = txs.filter((t) => (t.type === "deposit" || t.type === "withdrawal") && !isAddressActivity(t));
+  const addressActivity = txs.filter(isAddressActivity);
   const vault = cryptoTxs.filter((t) => t.kind === "crypto_deposit" || t.kind === "crypto_withdraw");
   const normalizedQuery = query.trim().toLowerCase();
   const matchesUser = (userId: string) => userFilter === "all" || userId === userFilter;
@@ -773,6 +775,7 @@ function FundsTab() {
 
       <Tabs defaultValue="review" className="space-y-4">
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1 md:grid-cols-3 xl:grid-cols-6">
+          <TabsTrigger value="addresses" className="gap-1.5 px-2 py-2 text-xs">Address activity {tabCount(addressActivity.length)}</TabsTrigger>
           <TabsTrigger value="review" className="gap-1.5 px-2 py-2 text-xs">Review {tabCount(pending.length)}</TabsTrigger>
           <TabsTrigger value="deposits" className="gap-1.5 px-2 py-2 text-xs">Account deposits {tabCount(visibleFunds.filter((t) => t.type === "deposit").length)}</TabsTrigger>
           <TabsTrigger value="withdrawals" className="gap-1.5 px-2 py-2 text-xs">Account withdrawals {tabCount(visibleFunds.filter((t) => t.type === "withdrawal").length)}</TabsTrigger>
@@ -781,6 +784,7 @@ function FundsTab() {
           <TabsTrigger value="declined" className="gap-1.5 px-2 py-2 text-xs">Declined {tabCount(declined.length)}</TabsTrigger>
         </TabsList>
 
+        <TabsContent value="addresses" className="mt-0"><h2 className="mb-4 font-[Space_Grotesk] text-lg font-semibold">Generated deposit addresses · payment not submitted</h2><FundingRequestTable requests={addressActivity.filter(t => matchesUser(t.userId) && (!normalizedQuery || `${t.details ?? ""} ${users.find(u => u.id === t.userId)?.email ?? ""}`.toLowerCase().includes(normalizedQuery)))} users={users} emptyMessage="No address activity matches this view." /></TabsContent>
         <TabsContent value="review" className="mt-0"><Card className="glass-card p-4 md:p-5"><div className="mb-4"><h2 className="font-[Space_Grotesk] text-lg font-semibold">Awaiting review</h2><p className="mt-1 text-xs text-muted-foreground">Open a request to inspect every submitted field before approving or declining it.</p></div>{accountTable(pending, "No account deposit or withdrawal requests are waiting for review.")}</Card></TabsContent>
         <TabsContent value="deposits" className="mt-0"><Card className="glass-card p-4 md:p-5"><div className="mb-4"><h2 className="font-[Space_Grotesk] text-lg font-semibold">Account deposits</h2><p className="mt-1 text-xs text-muted-foreground">Pending, approved and declined account-funding deposits in one dedicated table.</p></div>{accountTable(visibleFunds.filter((t) => t.type === "deposit"), "No account deposits match this view.")}</Card></TabsContent>
         <TabsContent value="withdrawals" className="mt-0"><Card className="glass-card p-4 md:p-5"><div className="mb-4"><h2 className="font-[Space_Grotesk] text-lg font-semibold">Account withdrawals</h2><p className="mt-1 text-xs text-muted-foreground">Review payout methods, bank or wallet details, amounts, fees and exact submission times.</p></div>{accountTable(visibleFunds.filter((t) => t.type === "withdrawal"), "No account withdrawals match this view.")}</Card></TabsContent>

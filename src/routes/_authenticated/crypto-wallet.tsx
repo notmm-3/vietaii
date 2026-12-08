@@ -66,7 +66,7 @@ function Page() {
   useEffect(() => { if (!enabled) navigate({ to: "/dashboard" }); }, [enabled, navigate]);
 
   const rates = useLiveRates(COIN_RATES);
-  const priceOf = (c: string) => rates[c]?.price ?? COIN_RATES[c] ?? 0;
+  const priceOf = (c: string) => rates[c]?.price ?? 0;
 
   const holdings = cryptoWallets[user.id] ?? {};
   const totalUsd = COINS.reduce((sum, c) => sum + (holdings[c] ?? 0) * priceOf(c), 0);
@@ -276,7 +276,7 @@ function QuickAction({ action, rates, onDone }: { action: Action; rates: Record<
           <SelectContent>{COINS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
         </Select>
       </div>
-      <ActionPanel coin={coin} action={action} price={rates[coin]?.price ?? COIN_RATES[coin] ?? 0} onDone={onDone} />
+      <ActionPanel coin={coin} action={action} price={rates[coin]?.price ?? 0} onDone={onDone} />
     </div>
   );
 }
@@ -366,6 +366,8 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
   const [dest, setDest] = useState<"trading" | "cash">("trading");
   const [country, setCountry] = useState("");
   const [swapTo, setSwapTo] = useState("");
+  const swapRates = useLiveRates(COIN_RATES);
+  const toRate = swapRates[swapTo]?.price ?? 0;
   const [payoutId, setPayoutId] = useState("Bank transfer");
   const [payoutFields, setPayoutFields] = useState<Record<string, string>>({});
   const availablePayouts = PAYOUT_METHODS.filter((m) => !m.usOnly || country === "United States");
@@ -456,7 +458,7 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
           </div>
           {swapTo && (
             <div className="rounded-lg bg-muted/30 p-3 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{(price > 0 && COIN_RATES[swapTo] ? (amount * price) / COIN_RATES[swapTo] : 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {swapTo}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">You receive</span><span className="font-semibold">{(price > 0 && toRate > 0 ? (amount * price) / toRate : 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {swapTo}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Value</span><span>{fmtUsd(amount * price)}</span></div>
             </div>
           )}

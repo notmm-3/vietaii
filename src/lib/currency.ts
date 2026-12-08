@@ -8,6 +8,7 @@ type CurrencyState = {
   defaultCurrency: string;
   /** CoinMarketCap USD reference prices by symbol (empty = original pricing system). */
   crypto: Record<string, { price: number; change24h: number }>;
+  market: Record<string, { price: number; change24h: number }>;
   setCurrency: (c: string) => void;
   setRates: (enabled: boolean, rates: Record<string, number>) => void;
 };
@@ -20,6 +21,7 @@ export const useCurrency = create<CurrencyState>((set) => ({
   enabled: false,
   defaultCurrency: "USD",
   crypto: {},
+  market: {},
   setCurrency: (currency) => {
     try { localStorage.setItem(CURRENCY_KEY, currency); } catch { /* ignore */ }
     set({ currency });
@@ -37,6 +39,13 @@ export function activeFx(): { code: string; rate: number } {
 
 export function convertUsd(n: number) {
   return n * activeFx().rate;
+}
+
+/** Shared actionable quote: configured provider first, last fetched market quote second. Never use sample rates. */
+export function cryptoRate(coin: string): number {
+  const state = useCurrency.getState();
+  const price = state.crypto[coin]?.price ?? state.market[coin]?.price ?? 0;
+  return Number.isFinite(price) && price > 0 ? price : 0;
 }
 
 /** Human details for a currency code (name, symbol, flag emoji). */

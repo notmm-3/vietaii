@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStore, COIN_RATES, poolBackedMethods, type DepositAddress } from "@/lib/store";
-import { fmtUsd } from "@/lib/prices";
+import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { activeFx, useCurrency } from "@/lib/currency";
 import { toast } from "sonner";
 import { persistAccountChanges } from "@/lib/cloud";
@@ -41,8 +41,9 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
   const [submissionKey, setSubmissionKey] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const rate = method ? (COIN_RATES[method.coin] ?? 1) : 1;
-  const coinAmount = total / rate;
+  const rates = useLiveRates(COIN_RATES);
+  const rate = method ? (rates[method.coin]?.price ?? 0) : 0;
+  const coinAmount = rate > 0 ? total / rate : 0;
 
   const draw = () => {
     if (!method) return;
@@ -83,10 +84,10 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
           <div className="flex justify-between"><span className="text-muted-foreground">Minimum deposit</span><span className="font-medium">{fmtUsd(method.minDeposit)}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">Deposit fee{feePct ? ` (${feePct}%${feeFlat ? ` + ${fmtUsd(feeFlat)}` : ""})` : ""}</span><span className="font-medium">{fee > 0 ? fmtUsd(fee) : "Free"}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">Total incl. fee (USD)</span><span className="font-semibold">{total.toLocaleString("en-US", { style: "currency", currency: "USD" })}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">You send</span><span className="text-right font-semibold">{coinAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {method.coin}<span className="block text-xs font-normal text-muted-foreground">≈ {fmtUsd(total)}</span></span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">You send</span><span className="text-right font-semibold">{rate > 0 ? `${coinAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${method.coin}` : "Live price unavailable"}<span className="block text-xs font-normal text-muted-foreground">≈ {fmtUsd(total)}</span></span></div>
         </div>
         {!addr && (
-          <Button className="w-full gradient-primary text-primary-foreground" onClick={draw}>
+          <Button className="w-full gradient-primary text-primary-foreground" disabled={!rate || saving} onClick={draw}>
             <QrCode className="mr-1.5 h-4 w-4" /> Get deposit address
           </Button>
         )}
@@ -111,7 +112,8 @@ export function DepositAddressPanel({ onConfirm }: { onConfirm?: (usd: number) =
               <Button variant="outline" onClick={() => { void navigator.clipboard.writeText(addr.address); toast.success("Address copied"); }}>
                 <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy
               </Button>
-              <Button className="gradient-primary text-primary-foreground" loading={saving} onClick={async () => {
+              <Button className="gradient-primary text-primary-foreground" loading={saving} disabled={!rate} onClick={async () => {
+                if (!Number.isFinite(amount) || amount <= 0) { toast.error("Enter a valid amount"); return; }
                 if (amount < method.minDeposit) { toast.error(`Minimum deposit is ${fmtUsd(method.minDeposit)}`); return; }
                 setSaving(true);
                 try {
