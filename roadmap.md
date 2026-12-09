@@ -1,12 +1,14 @@
 # Roadmap
 
 ## Current sync and pricing fixes
-- [ ] Add a working admin switch controlling whether the subject is repeated inside sent email content, matching the preview
-- [ ] Stop repeated sync popups while preserving retryable submissions and surfacing permanent rejections
-- [ ] Use shared live quotes for deposits, withdrawals, vault transfers and swaps
-- [ ] Verify private admin refresh signals and cross-device funding visibility
-- [ ] Separate explicitly identified test requests without deleting real or settled funding
-- [ ] Run focused regressions and signed-in funding checks; leave working KYC unchanged
+- [x] Limit further work to essential verification and saving to minimize credit usage
+- [x] Add a working admin switch controlling whether the subject is repeated inside sent email content, matching the preview; on/off/on checked without sending emails
+- [x] Stop repeated sync popups while preserving retryable submissions and surfacing permanent rejections
+- [x] Use shared live quotes for deposits, withdrawals, vault transfers and swaps
+- [x] Inspect private admin refresh triggers and confirm a new member deposit appears in admin with its submitted address
+- [x] Separate address-generation activity from actual deposits without deleting any real or settled funding; no unproven test-record cleanup
+- [x] Run focused regressions (28 tests passed) and signed-in member/admin checks; leave working KYC unchanged
+- [ ] Simultaneous two-device live refresh and actual received-email checks paused at the user's request to minimize further credit usage
 
 ## Session, submissions and agent access
 - [ ] Require a current signed-in session before protected pages and clear stale account state

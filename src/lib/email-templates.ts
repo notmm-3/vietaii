@@ -1,4 +1,5 @@
 /** Branded HTML email templates used across VietAi notifications. */
+import { emailContentTitle } from "./email-presentation";
 export type EmailTemplate = {
   id: string;
   name: string;
@@ -28,7 +29,7 @@ function shell(title: string, intro: string, body: string, cta?: { label: string
           <div style="font-size:12px;color:rgba(255,255,255,.85);margin-top:2px">AI-powered trading &amp; investing</div>
         </td></tr>
         <tr><td style="padding:28px">
-          <h1 style="margin:0 0 8px;font-size:20px;font-weight:700">${title}</h1>
+          ${title ? `<h1 style="margin:0 0 8px;font-size:20px;font-weight:700">${title}</h1>` : ""}
           <p style="margin:0 0 18px;font-size:14px;line-height:22px;color:#475569">${intro}</p>
           ${body}
           ${cta ? `<div style="margin-top:24px"><a href="${cta.href}" style="display:inline-block;background:${BRAND.primary};color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:10px;font-size:14px;font-weight:600">${cta.label}</a></div>` : ""}
@@ -156,10 +157,11 @@ export const EMAIL_TEMPLATES: EmailTemplate[] = [
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Branded HTML for a custom admin message, exactly as the recipient sees it. */
-export function renderCustomEmail(subject: string, body: string, name?: string) {
+export function renderCustomEmail(subject: string, body: string, name?: string, showSubject = true) {
   const paras = esc(body || "Your message will appear here.")
     .split(/\n{2,}/)
     .map((p) => `<p style="margin:0 0 14px;font-size:14px;line-height:22px;color:#334155">${p.replace(/\n/g, "<br />")}</p>`)
     .join("");
-  return shell(esc(subject || "(no subject)"), `Hi ${esc(name || "there")},`, paras, { label: "Open VietAi", href: `${BRAND.url}/dashboard` });
+  const title = emailContentTitle(subject || "(no subject)", showSubject);
+  return shell(title ? esc(title) : "", `Hi ${esc(name || "there")},`, paras, { label: "Open VietAi", href: `${BRAND.url}/dashboard` });
 }

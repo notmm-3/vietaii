@@ -1,11 +1,13 @@
 import React from 'react'
 import { Body, Button, Container, Head, Heading, Html, Link, Preview, Section, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
+import { emailContentTitle } from '../email-presentation'
 
 interface Row { label: string; value: string }
 interface Props {
   name?: string
   title?: string
+  showSubject?: boolean
   message?: string
   rows?: Row[]
   ctaLabel?: string
@@ -13,12 +15,13 @@ interface Props {
 }
 
 /** Matches the admin email preview (header band, card body, help footer). */
-const Email = ({ name, title, message, rows, ctaLabel, ctaUrl }: Props) => {
+const Email = ({ name, title, showSubject = true, message, rows, ctaLabel, ctaUrl }: Props) => {
   const paras = (message || '').split(/\n{2,}/).filter(Boolean)
+  const contentTitle = emailContentTitle(title || 'Account update', showSubject)
   return (
     <Html lang="en" dir="ltr">
       <Head />
-      <Preview>{title || 'Account update from VietAi'}</Preview>
+      <Preview>{showSubject ? title || 'Account update from VietAi' : message || 'Account update from VietAi'}</Preview>
       <Body style={main}>
         <Container style={card}>
           <Section style={header}>
@@ -26,7 +29,7 @@ const Email = ({ name, title, message, rows, ctaLabel, ctaUrl }: Props) => {
             <Text style={tagline}>AI-powered trading &amp; investing</Text>
           </Section>
           <Section style={content}>
-            <Heading style={h1}>{title || 'Account update'}</Heading>
+            {contentTitle && <Heading style={h1}>{contentTitle}</Heading>}
             <Text style={intro}>{name ? `Hi ${name},` : 'Hi there,'}</Text>
             {paras.map((p, i) => (
               <Text key={i} style={text}>

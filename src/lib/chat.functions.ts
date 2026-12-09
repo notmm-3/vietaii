@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { emailPresentationKind } from "./email-presentation";
 
 const msgSchema = z.object({
   chatId: z.string().min(6).max(80),
@@ -184,6 +185,7 @@ export const emailLogList = createServerFn({ method: "POST" })
       emails: (data ?? []).map((r: Record<string, unknown>) => ({
         id: String(r.id), userId: (r.user_id as string) ?? null, to: String(r.to_email ?? ""),
         subject: String(r.subject ?? ""), body: String(r.body ?? ""), kind: String(r.kind ?? "notification"),
+        showSubject: r.kind !== "account_update_no_subject",
         createdAt: String(r.created_at),
       })),
     };
@@ -206,6 +208,7 @@ export const adminNotifyUsers = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({
     recipients: z.array(z.object({ email: z.string().email().max(255), name: z.string().max(120).default(""), userId: z.string().nullable().default(null) })).length(1),
     subject: z.string().min(1).max(120), body: z.string().min(1).max(4000),
+    showSubject: z.boolean().default(true),
     event: z.string().max(300).optional(), requestId: z.string().uuid(),
   }).parse(d))
   .handler(async ({ data, context }) => {
@@ -215,14 +218,14 @@ export const adminNotifyUsers = createServerFn({ method: "POST" })
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
     try {
       const result = await sendTemplateEmail("account-notification", recipient.email, {
-        templateData: { title: data.subject, name: recipient.name || undefined, message: data.body,
+        templateData: { title: data.subject, showSubject: data.showSubject, name: recipient.name || undefined, message: data.body,
           ctaLabel: "Open VietAi", ctaUrl: "https://www.vietai.dev/dashboard" },
         idempotencyKey: `admin-account-${data.requestId}`,
       });
       if (!result.sent) return { ok: false, sent: 0, total: 1, error: "This recipient has unsubscribed or cannot receive app emails." };
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       await supabaseAdmin.from("sent_emails").insert({ user_id: recipient.userId, to_email: recipient.email,
-        subject: data.subject, body: data.body, kind: "account_update" });
+        subject: data.subject, body: data.body, kind: emailPresentationKind(data.showSubject) });
       return { ok: true, sent: 1, total: 1, error: "" };
     } catch (error) {
       console.error("[admin-email] send failed", error);

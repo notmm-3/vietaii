@@ -338,6 +338,7 @@ export type SentEmail = {
   to: string;
   userId: string | null;
   subject: string;
+  showSubject?: boolean;
   body: string;
   template?: string;
   createdAt: string;

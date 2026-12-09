@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStore } from "@/lib/store";
 import { EMAIL_TEMPLATES, renderCustomEmail } from "@/lib/email-templates";
@@ -43,6 +44,7 @@ export function SendEmailTab() {
   const [extra, setExtra] = useState("");
   const [search, setSearch] = useState("");
   const [subject, setSubject] = useState("");
+  const [showSubject, setShowSubject] = useState(true);
   const [body, setBody] = useState("");
   const [templateId, setTemplateId] = useState("none");
 
@@ -67,7 +69,7 @@ export function SendEmailTab() {
   };
 
   const previewName = users.find((u) => u.email.toLowerCase() === recipients[0])?.fullName;
-  const html = useMemo(() => renderCustomEmail(subject, body, recipients.length === 1 ? previewName : undefined), [subject, body, recipients, previewName]);
+  const html = useMemo(() => renderCustomEmail(subject, body, recipients.length === 1 ? previewName : undefined, showSubject), [subject, body, recipients, previewName, showSubject]);
 
   const send = async () => {
     if (recipients.length !== 1) { toast.error("Select one recipient for this account update"); return; }
@@ -78,7 +80,7 @@ export function SendEmailTab() {
       const email = recipients[0];
       const member = users.find(u => u.email.toLowerCase() === email);
       const result = await sendReal({ data: { recipients: [{ email, name: member?.fullName ?? "", userId: member?.id ?? null }],
-        subject, body, requestId: crypto.randomUUID() } });
+        subject, body, showSubject, requestId: crypto.randomUUID() } });
       if (!result.ok) { toast.error(result.error); return; }
       toast.success("Email sent");
       setSubject(""); setBody(""); setRecipients([]);
@@ -88,6 +90,7 @@ export function SendEmailTab() {
   };
 
   const reuse = (email: typeof localSent[number]) => {
+    setShowSubject(email.showSubject ?? true);
     setSubject(email.subject); setBody(email.body); setRecipients([email.to]); setTemplateId("none");
     setCollapsed(c => Array.from(new Set([...c, email.id])));
     editor.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -145,6 +148,7 @@ export function SendEmailTab() {
             </Select>
           </div>
           <div><Label>Subject</Label><Input value={subject} onChange={(e) => setSubject(e.target.value)} /></div>
+          <div className="flex items-center justify-between gap-4"><Label htmlFor="email-show-subject">Show subject inside email</Label><Switch id="email-show-subject" checked={showSubject} onCheckedChange={setShowSubject} disabled={sending} /></div>
           <div><Label>Message</Label><Textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} /></div>
           <Button className="w-full gradient-primary text-primary-foreground" disabled={sending} onClick={() => void send()}>
             <Send className="mr-2 h-4 w-4" /> {sending ? "Sending…" : "Send to"} {recipients.length || 0} recipient{recipients.length === 1 ? "" : "s"}
@@ -181,7 +185,7 @@ export function SendEmailTab() {
           ))}
         </div>
       </Card>
-      <Dialog open={!!viewEmail} onOpenChange={open => { if (!open) setViewEmail(null); }}><DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto"><DialogHeader><DialogTitle>{viewEmail?.subject}</DialogTitle><DialogDescription>To {viewEmail?.to} · {viewEmail ? new Date(viewEmail.createdAt).toLocaleString() : ""}</DialogDescription></DialogHeader>{viewEmail && <iframe title="Sent email" sandbox="" srcDoc={renderCustomEmail(viewEmail.subject, viewEmail.body, users.find(u => u.id === viewEmail.userId)?.fullName)} className="h-[620px] w-full rounded-lg border border-border" />}</DialogContent></Dialog>
+      <Dialog open={!!viewEmail} onOpenChange={open => { if (!open) setViewEmail(null); }}><DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto"><DialogHeader><DialogTitle>{viewEmail?.subject}</DialogTitle><DialogDescription>To {viewEmail?.to} · {viewEmail ? new Date(viewEmail.createdAt).toLocaleString() : ""}</DialogDescription></DialogHeader>{viewEmail && <iframe title="Sent email" sandbox="" srcDoc={renderCustomEmail(viewEmail.subject, viewEmail.body, users.find(u => u.id === viewEmail.userId)?.fullName, viewEmail.showSubject ?? true)} className="h-[620px] w-full rounded-lg border border-border" />}</DialogContent></Dialog>
       <Card className="glass-card p-4"><div className="mb-3 font-semibold">Website email delivery activity</div>{eventError && <p>{eventError}</p>}{events.map((e, i) => <div key={`${e.timestamp}-${i}`} className="border-b border-border py-2 text-sm"><span>{e.recipient}</span> · <Badge variant="outline">{e.event_type}</Badge> {e.status} <span className="text-muted-foreground">{new Date(e.timestamp).toLocaleString()}</span></div>)}</Card>
     </div>
   );

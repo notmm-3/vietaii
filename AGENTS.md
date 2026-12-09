@@ -30,4 +30,5 @@
 - Resolve actionable crypto conversions through the shared provider/market quotes and refuse missing quotes; sample display prices must never determine funding or swaps.
 - Separate legacy address-generation events from submitted funding without deleting records; generating an address is not evidence of a paid deposit.
 - Read transaction history in stable ordered pages instead of a fixed row cap; older member deposits must remain visible to administrators.
+- Keep email subject visibility separate from the inbox subject; use the same option in preview and managed templates and retain it through existing sent-email kinds.
 - Submit pending account funding through the authenticated atomic funding operation; reserve withdrawals with their request and never overwrite that reservation with a pre-submit wallet snapshot.
