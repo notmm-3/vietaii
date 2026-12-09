@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Current sync and pricing fixes
+- [ ] Add a working admin switch controlling whether the subject is repeated inside sent email content, matching the preview
 - [ ] Stop repeated sync popups while preserving retryable submissions and surfacing permanent rejections
 - [ ] Use shared live quotes for deposits, withdrawals, vault transfers and swaps
 - [ ] Verify private admin refresh signals and cross-device funding visibility

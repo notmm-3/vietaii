@@ -47,6 +47,7 @@ import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedTransferRouteImport } from './routes/_authenticated/transfer'
 import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
 import { Route as AuthenticatedWithdrawRouteImport } from './routes/_authenticated/withdraw'
+import { Route as ApiMobileRouteImport } from './routes/api/mobile'
 import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as LearnIndexRouteImport } from './routes/learn.index'
 import { Route as LearnSlugRouteImport } from './routes/learn.$slug'
@@ -251,6 +252,11 @@ const AuthenticatedWithdrawRoute = AuthenticatedWithdrawRouteImport.update({
   path: '/withdraw',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const ApiMobileRoute = ApiMobileRouteImport.update({
+  id: '/api/mobile',
+  path: '/api/mobile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JoinTokenRoute = JoinTokenRouteImport.update({
   id: '/join/$token',
   path: '/join/$token',
@@ -331,6 +337,7 @@ export interface FileRoutesByFullPath {
   '/transfer': typeof AuthenticatedTransferRoute
   '/wallet': typeof AuthenticatedWalletRoute
   '/withdraw': typeof AuthenticatedWithdrawRoute
+  '/api/mobile': typeof ApiMobileRoute
   '/join/$token': typeof JoinTokenRoute
   '/learn/$slug': typeof LearnSlugRoute
   '/pay/$token': typeof PayTokenRoute
@@ -378,6 +385,7 @@ export interface FileRoutesByTo {
   '/transfer': typeof AuthenticatedTransferRoute
   '/wallet': typeof AuthenticatedWalletRoute
   '/withdraw': typeof AuthenticatedWithdrawRoute
+  '/api/mobile': typeof ApiMobileRoute
   '/join/$token': typeof JoinTokenRoute
   '/learn/$slug': typeof LearnSlugRoute
   '/pay/$token': typeof PayTokenRoute
@@ -427,6 +435,7 @@ export interface FileRoutesById {
   '/_authenticated/transfer': typeof AuthenticatedTransferRoute
   '/_authenticated/wallet': typeof AuthenticatedWalletRoute
   '/_authenticated/withdraw': typeof AuthenticatedWithdrawRoute
+  '/api/mobile': typeof ApiMobileRoute
   '/join/$token': typeof JoinTokenRoute
   '/learn/$slug': typeof LearnSlugRoute
   '/pay/$token': typeof PayTokenRoute
@@ -476,6 +485,7 @@ export interface FileRouteTypes {
     | '/transfer'
     | '/wallet'
     | '/withdraw'
+    | '/api/mobile'
     | '/join/$token'
     | '/learn/$slug'
     | '/pay/$token'
@@ -523,6 +533,7 @@ export interface FileRouteTypes {
     | '/transfer'
     | '/wallet'
     | '/withdraw'
+    | '/api/mobile'
     | '/join/$token'
     | '/learn/$slug'
     | '/pay/$token'
@@ -571,6 +582,7 @@ export interface FileRouteTypes {
     | '/_authenticated/transfer'
     | '/_authenticated/wallet'
     | '/_authenticated/withdraw'
+    | '/api/mobile'
     | '/join/$token'
     | '/learn/$slug'
     | '/pay/$token'
@@ -594,6 +606,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ReviewsRoute: typeof ReviewsRoute
   TermsRoute: typeof TermsRoute
+  ApiMobileRoute: typeof ApiMobileRoute
   JoinTokenRoute: typeof JoinTokenRoute
   LearnSlugRoute: typeof LearnSlugRoute
   PayTokenRoute: typeof PayTokenRoute
@@ -872,6 +885,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWithdrawRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/api/mobile': {
+      id: '/api/mobile'
+      path: '/api/mobile'
+      fullPath: '/api/mobile'
+      preLoaderRoute: typeof ApiMobileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/join/$token': {
       id: '/join/$token'
       path: '/join/$token'
@@ -1006,6 +1026,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ReviewsRoute: ReviewsRoute,
   TermsRoute: TermsRoute,
+  ApiMobileRoute: ApiMobileRoute,
   JoinTokenRoute: JoinTokenRoute,
   LearnSlugRoute: LearnSlugRoute,
   PayTokenRoute: PayTokenRoute,
