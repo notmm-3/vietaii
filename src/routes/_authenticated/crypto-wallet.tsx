@@ -8,10 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CoinIcon } from "@/components/coin-icon";
-import { useStore, COINS, COIN_RATES, NETWORKS } from "@/lib/store";
+import { useStore, COINS, COIN_RATES, NETWORKS, realAddresses } from "@/lib/store";
 import { fmtUsd, useLiveRates } from "@/lib/prices";
 import { toast } from "sonner";
-import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity, Link2, Repeat, MoreHorizontal, SlidersHorizontal } from "lucide-react";
+import { Copy, ChevronDown, ChevronUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Wallet, TrendingUp, TrendingDown, ChevronRight, ArrowLeft, Banknote, Activity, Link2, Repeat, MoreHorizontal, SlidersHorizontal, Ban } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { ConnectWalletDialog } from "@/components/connect-wallet-dialog";
@@ -361,8 +361,20 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
   const [address, setAddress] = useState("");
   const [rawGenerated, setGenerated] = useState<{ address: string; amount: number; network?: string } | null>(null);
   const walletPool = useStore((s) => s.settings.depositAddresses);
-  const generated = rawGenerated && walletPool.some((a) => a.active && a.address.trim() === rawGenerated.address.trim()) ? { ...rawGenerated, address: rawGenerated.address.trim() } : null;
+  const coinAddresses = useMemo(
+    () => realAddresses(walletPool).filter((a) => a.active && a.coin === coin),
+    [walletPool, coin],
+  );
+  const generated = rawGenerated && coinAddresses.some((a) => a.address.trim() === rawGenerated.address.trim()) ? { ...rawGenerated, address: rawGenerated.address.trim() } : null;
   const [network, setNetwork] = useState<string>(NETWORKS[coin]?.[0] ?? "");
+  useEffect(() => {
+    const firstValidNet = realAddresses(useStore.getState().settings.depositAddresses).find(
+      (a) => a.active && a.coin === coin,
+    )?.network;
+    setNetwork(firstValidNet ?? (NETWORKS[coin]?.[0] ?? ""));
+    setGenerated(null);
+  }, [coin]);
+  const networkAvailable = coinAddresses.length > 0 && (!network || coinAddresses.some((a) => a.network === network));
   const [dest, setDest] = useState<"trading" | "cash">("trading");
   const [country, setCountry] = useState("");
   const [swapTo, setSwapTo] = useState("");
@@ -375,7 +387,18 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
 
   return (
     <div className="space-y-4 rounded-xl border border-border/60 bg-background/60 p-4">
-      {action === "receive" && (
+      {action === "receive" && coinAddresses.length === 0 && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-center space-y-2">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+            <Ban className="h-5 w-5" />
+          </div>
+          <div className="font-[Space_Grotesk] text-sm font-semibold text-foreground">
+            Token unavailable for receiving
+          </div>
+        </div>
+      )}
+
+      {action === "receive" && coinAddresses.length > 0 && (
         <>
           <div className="space-y-1.5">
             <Label>Network</Label>
@@ -384,29 +407,38 @@ function ActionPanel({ coin, action, price, onDone }: { coin: string; action: Ac
               <SelectContent>{(NETWORKS[coin] ?? []).map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label>Amount (USD)</Label><Input type="number" value={usd} onChange={(e) => { setUsd(Number(e.target.value)); setGenerated(null); }} /></div>
-          <div className="text-xs text-muted-foreground">≈ {(price > 0 ? usd / price : 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {coin} at the current market price</div>
-          {!generated && usd > 0 && <div className="text-[11px] text-muted-foreground">Generate a new address for this amount.</div>}
-          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
-            const r = cryptoDepositRequest(coin, usd, network || undefined);
-            if (!r.ok) { toast.error(r.error!); return; }
-            if (!r.address) { toast.error("No wallet address is available for this coin and network yet."); return; }
-            setGenerated({ address: r.address, amount: r.amount ?? 0, network: r.network ?? network });
-            // Silently let admin see the intended deposit (user, email, amount, address) — no user-facing notice.
-            depositIntent(usd, coin, r.network ?? network, r.address);
-            toast.success("Wallet address assigned to you");
-          }}>Generate {coin} address</Button>
-          {generated && (
-            <div className="space-y-3 rounded-lg bg-muted/30 p-4 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Coin / network</span><span className="font-semibold">{coin} · {generated.network || "—"}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Send exactly</span><span className="font-semibold">{generated.amount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {coin}</span></div>
-              <div className="flex justify-center rounded-lg bg-white p-3"><QRCodeSVG value={generated.address} size={148} /></div>
-              <div className="break-all rounded bg-background/60 p-2 text-center font-mono text-xs">{generated.address}</div>
-              <Button variant="outline" size="sm" className="w-full" onClick={() => { void navigator.clipboard.writeText(generated.address); toast.success("Address copied"); }}>
-                <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy address
-              </Button>
-              <p className="text-xs text-muted-foreground">Send only {coin} using the {generated.network || "selected"} network to this address. It stays reserved for you for 30 minutes.</p>
+          {!networkAvailable ? (
+            <div className="rounded-lg border border-warning/30 bg-warning/5 p-3.5 text-xs text-warning">
+              <div className="font-semibold">Token unavailable for receiving on {network}</div>
+              <p className="mt-1 text-muted-foreground">Switch networks above to view an available {coin} receiving address.</p>
             </div>
+          ) : (
+            <>
+              <div className="space-y-1.5"><Label>Amount (USD)</Label><Input type="number" value={usd} onChange={(e) => { setUsd(Number(e.target.value)); setGenerated(null); }} /></div>
+              <div className="text-xs text-muted-foreground">≈ {(price > 0 ? usd / price : 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {coin} at the current market price</div>
+              {!generated && usd > 0 && <div className="text-[11px] text-muted-foreground">Generate a new address for this amount.</div>}
+              <Button className="w-full gradient-primary text-primary-foreground" onClick={() => {
+                const r = cryptoDepositRequest(coin, usd, network || undefined);
+                if (!r.ok) { toast.error(r.error!); return; }
+                if (!r.address) { toast.error("Token unavailable for receiving on this network."); return; }
+                setGenerated({ address: r.address, amount: r.amount ?? 0, network: r.network ?? network });
+                // Silently let admin see the intended deposit (user, email, amount, address) — no user-facing notice.
+                depositIntent(usd, coin, r.network ?? network, r.address);
+                toast.success("Wallet address assigned to you");
+              }}>Generate {coin} address</Button>
+              {generated && (
+                <div className="space-y-3 rounded-lg bg-muted/30 p-4 text-sm">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Coin / network</span><span className="font-semibold">{coin} · {generated.network || "—"}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Send exactly</span><span className="font-semibold">{generated.amount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {coin}</span></div>
+                  <div className="flex justify-center rounded-lg bg-white p-3"><QRCodeSVG value={generated.address} size={148} /></div>
+                  <div className="break-all rounded bg-background/60 p-2 text-center font-mono text-xs">{generated.address}</div>
+                  <Button variant="outline" size="sm" className="w-full" onClick={() => { void navigator.clipboard.writeText(generated.address); toast.success("Address copied"); }}>
+                    <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy address
+                  </Button>
+                  <p className="text-xs text-muted-foreground">Send only {coin} using the {generated.network || "selected"} network to this address. It stays reserved for you for 30 minutes.</p>
+                </div>
+              )}
+            </>
           )}
         </>
       )}

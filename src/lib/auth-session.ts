@@ -8,8 +8,9 @@ export function initializeBrowserSession() {
   return browserSession;
 }
 
-export function matchesSession(accountId: string | null, sessionId: string | undefined) {
-  return !!sessionId && accountId === sessionId;
+export function matchesSession(accountId: string | null, sessionId: string | undefined, impersonatorId?: string | null) {
+  if (!sessionId) return false;
+  return accountId === sessionId || (!!impersonatorId && impersonatorId === sessionId);
 }
 
 export async function authenticatedIdentity() {

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +7,7 @@ import { useStore } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
 import { PurchaseDialog } from "@/components/purchase-dialog";
+import { ServiceAccessDialog, ServiceRestrictedBanner } from "@/components/service-access-dialog";
 import { Check, Zap, TrendingUp } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/signals")({
@@ -27,6 +28,13 @@ function Page() {
   const allSubs = useStore((s) => s.signalSubs);
   const subscribe = useStore((s) => s.subscribeSignal);
   const unsub = useStore((s) => s.unsubSignal);
+  const canAccessService = useStore((s) => s.canAccessService);
+  const access = canAccessService("signals", user.id);
+  const [restrictedOpen, setRestrictedOpen] = useState(false);
+  useEffect(() => {
+    if (!access.allowed) setRestrictedOpen(true);
+  }, [access.allowed]);
+
   const signals = allSignals.filter((x) => x.active);
   const subs = allSubs.filter((x) => x.userId === user.id && x.active);
 
@@ -37,28 +45,67 @@ function Page() {
         <h1 className="mt-3 font-[Space_Grotesk] text-3xl font-bold md:text-4xl">Trade with <span className="gradient-text">Expert Insights</span></h1>
         <p className="mt-2 text-sm text-muted-foreground">Monthly subscriptions to institutional-grade trading signals.</p>
       </div>
+      {!access.allowed && (
+        <ServiceRestrictedBanner
+          serviceLabel="Premium Signals"
+          reason={access.reason}
+          onOpenPopup={() => setRestrictedOpen(true)}
+        />
+      )}
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {signals.map((s) => (
-          <SignalCard
-            key={s.id}
-            signal={s}
-            subId={subs.find((x) => x.signalId === s.id)?.id}
-            onSubscribe={subscribe}
-            onUnsub={unsub}
-          />
-        ))}
+        {signals.map((s) => {
+          const activeSub = subs.find((x) => x.signalId === s.id);
+          return (
+            <SignalCard
+              key={s.id}
+              signal={s}
+              subId={activeSub?.id}
+              paused={activeSub?.paused}
+              allowed={access.allowed}
+              onBlocked={() => setRestrictedOpen(true)}
+              onSubscribe={subscribe}
+              onUnsub={unsub}
+            />
+          );
+        })}
       </div>
+      <ServiceAccessDialog
+        open={restrictedOpen}
+        onOpenChange={setRestrictedOpen}
+        serviceLabel="Premium Signals"
+        reason={access.reason}
+      />
     </div>
   );
 }
 
-function SignalCard({ signal: s, subId, onSubscribe, onUnsub }: { signal: any; subId?: string; onSubscribe: (id: string) => { ok: boolean; error?: string }; onUnsub: (id: string) => void }) {
+function SignalCard({
+  signal: s,
+  subId,
+  paused,
+  allowed,
+  onBlocked,
+  onSubscribe,
+  onUnsub,
+}: {
+  signal: any;
+  subId?: string;
+  paused?: boolean;
+  allowed: boolean;
+  onBlocked: () => void;
+  onSubscribe: (id: string) => { ok: boolean; error?: string };
+  onUnsub: (id: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [amt, setAmt] = useState(s.price);
   const isSubbed = Boolean(subId);
   return (
     <Card className="glass-card relative flex flex-col p-6 transition hover:border-primary/40">
-      {isSubbed && <Badge className="absolute right-4 top-4 bg-success/20 text-success">Active</Badge>}
+      {isSubbed && (
+        <Badge className={`absolute right-4 top-4 ${paused ? "bg-warning/20 text-warning border border-warning/30" : "bg-success/20 text-success"}`}>
+          {paused ? "Paused" : "Active"}
+        </Badge>
+      )}
       <div className="flex h-12 w-12 items-center justify-center rounded-xl gradient-primary"><TrendingUp className="h-6 w-6 text-primary-foreground" /></div>
       <div className="mt-4 font-[Space_Grotesk] text-xl font-bold tracking-tight">{s.name}</div>
       <div className="mt-1 text-xs text-muted-foreground">Success rate: <span className="font-semibold text-success">{s.successRate}%</span></div>
@@ -73,7 +120,7 @@ function SignalCard({ signal: s, subId, onSubscribe, onUnsub }: { signal: any; s
         {isSubbed ? (
           <Button variant="outline" className="w-full" onClick={() => { onUnsub(subId!); toast.success("Unsubscribed"); }}>Cancel Subscription</Button>
         ) : (
-          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => { setAmt(s.price); setOpen(true); }}>Subscribe Now</Button>
+          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => { if (!allowed) { onBlocked(); return; } setAmt(s.price); setOpen(true); }}>Subscribe Now</Button>
         )}
       </div>
       <PurchaseDialog

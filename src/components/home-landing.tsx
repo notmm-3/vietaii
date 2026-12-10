@@ -10,11 +10,12 @@ import { TradingViewTicker, TradingViewMini } from "@/components/tradingview";
 import { Sparkline } from "@/components/mini-sparkline";
 import { useCryptoPrices, fmtUsd } from "@/lib/prices";
 import { loadCloudReviews } from "@/lib/reviews-cloud";
+import { getContactInfo } from "@/lib/admin-control.functions";
 import { useStore } from "@/lib/store";
 import {
   ShieldCheck, Zap, Bot, Copy, BarChart3, PieChart, Globe,
   ArrowRight, Check, Star, Users, Award, LineChart, Lock, Rocket, TrendingUp,
-  Cpu, Menu, X, Building2, Layers, GraduationCap, Activity, Server, Mail, FileCheck2,
+  Cpu, Menu, X, Building2, Layers, GraduationCap, Activity, Server, Mail, Phone, FileCheck2,
 } from "lucide-react";
 import nycImg from "@/assets/home-hero-nyc.jpg";
 import marketsImg from "@/assets/home-markets.jpg";
@@ -161,6 +162,9 @@ function DemoDashboard() {
 export function HomeLanding() {
   useEffect(() => { void loadCloudReviews(); }, []);
   const user = useStore((s) => s.currentUser());
+  const storeEmail = useStore((s) => s.settings.contactEmail);
+  const storePhone = useStore((s) => s.settings.contactPhone);
+  const setContactInfo = useStore((s) => s.setContactInfo);
   const [hydrated, setHydrated] = useState(false);
   const prices = useCryptoPrices();
   const allReviews = useStore((s) => s.reviews);
@@ -173,7 +177,18 @@ export function HomeLanding() {
     { key: "solana", label: "Solana" },
   ];
   const rootRef = useReveal();
-  useEffect(() => setHydrated(true), []);
+  useEffect(() => {
+    setHydrated(true);
+    getContactInfo({})
+      .then((cfg) => {
+        if (cfg && (cfg.email || cfg.phone)) {
+          setContactInfo({ email: cfg.email ?? "", phone: cfg.phone ?? "" });
+        }
+      })
+      .catch(() => {});
+  }, [setContactInfo]);
+  const footerEmail = (hydrated ? storeEmail?.trim() : "") || "support@vietai.dev";
+  const footerPhone = hydrated ? storePhone?.trim() || "" : "";
   const wrap = "mx-auto max-w-7xl px-4 md:px-8";
 
   return (
@@ -505,6 +520,18 @@ export function HomeLanding() {
           <div>
             <Logo />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">Investment technology, market research and digital financial services for global markets.</p>
+            <div className="mt-4 space-y-1.5 text-xs text-muted-foreground">
+              <a href={`mailto:${footerEmail}`} className="flex items-center gap-2 transition hover:text-foreground">
+                <Mail className="h-3.5 w-3.5 text-primary" />
+                <span>{footerEmail}</span>
+              </a>
+              {footerPhone && (
+                <a href={`tel:${footerPhone.replace(/\s+/g, "")}`} className="flex items-center gap-2 transition hover:text-foreground">
+                  <Phone className="h-3.5 w-3.5 text-primary" />
+                  <span>{footerPhone}</span>
+                </a>
+              )}
+            </div>
           </div>
           <div>
             <div className="h-display mb-4 text-xs font-semibold uppercase tracking-[0.18em]">Platform</div>

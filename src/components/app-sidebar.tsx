@@ -108,7 +108,7 @@ export function AppSidebar() {
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
-  const { currentUser, logout } = useStore();
+  const { currentUser, logout, impersonatorId, exitImpersonation } = useStore();
   const featureEnabled = useStore((s) => s.featureEnabled);
   const user = currentUser();
   const isAdmin = user?.role === "admin";
@@ -176,7 +176,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         {groups.map((g) => {
-          const items = g.items.filter((i) => !i.feature || featureEnabled(i.feature, user?.id));
+          const items = g.items.filter((i) => (!i.feature || featureEnabled(i.feature, user?.id)) && (i.url !== "/activity" || isAdmin));
           if (items.length === 0) return null;
           return (
           <SidebarGroup key={g.label}>
@@ -259,7 +259,17 @@ export function AppSidebar() {
         )}
       </SidebarContent>
       <SidebarFooter className="p-3">
-        {isAdmin && (
+        {impersonatorId && (
+          <SidebarMenuButton
+            onClick={() => { exitImpersonation(); go("/admin"); }}
+            className="bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"
+            title="Return to Admin Panel"
+          >
+            <Shield className="h-4 w-4" />
+            {!collapsed && <span>Return to Admin Panel</span>}
+          </SidebarMenuButton>
+        )}
+        {isAdmin && !impersonatorId && (
           <SidebarMenuButton
             onClick={() => go("/admin")}
             className="bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"

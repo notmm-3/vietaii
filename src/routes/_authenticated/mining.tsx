@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,8 @@ import { useStore, type MiningPlan } from "@/lib/store";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
 import { PurchaseDialog } from "@/components/purchase-dialog";
+import { ActiveServicesCarousel, type CarouselServiceItem } from "@/components/active-services-carousel";
+import { ServiceAccessDialog, ServiceRestrictedBanner } from "@/components/service-access-dialog";
 import { Cpu, Zap, Server, Flame, Users, Wrench, Gem } from "lucide-react";
 import miningFarm from "@/assets/mining-farm.jpg";
 
@@ -29,15 +31,40 @@ function MiningPage() {
   const allContracts = useStore((s) => s.miningContracts);
   const startMining = useStore((s) => s.startMining);
   const stopMining = useStore((s) => s.stopMining);
-
-  const contracts = allContracts.filter((c) => c.userId === user.id);
-  const active = contracts.filter((c) => c.active);
-  const totalMined = contracts.reduce((s, c) => s + c.mined, 0);
-  const totalInvested = active.reduce((s, c) => s + c.invested, 0);
+  const canAccessService = useStore((s) => s.canAccessService);
+  const serviceLockStatus = useStore((s) => s.serviceLockStatus);
+  const access = canAccessService("mining", user.id);
+  const [restrictedOpen, setRestrictedOpen] = useState(false);
+  useEffect(() => {
+    if (!access.allowed) setRestrictedOpen(true);
+  }, [access.allowed]);
 
   const cryptoPlans = plans.filter((p) => p.active && p.kind !== "gold");
   const cryptoPlanIds = new Set(plans.filter((p) => p.kind !== "gold").map((p) => p.id));
-  const myContracts = contracts.filter((c) => cryptoPlanIds.has(c.planId));
+  const myContracts = allContracts.filter((c) => c.userId === user.id && cryptoPlanIds.has(c.planId));
+  const active = myContracts.filter((c) => c.active);
+  const closed = myContracts.filter((c) => !c.active);
+  const totalMined = myContracts.reduce((s, c) => s + c.mined, 0);
+  const totalInvested = active.reduce((s, c) => s + c.invested, 0);
+
+  const carouselItems: CarouselServiceItem[] = active.map((c) => {
+    const plan = plans.find((p) => p.id === c.planId);
+    const days = (Date.now() - new Date(c.startedAt).getTime()) / 86400000;
+    const pct = Math.min(100, (days / (plan?.durationDays ?? 30)) * 100);
+    return {
+      id: c.id,
+      title: `${plan?.name ?? "Mining Rig"} · ${c.units} unit(s)`,
+      subtitle: `${plan?.hashrate ?? ""} · ${plan?.coin ?? "BTC"} · Started ${new Date(c.startedAt).toLocaleDateString()}`,
+      invested: c.invested,
+      profitLabel: "Mined",
+      profit: c.mined,
+      paused: c.paused,
+      progressPct: pct,
+      progressCaption: `Term (${plan?.durationDays ?? 30}d)`,
+      lockStatus: serviceLockStatus("mining", c.startedAt),
+      stopLabel: "Stop & Collect",
+    };
+  });
 
   return (
     <div className="space-y-6">
@@ -50,6 +77,14 @@ function MiningPage() {
         </div>
       </Card>
 
+      {!access.allowed && (
+        <ServiceRestrictedBanner
+          serviceLabel="Cloud Mining"
+          reason={access.reason}
+          onOpenPopup={() => setRestrictedOpen(true)}
+        />
+      )}
+
       <div className="grid gap-4 md:grid-cols-4">
         <Stat label="Active Contracts" value={String(active.length)} icon={Server} />
         <Stat label="Hashrate Invested" value={fmtUsd(totalInvested)} icon={Cpu} />
@@ -57,49 +92,67 @@ function MiningPage() {
         <Stat label="Avg Daily ROI" value={`${(plans.reduce((s, p) => s + p.dailyRoi, 0) / Math.max(1, plans.length)).toFixed(2)}%`} icon={Zap} tone="warning" />
       </div>
 
+      <ActiveServicesCarousel
+        heading="Active Mining Rigs"
+        subheading="Swipe across active contracts to inspect mined rewards or stop and collect."
+        items={carouselItems}
+        onStop={(id) => {
+          const res = stopMining(id);
+          if (res.forfeited && res.forfeitedProfit > 0) {
+            toast.warning(`Mining stopped early — ${fmtUsd(res.forfeitedProfit)} mined reward forfeited, ${fmtUsd(res.returned)} principal returned.`);
+          } else {
+            toast.success("Contract closed, funds returned");
+          }
+        }}
+      />
+
       <div>
         <h2 className="mb-1 font-[Space_Grotesk] text-xl font-bold tracking-tight">Mining Plans</h2>
         <p className="mb-3 text-sm text-muted-foreground">Institutional-grade rigs with audited uptime. Choose a plan, pick your unit count, and start earning the same day. Looking for bullion instead? Visit the Gold Mining page.</p>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {cryptoPlans.map((p) => <PlanCard key={p.id} plan={p} onBuy={startMining} />)}
+          {cryptoPlans.map((p) => (
+            <PlanCard
+              key={p.id}
+              plan={p}
+              onBuy={startMining}
+              allowed={access.allowed}
+              onBlocked={() => setRestrictedOpen(true)}
+            />
+          ))}
         </div>
       </div>
 
-      <div>
-        <h2 className="mb-3 font-[Space_Grotesk] text-xl font-bold">My Mining Rigs</h2>
-        <Card className="glass-card p-5">
-          {myContracts.length === 0 && <div className="py-8 text-center text-sm text-muted-foreground">No mining contracts yet. Pick a plan above to start.</div>}
-          <div className="space-y-3">
-            {myContracts.map((c) => {
-              const plan = plans.find((p) => p.id === c.planId);
-              const days = (Date.now() - new Date(c.startedAt).getTime()) / 86400000;
-              const pct = Math.min(100, (days / (plan?.durationDays ?? 30)) * 100);
-              return (
-                <div key={c.id} className="rounded-xl border border-border/50 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+      {closed.length > 0 && (
+        <div>
+          <h2 className="mb-3 font-[Space_Grotesk] text-lg font-semibold">Closed Mining Contracts</h2>
+          <Card className="glass-card p-4">
+            <div className="space-y-2.5">
+              {closed.map((c) => {
+                const plan = plans.find((p) => p.id === c.planId);
+                return (
+                  <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/50 p-3 text-sm">
                     <div>
-                      <div className="font-semibold">{plan?.name ?? "Rig"} · {c.units} unit(s)</div>
-                      <div className="text-xs text-muted-foreground">{plan?.hashrate} · {plan?.coin} · started {new Date(c.startedAt).toLocaleDateString()}</div>
+                      <div className="font-medium">{plan?.name ?? "Rig"} · {c.units} unit(s)</div>
+                      <div className="text-xs text-muted-foreground">Started {new Date(c.startedAt).toLocaleDateString()}</div>
                     </div>
-                    <div className="text-right">
-                      <div className="text-xs text-muted-foreground">Mined</div>
-                      <div className="font-semibold text-success">{fmtUsd(c.mined)}</div>
+                    <div className="flex items-center gap-4 text-xs tabular-nums">
+                      <span>Invested <strong className="text-foreground">{fmtUsd(c.invested)}</strong></span>
+                      <span>Credited <strong className="text-success">{fmtUsd(c.mined)}</strong></span>
+                      <Badge variant="outline">Closed</Badge>
                     </div>
-                    <div className="text-right">
-                      <div className="text-xs text-muted-foreground">Invested</div>
-                      <div className="font-semibold">{fmtUsd(c.invested)}</div>
-                    </div>
-                    {c.active
-                      ? <Button variant="outline" onClick={() => { stopMining(c.id); toast.success("Contract closed, funds returned"); }}>Stop & Collect</Button>
-                      : <Badge variant="outline">Closed</Badge>}
                   </div>
-                  <Progress value={pct} className="mt-3 h-1.5" />
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      </div>
+                );
+              })}
+            </div>
+          </Card>
+        </div>
+      )}
+      <ServiceAccessDialog
+        open={restrictedOpen}
+        onOpenChange={setRestrictedOpen}
+        serviceLabel="Cloud Mining"
+        reason={access.reason}
+      />
     </div>
   );
 }
@@ -116,7 +169,19 @@ function Stat({ label, value, icon: Icon, tone = "primary" }: { label: string; v
   );
 }
 
-function PlanCard({ plan: p, onBuy, gold }: { plan: MiningPlan; onBuy: (planId: string, units: number) => { ok: boolean; error?: string }; gold?: boolean }) {
+function PlanCard({
+  plan: p,
+  onBuy,
+  gold,
+  allowed,
+  onBlocked,
+}: {
+  plan: MiningPlan;
+  onBuy: (planId: string, units: number) => { ok: boolean; error?: string };
+  gold?: boolean;
+  allowed: boolean;
+  onBlocked: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [units, setUnits] = useState(1);
   const total = p.pricePerUnit * Math.max(1, units || 1);
@@ -139,7 +204,7 @@ function PlanCard({ plan: p, onBuy, gold }: { plan: MiningPlan; onBuy: (planId: 
         <div><div className="text-xs text-muted-foreground">Daily</div><div className="font-semibold text-success">{fmtUsd((p.pricePerUnit * p.dailyRoi) / 100)}</div></div>
         <div><div className="text-xs text-muted-foreground">Duration</div><div className="font-semibold">{p.durationDays}d</div></div>
       </div>
-      <Button className="mt-4 w-full gradient-primary text-primary-foreground" onClick={() => setOpen(true)}>Start Mining</Button>
+      <Button className="mt-4 w-full gradient-primary text-primary-foreground" onClick={() => (allowed ? setOpen(true) : onBlocked())}>Start Mining</Button>
       <PurchaseDialog
         open={open}
         onOpenChange={setOpen}

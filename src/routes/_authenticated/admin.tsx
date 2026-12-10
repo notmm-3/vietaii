@@ -17,12 +17,12 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { loadCloudReviews } from "@/lib/reviews-cloud";
-import { useStore, computeWalletStats, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey, type LoanRatePeriod, type CryptoTx, LOAN_PERIOD_DAYS } from "@/lib/store";
+import { useStore, computeWalletStats, COINS, COIN_RATES, COIN_CATALOG, ALL_NETWORKS, ALL_SERVICE_KEYS, DEFAULT_TX_TYPES, PROFIT_SOURCES, type FeatureKey, type LoanRatePeriod, type CryptoTx, type ServiceAccessKey, type User, LOAN_PERIOD_DAYS } from "@/lib/store";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { fmtUsd } from "@/lib/prices";
 import { toast } from "sonner";
-import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug, Link2, Mail , Send, Gift, Loader2 } from "lucide-react";
+import { Users, Bot, Zap, Copy, Receipt, Bell, ShieldCheck, ShieldOff, Plus, Trash2, Cpu, Star, Sparkles, PieChart, ArrowDownUp, Settings, Fingerprint, TicketPercent, Banknote, MessagesSquare, Wallet, QrCode, Power, LogIn, Plug, Link2, Mail, Send, Gift, Loader2, ChevronDown, ChevronUp, Phone, TrendingUp, Pause, Play, Lock, Unplug, Check, Newspaper } from "lucide-react";
 import { AdminRightsTab, AutoTradeTab } from "@/components/admin-control";
 import { MenuTagsTab } from "@/components/admin-menu-tags";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -32,9 +32,19 @@ import { ClaimFundsTab } from "@/components/admin-claim-funds";
 import { AdminKycTab } from "@/components/admin-kyc";
 import { WelcomeBonusTab } from "@/components/admin-welcome-bonus";
 import { TopStoriesTab } from "@/components/admin-top-stories";
+import { NewslettersTab } from "@/components/admin-newsletters";
 import { ExchangeRatesTab } from "@/components/admin-exchange-rates";
 import { AdminSearch } from "@/components/admin-search";
-import { getServiceLimit, saveServiceLimit } from "@/lib/admin-control.functions";
+import {
+  DEFAULT_ADMIN_NOTIFICATIONS,
+  getAdminNotificationSettings,
+  getContactInfo,
+  getServiceLimit,
+  saveAdminNotificationSettings,
+  saveContactInfo,
+  saveServiceLimit,
+  type AdminNotificationConfig,
+} from "@/lib/admin-control.functions";
 import { AgentsTab } from "@/components/admin-agents";
 import { AccountNoticesTab } from "@/components/admin-account-notices";
 import { AccountAvailabilityButton } from "@/components/account-availability";
@@ -95,6 +105,7 @@ const SECTIONS: { group: string; items: { id: string; label: string; icon: any; 
   { group: "Engagement", items: [
     { id: "spin", label: "Spin & Win", icon: TicketPercent, render: () => <SpinTab /> },
     { id: "reviews", label: "Reviews", icon: Star, render: () => <ReviewsTab /> },
+    { id: "newsletters", label: "Newsletters", icon: Newspaper, render: () => <NewslettersTab /> },
     { id: "notifs", label: "Notifications", icon: Bell, render: () => <NotifsTab /> },
     { id: "activity", label: "Account Activity", icon: MessagesSquare, render: () => <ActivityFeed all /> },
     { id: "support", label: "Support Inbox", icon: MessagesSquare, render: () => <><AdminSupportInbox /><div className="mt-6 text-sm font-semibold text-muted-foreground">Support tickets (this device)</div><SupportTab /></> },
@@ -234,8 +245,729 @@ function StatsRow() {
   );
 }
 
-function UsersTab() {
-  const users = useStore((s) => s.users);
+function ServiceStatusActions({
+  kind,
+  id,
+  active,
+  paused,
+  label,
+}: {
+  kind: "bot" | "copy" | "mining" | "investment" | "signal";
+  id: string;
+  active: boolean;
+  paused?: boolean;
+  label: string;
+}) {
+  const pauseServiceItem = useStore((s) => s.pauseServiceItem);
+  const disconnectServiceItem = useStore((s) => s.disconnectServiceItem);
+
+  if (!active) {
+    return (
+      <Badge variant="outline" className="text-muted-foreground">
+        Closed
+      </Badge>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Badge
+        variant="outline"
+        className={
+          paused
+            ? "border-warning/40 bg-warning/10 text-warning"
+            : "border-success/40 bg-success/10 text-success"
+        }
+      >
+        {paused ? "Paused" : "Active"}
+      </Badge>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-7 px-2 text-xs"
+        onClick={() => {
+          pauseServiceItem(kind, id, !paused);
+          toast.success(`${label} ${paused ? "enabled" : "paused"}`);
+        }}
+      >
+        {paused ? (
+          <>
+            <Play className="mr-1 h-3 w-3 text-success" /> Enable
+          </>
+        ) : (
+          <>
+            <Pause className="mr-1 h-3 w-3 text-warning" /> Pause
+          </>
+        )}
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-7 border-destructive/40 px-2 text-xs text-destructive hover:bg-destructive/10"
+        onClick={() => {
+          if (!window.confirm(`Disconnect ${label}? Any active capital and accumulated profits will be settled to the user's balance.`)) return;
+          disconnectServiceItem(kind, id);
+          toast.success(`${label} disconnected`);
+        }}
+      >
+        <Unplug className="mr-1 h-3 w-3" /> Disconnect
+      </Button>
+    </div>
+  );
+}
+
+function ServiceAccessButton({ user }: { user: User }) {
+  const setUserServiceAccess = useStore((s) => s.setUserServiceAccess);
+  const setUserServiceReason = useStore((s) => s.setUserServiceReason);
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState(user.serviceBlockedReason ?? "");
+  const disabledSet = new Set<ServiceAccessKey>(user.disabledServices ?? []);
+
+  useEffect(() => {
+    setReason(user.serviceBlockedReason ?? "");
+  }, [user.serviceBlockedReason]);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline" className={disabledSet.size > 0 ? "border-warning/40 text-warning hover:bg-warning/10" : ""}>
+          <Lock className="mr-1.5 h-3.5 w-3.5" />
+          Service Access
+          {disabledSet.size > 0 && (
+            <Badge className="ml-1.5 bg-warning/20 text-warning px-1.5 py-0 text-[10px]">
+              {disabledSet.size} off
+            </Badge>
+          )}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[88vh] max-w-lg overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Service Access — {user.fullName}</DialogTitle>
+        </DialogHeader>
+        <p className="text-xs text-muted-foreground">
+          Control which investment services {user.email} can open or start. Disabled services display a custom restriction dialog on the user&apos;s screen.
+        </p>
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-success/40 text-success hover:bg-success/10"
+            onClick={() => {
+              setUserServiceAccess(user.id, "all", true);
+              toast.success(`All services enabled for ${user.fullName}`);
+            }}
+          >
+            Enable All
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-destructive/40 text-destructive hover:bg-destructive/10"
+            onClick={() => {
+              setUserServiceAccess(user.id, "all", false, reason);
+              toast.success(`All services disabled for ${user.fullName}`);
+            }}
+          >
+            Disable All
+          </Button>
+        </div>
+
+        <div className="space-y-2">
+          {ALL_SERVICE_KEYS.map((svc) => {
+            const enabled = !disabledSet.has(svc.key);
+            return (
+              <label
+                key={svc.key}
+                className="flex items-center justify-between rounded-lg border border-border/50 p-3 text-sm"
+              >
+                <div>
+                  <div className="font-medium">{svc.label}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {enabled ? "User can access and activate" : "Restricted — shows access popup"}
+                  </div>
+                </div>
+                <Switch
+                  checked={enabled}
+                  onCheckedChange={(v) => {
+                    setUserServiceAccess(user.id, svc.key, v, reason);
+                    toast.success(`${svc.label} ${v ? "enabled" : "disabled"} for ${user.fullName}`);
+                  }}
+                />
+              </label>
+            );
+          })}
+        </div>
+
+        <div className="space-y-2 border-t border-border/50 pt-3">
+          <Label className="text-xs">Custom Restriction Message (shown in user popup)</Label>
+          <Textarea
+            rows={3}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="e.g. Complete tier-2 verification or contact your account manager to unlock this service."
+          />
+          <Button
+            size="sm"
+            className="gradient-primary text-primary-foreground"
+            onClick={() => {
+              setUserServiceReason(user.id, reason.trim());
+              toast.success("Restriction message updated");
+            }}
+          >
+            Save Restriction Message
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type InspectorServiceTab =
+  | "all"
+  | "bots"
+  | "copy"
+  | "mining"
+  | "plans"
+  | "signals";
+
+function UserInvestmentsInspector({
+  userId,
+  expanded,
+  onExpandedChange,
+  serviceTab,
+  onServiceTabChange,
+}: {
+  userId: string;
+  expanded: boolean;
+  onExpandedChange: (next: boolean) => void;
+  serviceTab: InspectorServiceTab;
+  onServiceTabChange: (tab: InspectorServiceTab) => void;
+}) {
+  const [openGroups, setOpenGroups] = useState<Record<Exclude<InspectorServiceTab, "all">, boolean>>({
+    bots: true,
+    copy: true,
+    mining: true,
+    plans: true,
+    signals: true,
+  });
+
+  const botActivations = useStore((s) => s.botActivations).filter((a) => a.userId === userId);
+  const copyPositions = useStore((s) => s.copyPositions).filter((p) => p.userId === userId);
+  const miningContracts = useStore((s) => s.miningContracts).filter((c) => c.userId === userId);
+  const investments = useStore((s) => s.investments).filter((iv) => iv.userId === userId);
+  const signalSubs = useStore((s) => s.signalSubs).filter((sub) => sub.userId === userId);
+  const bots = useStore((s) => s.bots);
+  const traders = useStore((s) => s.traders);
+  const miningPlans = useStore((s) => s.miningPlans);
+  const investmentPlans = useStore((s) => s.investmentPlans);
+  const signals = useStore((s) => s.signals);
+
+  const activeCount =
+    botActivations.filter((a) => a.active).length +
+    copyPositions.filter((p) => p.active).length +
+    miningContracts.filter((c) => c.active).length +
+    investments.filter((i) => i.active).length +
+    signalSubs.filter((s) => s.active).length;
+  const totalCount =
+    botActivations.length +
+    copyPositions.length +
+    miningContracts.length +
+    investments.length +
+    signalSubs.length;
+
+  const tabs: {
+    key: InspectorServiceTab;
+    label: string;
+    total: number;
+    active: number;
+  }[] = [
+    { key: "all", label: "All Services", total: totalCount, active: activeCount },
+    {
+      key: "bots",
+      label: "AI Bots",
+      total: botActivations.length,
+      active: botActivations.filter((a) => a.active).length,
+    },
+    {
+      key: "copy",
+      label: "Copy Trading",
+      total: copyPositions.length,
+      active: copyPositions.filter((p) => p.active).length,
+    },
+    {
+      key: "mining",
+      label: "Mining & Gold",
+      total: miningContracts.length,
+      active: miningContracts.filter((c) => c.active).length,
+    },
+    {
+      key: "plans",
+      label: "Investment Plans",
+      total: investments.length,
+      active: investments.filter((i) => i.active).length,
+    },
+    {
+      key: "signals",
+      label: "Signals",
+      total: signalSubs.length,
+      active: signalSubs.filter((s) => s.active).length,
+    },
+  ];
+
+  const toggleGroup = (key: Exclude<InspectorServiceTab, "all">) =>
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const setAllGroups = (open: boolean) =>
+    setOpenGroups({
+      bots: open,
+      copy: open,
+      mining: open,
+      plans: open,
+      signals: open,
+    });
+
+  const anyGroupCollapsed = Object.values(openGroups).some((v) => !v);
+
+  const selectService = (key: InspectorServiceTab) => {
+    onServiceTabChange(key);
+    if (!expanded) onExpandedChange(true);
+    if (key !== "all") {
+      setOpenGroups((prev) => ({ ...prev, [key]: true }));
+    }
+  };
+
+  const showGroup = (key: Exclude<InspectorServiceTab, "all">, count: number) => {
+    if (serviceTab === "all") return count > 0;
+    return serviceTab === key;
+  };
+
+  const renderSectionHeader = (
+    key: Exclude<InspectorServiceTab, "all">,
+    title: string,
+    total: number,
+    active: number,
+  ) => {
+    const isOpen = serviceTab !== "all" || openGroups[key];
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          if (serviceTab === "all") toggleGroup(key);
+          else onServiceTabChange("all");
+        }}
+        className="flex w-full items-center justify-between rounded-md bg-muted/30 px-2.5 py-1.5 text-left transition-colors hover:bg-muted/50"
+      >
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-foreground">{title}</span>
+          <span className="text-[11px] tabular-nums text-muted-foreground">
+            {active} active · {total} total
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+          {serviceTab === "all" ? (
+            <>
+              {isOpen ? "Collapse" : "Expand"}
+              {isOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </>
+          ) : (
+            "Show all"
+          )}
+        </span>
+      </button>
+    );
+  };
+
+  return (
+    <div className="border-t border-border/40 pt-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
+        <button
+          type="button"
+          onClick={() => onExpandedChange(!expanded)}
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left text-xs"
+        >
+          <TrendingUp className="h-3.5 w-3.5 shrink-0 text-primary" />
+          <span className="font-semibold text-foreground">
+            Member Services &amp; Investments
+          </span>
+          <span className="tabular-nums text-muted-foreground">
+            {activeCount} active · {totalCount} total
+          </span>
+        </button>
+
+        <div className="flex items-center gap-1.5">
+          {expanded && serviceTab === "all" && totalCount > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+              onClick={() => setAllGroups(anyGroupCollapsed)}
+            >
+              {anyGroupCollapsed ? "Expand all" : "Collapse all"}
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 px-2.5 text-xs whitespace-nowrap"
+            onClick={() => onExpandedChange(!expanded)}
+          >
+            {expanded ? (
+              <>
+                <ChevronUp className="mr-1 h-3.5 w-3.5" />
+                Collapse
+              </>
+            ) : (
+              <>
+                <ChevronDown className="mr-1 h-3.5 w-3.5" />
+                Expand
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {/* Service Switcher Strip */}
+      <div className="mt-2 flex flex-wrap items-center gap-1 rounded-lg border border-border/40 bg-background/50 p-1">
+        {tabs.map((tab) => {
+          const isActiveTab = expanded && serviceTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => selectService(tab.key)}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                isActiveTab
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`tabular-nums text-[11px] ${
+                  isActiveTab ? "text-primary-foreground/85" : "text-muted-foreground"
+                }`}
+              >
+                ({tab.active > 0 ? `${tab.active}/${tab.total}` : tab.total})
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {expanded && (
+        <div className="mt-2 space-y-2.5 rounded-lg border border-border/40 bg-background/40 p-3 text-xs">
+          {totalCount === 0 ? (
+            <div className="py-3 text-center text-muted-foreground">
+              No AI bots, copy trading, mining/gold, investment plans, or signal contracts for this member yet.
+            </div>
+          ) : (
+            <>
+              {showGroup("bots", botActivations.length) && (
+                <div className="space-y-1.5">
+                  {renderSectionHeader(
+                    "bots",
+                    "AI Trading Bots",
+                    botActivations.length,
+                    botActivations.filter((a) => a.active).length,
+                  )}
+                  {(serviceTab !== "all" || openGroups.bots) &&
+                    (botActivations.length === 0 ? (
+                      <div className="px-2 py-2 text-muted-foreground">
+                        No AI bot positions for this member.
+                      </div>
+                    ) : (
+                      botActivations.map((a) => {
+                        const bot = bots.find((b) => b.id === a.botId);
+                        return (
+                          <div
+                            key={a.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/40 px-2.5 py-2"
+                          >
+                            <div>
+                              <span className="font-medium text-foreground">
+                                {bot?.name ?? a.botId}
+                              </span>
+                              <span className="ml-2 tabular-nums text-muted-foreground">
+                                {new Date(a.activatedAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                              <span>
+                                Invested: <strong>{fmtUsd(a.invested)}</strong>
+                              </span>
+                              <span className="text-success">
+                                Earnings: <strong>+{fmtUsd(a.earnings)}</strong>
+                              </span>
+                              <ServiceStatusActions
+                                kind="bot"
+                                id={a.id}
+                                active={a.active}
+                                paused={a.paused}
+                                label={bot?.name ?? "AI Bot"}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })
+                    ))}
+                </div>
+              )}
+
+              {showGroup("copy", copyPositions.length) && (
+                <div className="space-y-1.5">
+                  {renderSectionHeader(
+                    "copy",
+                    "Copy Trading",
+                    copyPositions.length,
+                    copyPositions.filter((p) => p.active).length,
+                  )}
+                  {(serviceTab !== "all" || openGroups.copy) &&
+                    (copyPositions.length === 0 ? (
+                      <div className="px-2 py-2 text-muted-foreground">
+                        No copy trading positions for this member.
+                      </div>
+                    ) : (
+                      copyPositions.map((p) => {
+                        const trader = traders.find((t) => t.id === p.traderId);
+                        const pnl = p.currentValue - p.invested;
+                        return (
+                          <div
+                            key={p.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/40 px-2.5 py-2"
+                          >
+                            <div>
+                              <span className="font-medium text-foreground">
+                                {trader?.name ?? p.traderId}
+                              </span>
+                              {trader?.strategy && (
+                                <span className="ml-1.5 text-muted-foreground">
+                                  ({trader.strategy})
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                              <span>
+                                Allocated: <strong>{fmtUsd(p.invested)}</strong>
+                              </span>
+                              <span>
+                                Value: <strong>{fmtUsd(p.currentValue)}</strong>
+                              </span>
+                              <span
+                                className={
+                                  pnl >= 0 ? "text-success" : "text-destructive"
+                                }
+                              >
+                                P&amp;L:{" "}
+                                <strong>
+                                  {pnl >= 0 ? "+" : ""}
+                                  {fmtUsd(pnl)}
+                                </strong>
+                              </span>
+                              <ServiceStatusActions
+                                kind="copy"
+                                id={p.id}
+                                active={p.active}
+                                paused={p.paused}
+                                label={trader?.name ?? "Copy Position"}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })
+                    ))}
+                </div>
+              )}
+
+              {showGroup("mining", miningContracts.length) && (
+                <div className="space-y-1.5">
+                  {renderSectionHeader(
+                    "mining",
+                    "Mining & Gold Contracts",
+                    miningContracts.length,
+                    miningContracts.filter((c) => c.active).length,
+                  )}
+                  {(serviceTab !== "all" || openGroups.mining) &&
+                    (miningContracts.length === 0 ? (
+                      <div className="px-2 py-2 text-muted-foreground">
+                        No mining or gold contracts for this member.
+                      </div>
+                    ) : (
+                      miningContracts.map((c) => {
+                        const plan = miningPlans.find((m) => m.id === c.planId);
+                        const daysActive = Math.max(
+                          1,
+                          Math.floor(
+                            (Date.now() - new Date(c.startedAt).getTime()) /
+                              86_400_000,
+                          ),
+                        );
+                        return (
+                          <div
+                            key={c.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/40 px-2.5 py-2"
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`font-semibold ${
+                                  plan?.kind === "gold"
+                                    ? "text-warning"
+                                    : "text-primary"
+                                }`}
+                              >
+                                {plan?.kind === "gold" ? "GOLD" : "CRYPTO"}
+                              </span>
+                              <span className="text-muted-foreground">·</span>
+                              <span className="font-medium text-foreground">
+                                {plan?.name ?? c.planId}
+                              </span>
+                              <span className="text-muted-foreground">
+                                · {plan?.coin ?? ""}{" "}
+                                {plan?.equipment ? `(${plan.equipment})` : ""} ·{" "}
+                                {c.units} unit{c.units === 1 ? "" : "s"}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                              <span>
+                                Invested: <strong>{fmtUsd(c.invested)}</strong>
+                              </span>
+                              <span className="text-success">
+                                Mined: <strong>+{fmtUsd(c.mined)}</strong>
+                              </span>
+                              <span className="text-muted-foreground">
+                                {daysActive}d active
+                              </span>
+                              <ServiceStatusActions
+                                kind="mining"
+                                id={c.id}
+                                active={c.active}
+                                paused={c.paused}
+                                label={plan?.name ?? "Mining Contract"}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })
+                    ))}
+                </div>
+              )}
+
+              {showGroup("plans", investments.length) && (
+                <div className="space-y-1.5">
+                  {renderSectionHeader(
+                    "plans",
+                    "Investment Plans",
+                    investments.length,
+                    investments.filter((i) => i.active).length,
+                  )}
+                  {(serviceTab !== "all" || openGroups.plans) &&
+                    (investments.length === 0 ? (
+                      <div className="px-2 py-2 text-muted-foreground">
+                        No managed investment plans for this member.
+                      </div>
+                    ) : (
+                      investments.map((iv) => {
+                        const plan = investmentPlans.find(
+                          (p) => p.id === iv.planId,
+                        );
+                        return (
+                          <div
+                            key={iv.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/40 px-2.5 py-2"
+                          >
+                            <div>
+                              <span className="font-medium text-foreground">
+                                {plan?.name ?? iv.planId}
+                              </span>
+                              <span className="ml-2 tabular-nums text-muted-foreground">
+                                {new Date(iv.startedAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 tabular-nums">
+                              <span>
+                                Invested: <strong>{fmtUsd(iv.amount)}</strong>
+                              </span>
+                              <span className="text-success">
+                                Profit: <strong>+{fmtUsd(iv.earnings)}</strong>
+                              </span>
+                              <ServiceStatusActions
+                                kind="investment"
+                                id={iv.id}
+                                active={iv.active}
+                                paused={iv.paused}
+                                label={plan?.name ?? "Investment"}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })
+                    ))}
+                </div>
+              )}
+
+              {showGroup("signals", signalSubs.length) && (
+                <div className="space-y-1.5">
+                  {renderSectionHeader(
+                    "signals",
+                    "Signal Subscriptions",
+                    signalSubs.length,
+                    signalSubs.filter((s) => s.active).length,
+                  )}
+                  {(serviceTab !== "all" || openGroups.signals) &&
+                    (signalSubs.length === 0 ? (
+                      <div className="px-2 py-2 text-muted-foreground">
+                        No signal subscriptions for this member.
+                      </div>
+                    ) : (
+                      signalSubs.map((sub) => {
+                        const sig = signals.find((s) => s.id === sub.signalId);
+                        return (
+                          <div
+                            key={sub.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/40 px-2.5 py-2"
+                          >
+                            <div>
+                              <span className="font-medium text-foreground">
+                                {sig?.name ?? sub.signalId}
+                              </span>
+                              <span className="ml-2 tabular-nums text-muted-foreground">
+                                {new Date(sub.startedAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <ServiceStatusActions
+                              kind="signal"
+                              id={sub.id}
+                              active={sub.active}
+                              paused={sub.paused}
+                              label={sig?.name ?? "Signal"}
+                            />
+                          </div>
+                        );
+                      })
+                    ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UserMemberRow({
+  u,
+  isSelf,
+}: {
+  u: User;
+  isSelf: boolean;
+}) {
   const wallets = useStore((s) => s.wallets);
   const cryptoWallets = useStore((s) => s.cryptoWallets);
   const setSuspended = useStore((s) => s.setSuspended);
@@ -243,65 +975,212 @@ function UsersTab() {
   const setUserFeature = useStore((s) => s.setUserFeature);
   const loginAsUser = useStore((s) => s.loginAsUser);
   const navigate = useNavigate();
+
+  const [servicesExpanded, setServicesExpanded] = useState(false);
+  const [serviceTab, setServiceTab] = useState<InspectorServiceTab>("all");
+
+  const cryptoUsd = Object.entries(cryptoWallets[u.id] ?? {}).reduce(
+    (s, [c, amt]) => s + amt * (COIN_RATES[c] ?? 0),
+    0,
+  );
+  const totals = computeWalletStats(useStore.getState(), u.id, wallets[u.id]);
+
+  return (
+    <div className="space-y-3 rounded-lg border border-border/40 p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-[180px]">
+          <div className="font-medium">{u.fullName}</div>
+          <div className="text-xs text-muted-foreground">{u.email}</div>
+          <div className="mt-1 flex flex-wrap gap-1">
+            <Badge variant="outline" className={u.role === "admin" ? "text-primary" : ""}>
+              {u.role}
+            </Badge>
+            {u.suspended && (
+              <Badge
+                variant="outline"
+                className="border-destructive/40 bg-destructive/15 font-semibold text-destructive"
+              >
+                Blocked
+              </Badge>
+            )}
+            {u.verified && (
+              <Badge variant="outline" className="text-success">
+                verified
+              </Badge>
+            )}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">Trading balance</div>
+          <AdminBalanceEditor
+            userId={u.id}
+            value={fmtUsd(wallets[u.id]?.balance ?? 0)}
+          />
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">Profit</div>
+          <AdminBalanceEditor
+            userId={u.id}
+            initialTarget="profit"
+            value={fmtUsd(totals.totalProfit)}
+          />
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">Crypto Vault</div>
+          <AdminBalanceEditor
+            userId={u.id}
+            initialTarget="crypto"
+            value={fmtUsd(cryptoUsd)}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <FundDialog userId={u.id} />
+        <AssignProductDialog userId={u.id} />
+        <AdminBalanceEditor userId={u.id} />
+        <AccountAvailabilityButton userId={u.id} />
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setVerified(u.id, !u.verified)}
+        >
+          <ShieldCheck className="mr-1 h-3.5 w-3.5" />
+          {u.verified ? "Unverify" : "Verify"}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={isSelf}
+          className={
+            u.suspended
+              ? "border-success/40 text-success hover:bg-success/10"
+              : "border-destructive/40 text-destructive hover:bg-destructive/10"
+          }
+          onClick={() => {
+            if (isSelf) {
+              toast.error("You cannot block your own account");
+              return;
+            }
+            setSuspended(u.id, !u.suspended);
+            toast.success(u.suspended ? "Account unblocked" : "Account blocked");
+          }}
+        >
+          {u.suspended ? (
+            <>
+              <ShieldCheck className="mr-1 h-3.5 w-3.5" />
+              Unblock account
+            </>
+          ) : (
+            <>
+              <ShieldOff className="mr-1 h-3.5 w-3.5" />
+              Block account
+            </>
+          )}
+        </Button>
+        {u.role !== "admin" && <DeleteUserButton userId={u.id} name={u.fullName} />}
+        {!isSelf && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              const r = loginAsUser(u.id);
+              if (!r.ok) {
+                toast.error(r.error!);
+                return;
+              }
+              toast.success(`Silently viewing ${u.fullName} (no notice sent)`);
+              navigate({ to: "/dashboard" });
+            }}
+          >
+            <LogIn className="mr-1 h-3.5 w-3.5" />
+            Access silently
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant={servicesExpanded ? "default" : "outline"}
+          className={
+            servicesExpanded
+              ? "gradient-primary text-primary-foreground whitespace-nowrap"
+              : "whitespace-nowrap"
+          }
+          onClick={() => setServicesExpanded((v) => !v)}
+        >
+          <TrendingUp className="mr-1 h-3.5 w-3.5" />
+          {servicesExpanded ? "Collapse Services" : "Expand Services"}
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4 border-t border-border/40 pt-2 text-xs">
+        <label className="flex items-center gap-2">
+          <Switch
+            checked={u.cryptoWalletEnabled ?? false}
+            onCheckedChange={(v) => {
+              setUserFeature(u.id, "cryptoWallet", v);
+              toast.success(
+                `Crypto wallet ${v ? "enabled" : "disabled"} for ${u.fullName}`,
+              );
+            }}
+          />
+          Crypto wallet
+        </label>
+        <label className="flex items-center gap-2">
+          <Switch
+            checked={u.spinEnabled ?? false}
+            onCheckedChange={(v) => {
+              setUserFeature(u.id, "spin", v);
+              toast.success(
+                `Spin & Win ${v ? "enabled" : "disabled"} for ${u.fullName}`,
+              );
+            }}
+          />
+          Spin &amp; Win
+        </label>
+        <div className="ml-auto">
+          <ServiceAccessButton user={u} />
+        </div>
+      </div>
+
+      <UserInvestmentsInspector
+        userId={u.id}
+        expanded={servicesExpanded}
+        onExpandedChange={setServicesExpanded}
+        serviceTab={serviceTab}
+        onServiceTabChange={setServiceTab}
+      />
+    </div>
+  );
+}
+
+function UsersTab() {
+  const users = useStore((s) => s.users);
+  const currentUser = useStore((s) => s.currentUser());
   const [q, setQ] = useState("");
-  // Only real saved accounts; hides leftover local placeholder accounts.
-  const list = users.filter((u) => isCloudId(u.id)).filter((u) => u.email.toLowerCase().includes(q.toLowerCase()) || u.fullName.toLowerCase().includes(q.toLowerCase()));
+  const list = users
+    .filter((u) => isCloudId(u.id) || (u.id !== "demo-seed" && u.id !== "admin-seed"))
+    .filter(
+      (u) =>
+        u.email.toLowerCase().includes(q.toLowerCase()) ||
+        u.fullName.toLowerCase().includes(q.toLowerCase()),
+    );
 
   return (
     <Card className="glass-card p-4">
-      <Input placeholder="Search users..." value={q} onChange={(e) => setQ(e.target.value)} className="mb-3" />
+      <Input
+        placeholder="Search users..."
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        className="mb-3"
+      />
       <div className="space-y-2">
-        {list.map((u) => {
-          const cryptoUsd = Object.entries(cryptoWallets[u.id] ?? {}).reduce((s, [c, amt]) => s + amt * (COIN_RATES[c] ?? 0), 0);
-          const totals = computeWalletStats(useStore.getState(), u.id, wallets[u.id]);
-          return (
-            <div key={u.id} className="space-y-3 rounded-lg border border-border/40 p-3 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-[180px]">
-                  <div className="font-medium">{u.fullName}</div>
-                  <div className="text-xs text-muted-foreground">{u.email}</div>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    <Badge variant="outline" className={u.role === "admin" ? "text-primary" : ""}>{u.role}</Badge>
-                    {u.suspended && <Badge variant="outline" className="text-destructive">suspended</Badge>}
-                    {u.verified && <Badge variant="outline" className="text-success">verified</Badge>}
-                  </div>
-                </div>
-                <div><div className="text-xs text-muted-foreground">Trading balance</div><AdminBalanceEditor userId={u.id} value={fmtUsd(wallets[u.id]?.balance ?? 0)} /></div>
-                <div><div className="text-xs text-muted-foreground">Profit</div><AdminBalanceEditor userId={u.id} initialTarget="profit" value={fmtUsd(totals.totalProfit)} /></div>
-                <div><div className="text-xs text-muted-foreground">Crypto Vault</div><AdminBalanceEditor userId={u.id} initialTarget="crypto" value={fmtUsd(cryptoUsd)} /></div>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <FundDialog userId={u.id} />
-                <AssignProductDialog userId={u.id} />
-                <AdminBalanceEditor userId={u.id} />
-                <AccountAvailabilityButton userId={u.id} />
-                <Button size="sm" variant="outline" onClick={() => setVerified(u.id, !u.verified)}><ShieldCheck className="mr-1 h-3.5 w-3.5" />{u.verified ? "Unverify" : "Verify"}</Button>
-                <Button size="sm" variant="outline" className={u.suspended ? "" : "text-destructive"} onClick={() => { setSuspended(u.id, !u.suspended); toast.success(u.suspended ? "Unsuspended" : "Suspended"); }}>{u.suspended ? "Unsuspend" : <><ShieldOff className="mr-1 h-3.5 w-3.5" />Suspend</>}</Button>
-                {u.role !== "admin" && <DeleteUserButton userId={u.id} name={u.fullName} />}
-                {u.role !== "admin" && (
-                  <Button size="sm" variant="outline" onClick={() => {
-                    const r = loginAsUser(u.id);
-                    if (!r.ok) { toast.error(r.error!); return; }
-                    toast.success(`Signed in as ${u.fullName}`);
-                    navigate({ to: "/dashboard" });
-                  }}><LogIn className="mr-1 h-3.5 w-3.5" />Login as user</Button>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-4 border-t border-border/40 pt-2 text-xs">
-                <label className="flex items-center gap-2">
-                  <Switch checked={u.cryptoWalletEnabled ?? false} onCheckedChange={(v) => { setUserFeature(u.id, "cryptoWallet", v); toast.success(`Crypto wallet ${v ? "enabled" : "disabled"} for ${u.fullName}`); }} />
-                  Crypto wallet
-                </label>
-                <label className="flex items-center gap-2">
-                  <Switch checked={u.spinEnabled ?? false} onCheckedChange={(v) => { setUserFeature(u.id, "spin", v); toast.success(`Spin & Win ${v ? "enabled" : "disabled"} for ${u.fullName}`); }} />
-                  Spin &amp; Win
-                </label>
-              </div>
-            </div>
-          );
-        })}
+        {list.map((u) => (
+          <UserMemberRow
+            key={u.id}
+            u={u}
+            isSelf={currentUser?.id === u.id}
+          />
+        ))}
       </div>
     </Card>
   );
@@ -855,7 +1734,7 @@ function PlansTab() {
                 </div>
                 <div>Invested <span className="font-semibold">{fmtUsd(iv.amount)}</span></div>
                 <div>Profit <span className="font-semibold text-success">{fmtUsd(iv.earnings)}</span></div>
-                <Badge variant="outline" className={iv.active ? "text-success" : ""}>{iv.active ? "active" : "closed"}</Badge>
+                <ServiceStatusActions kind="investment" id={iv.id} active={iv.active} paused={iv.paused} label={plan?.name ?? "Investment"} />
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => { adjustInvestment(iv.id, 500); toast.success("Investment increased by $500"); }}>+$500</Button>
                   <Button size="sm" variant="outline" onClick={() => { adjustInvestment(iv.id, 5000); toast.success("Investment increased by $5,000"); }}>+$5,000</Button>
@@ -872,90 +1751,479 @@ function PlansTab() {
 
 function BotsTabInner() {
   const bots = useStore((s) => s.bots);
+  const activations = useStore((s) => s.botActivations);
+  const users = useStore((s) => s.users);
   const upsertBot = useStore((s) => s.upsertBot);
   const deleteBot = useStore((s) => s.deleteBot);
   return (
-    <Card className="glass-card p-4 space-y-3">
-      <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => { useStore.getState().generateBots(1); toast.success("Bot added with random details"); }}><Plus className="mr-1 h-4 w-4" />Add Bot</Button>
-      <div className="space-y-2">
-        {bots.map((b) => (
-          <div key={b.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
-            <div className="grid gap-2 md:grid-cols-6">
-              <div><Label className="text-xs">Name</Label><Input value={b.name} onChange={(e) => upsertBot({ ...b, name: e.target.value })} /></div>
-              <div className="md:col-span-2"><Label className="text-xs">Description</Label><Input value={b.description} onChange={(e) => upsertBot({ ...b, description: e.target.value })} /></div>
-              <div><Label className="text-xs">ROI %</Label><Input type="number" value={b.roi} onChange={(e) => upsertBot({ ...b, roi: Number(e.target.value) })} /></div>
-              <div><Label className="text-xs">Min $</Label><Input type="number" value={b.minInvestment} onChange={(e) => upsertBot({ ...b, minInvestment: Number(e.target.value) })} /></div>
-              <div><Label className="text-xs">Displayed users</Label><Input type="number" value={b.users ?? 0} onChange={(e) => upsertBot({ ...b, users: Number(e.target.value) })} /></div>
+    <div className="space-y-4">
+      <Card className="glass-card p-4 space-y-3">
+        <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => { useStore.getState().generateBots(1); toast.success("Bot added with random details"); }}><Plus className="mr-1 h-4 w-4" />Add Bot</Button>
+        <div className="space-y-2">
+          {bots.map((b) => (
+            <div key={b.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
+              <div className="grid gap-2 md:grid-cols-6">
+                <div><Label className="text-xs">Name</Label><Input value={b.name} onChange={(e) => upsertBot({ ...b, name: e.target.value })} /></div>
+                <div className="md:col-span-2"><Label className="text-xs">Description</Label><Input value={b.description} onChange={(e) => upsertBot({ ...b, description: e.target.value })} /></div>
+                <div><Label className="text-xs">ROI %</Label><Input type="number" value={b.roi} onChange={(e) => upsertBot({ ...b, roi: Number(e.target.value) })} /></div>
+                <div><Label className="text-xs">Min $</Label><Input type="number" value={b.minInvestment} onChange={(e) => upsertBot({ ...b, minInvestment: Number(e.target.value) })} /></div>
+                <div><Label className="text-xs">Displayed users</Label><Input type="number" value={b.users ?? 0} onChange={(e) => upsertBot({ ...b, users: Number(e.target.value) })} /></div>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant={b.active ? "default" : "outline"} onClick={() => upsertBot({ ...b, active: !b.active })}>{b.active ? "Live" : "Off"}</Button>
+                <Button size="sm" variant="outline" onClick={() => upsertBot({ ...b, users: (b.users ?? 0) + 250 })}>+250 users</Button>
+                <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteBot(b.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <Button size="sm" variant={b.active ? "default" : "outline"} onClick={() => upsertBot({ ...b, active: !b.active })}>{b.active ? "Live" : "Off"}</Button>
-              <Button size="sm" variant="outline" onClick={() => upsertBot({ ...b, users: (b.users ?? 0) + 250 })}>+250 users</Button>
-              <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteBot(b.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
-            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="glass-card p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="font-semibold">Active Member Investments — AI Bots</div>
+          <Badge variant="outline">{activations.filter((a) => a.active).length} active</Badge>
+        </div>
+        {activations.length === 0 ? (
+          <div className="py-6 text-center text-sm text-muted-foreground">No member AI bot investments yet.</div>
+        ) : (
+          <div className="space-y-2">
+            {activations.map((a) => {
+              const u = users.find((x) => x.id === a.userId);
+              const b = bots.find((x) => x.id === a.botId);
+              return (
+                <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+                  <div className="min-w-[200px]">
+                    <div className="font-medium">{u?.fullName ?? "Member"} · {b?.name ?? a.botId}</div>
+                    <div className="text-xs text-muted-foreground">{u?.email ?? a.userId} · started {new Date(a.activatedAt).toLocaleString()}</div>
+                  </div>
+                  <div>Invested <span className="font-semibold">{fmtUsd(a.invested)}</span></div>
+                  <div>Earnings <span className="font-semibold text-success">+{fmtUsd(a.earnings)}</span></div>
+                  <ServiceStatusActions kind="bot" id={a.id} active={a.active} paused={a.paused} label={b?.name ?? "AI Bot"} />
+                </div>
+              );
+            })}
           </div>
-        ))}
-      </div>
-    </Card>
+        )}
+      </Card>
+    </div>
   );
 }
 
 function SignalsTab() {
   const signals = useStore((s) => s.signals);
+  const subs = useStore((s) => s.signalSubs);
+  const users = useStore((s) => s.users);
   const upsertSignal = useStore((s) => s.upsertSignal);
   const deleteSignal = useStore((s) => s.deleteSignal);
   return (
-    <Card className="glass-card p-4 space-y-3">
-      <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertSignal({ id: Math.random().toString(36).slice(2, 8), name: "New Signal", price: 500, successRate: 60, features: ["Real-time notifications"], active: true })}><Plus className="mr-1 h-4 w-4" />Add Signal</Button>
-      {signals.map((s) => (
-        <div key={s.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
-          <div className="grid gap-2 md:grid-cols-4">
-            <div><Label className="text-xs">Name</Label><Input value={s.name} onChange={(e) => upsertSignal({ ...s, name: e.target.value })} /></div>
-            <div><Label className="text-xs">Price / month $</Label><Input type="number" value={s.price} onChange={(e) => upsertSignal({ ...s, price: Number(e.target.value) })} /></div>
-            <div><Label className="text-xs">Success rate %</Label><Input type="number" step="0.1" value={s.successRate} onChange={(e) => upsertSignal({ ...s, successRate: Number(e.target.value) })} /></div>
-            <div><Label className="text-xs">Features (comma separated)</Label><Input value={s.features.join(", ")} onChange={(e) => upsertSignal({ ...s, features: e.target.value.split(",").map((f) => f.trim()).filter(Boolean) })} /></div>
+    <div className="space-y-4">
+      <Card className="glass-card p-4 space-y-3">
+        <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => upsertSignal({ id: Math.random().toString(36).slice(2, 8), name: "New Signal", price: 500, successRate: 60, features: ["Real-time notifications"], active: true })}><Plus className="mr-1 h-4 w-4" />Add Signal</Button>
+        {signals.map((s) => (
+          <div key={s.id} className="space-y-2 rounded-lg border border-border/40 p-3 text-sm">
+            <div className="grid gap-2 md:grid-cols-4">
+              <div><Label className="text-xs">Name</Label><Input value={s.name} onChange={(e) => upsertSignal({ ...s, name: e.target.value })} /></div>
+              <div><Label className="text-xs">Price / month $</Label><Input type="number" value={s.price} onChange={(e) => upsertSignal({ ...s, price: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Success rate %</Label><Input type="number" step="0.1" value={s.successRate} onChange={(e) => upsertSignal({ ...s, successRate: Number(e.target.value) })} /></div>
+              <div><Label className="text-xs">Features (comma separated)</Label><Input value={s.features.join(", ")} onChange={(e) => upsertSignal({ ...s, features: e.target.value.split(",").map((f) => f.trim()).filter(Boolean) })} /></div>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant={s.active ? "default" : "outline"} onClick={() => upsertSignal({ ...s, active: !s.active })}>{s.active ? "Live" : "Off"}</Button>
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteSignal(s.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Button size="sm" variant={s.active ? "default" : "outline"} onClick={() => upsertSignal({ ...s, active: !s.active })}>{s.active ? "Live" : "Off"}</Button>
-            <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteSignal(s.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
-          </div>
+        ))}
+      </Card>
+
+      <Card className="glass-card p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="font-semibold">Active Member Subscriptions — Premium Signals</div>
+          <Badge variant="outline">{subs.filter((x) => x.active).length} active</Badge>
         </div>
-      ))}
-    </Card>
+        {subs.length === 0 ? (
+          <div className="py-6 text-center text-sm text-muted-foreground">No member signal subscriptions yet.</div>
+        ) : (
+          <div className="space-y-2">
+            {subs.map((sub) => {
+              const u = users.find((x) => x.id === sub.userId);
+              const sig = signals.find((x) => x.id === sub.signalId);
+              return (
+                <div key={sub.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+                  <div className="min-w-[200px]">
+                    <div className="font-medium">{u?.fullName ?? "Member"} · {sig?.name ?? sub.signalId}</div>
+                    <div className="text-xs text-muted-foreground">{u?.email ?? sub.userId} · {new Date(sub.startedAt).toLocaleString()}</div>
+                  </div>
+                  <ServiceStatusActions kind="signal" id={sub.id} active={sub.active} paused={sub.paused} label={sig?.name ?? "Signal"} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }
 
 function TradersTab() {
   const traders = useStore((s) => s.traders);
+  const copyPositions = useStore((s) => s.copyPositions);
+  const users = useStore((s) => s.users);
   const upsertTrader = useStore((s) => s.upsertTrader);
   const deleteTrader = useStore((s) => s.deleteTrader);
+  const [tradersOpen, setTradersOpen] = useState(true);
+  const [positionsOpen, setPositionsOpen] = useState(true);
   return (
-    <Card className="glass-card p-4 space-y-3">
-      <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => { useStore.getState().generateTraders(1); toast.success("Trader added with random details"); }}><Plus className="mr-1 h-4 w-4" />Add Trader</Button>
-      {traders.map((t) => (
-        <div key={t.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-6">
-          <Input value={t.name} onChange={(e) => upsertTrader({ ...t, name: e.target.value })} />
-          <Input value={t.strategy} onChange={(e) => upsertTrader({ ...t, strategy: e.target.value })} />
-          <Input type="number" value={t.roi} onChange={(e) => upsertTrader({ ...t, roi: Number(e.target.value) })} placeholder="ROI %" />
-          <Input type="number" value={t.winRate} onChange={(e) => upsertTrader({ ...t, winRate: Number(e.target.value) })} placeholder="Win %" />
-          <Button size="sm" variant={t.active ? "default" : "outline"} onClick={() => upsertTrader({ ...t, active: !t.active })}>{t.active ? "Live" : "Off"}</Button>
-          <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteTrader(t.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+    <div className="space-y-4">
+      <Card className="glass-card p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Button size="sm" className="gradient-primary text-primary-foreground" onClick={() => { useStore.getState().generateTraders(1); toast.success("Trader added with random details"); }}><Plus className="mr-1 h-4 w-4" />Add Trader</Button>
+            <span className="text-xs tabular-nums text-muted-foreground">{traders.length} traders</span>
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={() => setTradersOpen((v) => !v)}>
+            {tradersOpen ? <><ChevronUp className="mr-1 h-3.5 w-3.5" />Collapse</> : <><ChevronDown className="mr-1 h-3.5 w-3.5" />Expand</>}
+          </Button>
         </div>
-      ))}
+        {tradersOpen && traders.map((t) => (
+          <div key={t.id} className="grid gap-2 rounded-lg border border-border/40 p-3 text-sm md:grid-cols-6">
+            <Input value={t.name} onChange={(e) => upsertTrader({ ...t, name: e.target.value })} />
+            <Input value={t.strategy} onChange={(e) => upsertTrader({ ...t, strategy: e.target.value })} />
+            <Input type="number" value={t.roi} onChange={(e) => upsertTrader({ ...t, roi: Number(e.target.value) })} placeholder="ROI %" />
+            <Input type="number" value={t.winRate} onChange={(e) => upsertTrader({ ...t, winRate: Number(e.target.value) })} placeholder="Win %" />
+            <Button size="sm" variant={t.active ? "default" : "outline"} onClick={() => upsertTrader({ ...t, active: !t.active })}>{t.active ? "Live" : "Off"}</Button>
+            <Button size="sm" variant="outline" className="text-destructive" onClick={() => { if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return; deleteTrader(t.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+          </div>
+        ))}
+      </Card>
+
+      <Card className="glass-card p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="font-semibold">Active Member Investments — Copy Trading</div>
+            <span className="text-xs tabular-nums text-muted-foreground">{copyPositions.filter((p) => p.active).length} active</span>
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={() => setPositionsOpen((v) => !v)}>
+            {positionsOpen ? <><ChevronUp className="mr-1 h-3.5 w-3.5" />Collapse</> : <><ChevronDown className="mr-1 h-3.5 w-3.5" />Expand</>}
+          </Button>
+        </div>
+        {positionsOpen && (copyPositions.length === 0 ? (
+          <div className="py-6 text-center text-sm text-muted-foreground">No member copy trading positions yet.</div>
+        ) : (
+          <div className="space-y-2">
+            {copyPositions.map((p) => {
+              const u = users.find((x) => x.id === p.userId);
+              const tr = traders.find((x) => x.id === p.traderId);
+              const pnl = p.currentValue - p.invested;
+              return (
+                <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
+                  <div className="min-w-[200px]">
+                    <div className="font-medium">{u?.fullName ?? "Member"} · {tr?.name ?? p.traderId}</div>
+                    <div className="text-xs text-muted-foreground">{u?.email ?? p.userId} · {tr?.strategy ?? "Copy strategy"} · {new Date(p.startedAt).toLocaleString()}</div>
+                  </div>
+                  <div className="tabular-nums">Capital <span className="font-semibold">{fmtUsd(p.invested)}</span></div>
+                  <div className="tabular-nums">Value <span className="font-semibold">{fmtUsd(p.currentValue)}</span></div>
+                  <div className={`tabular-nums ${pnl >= 0 ? "text-success" : "text-destructive"}`}>P&amp;L <span className="font-semibold">{pnl >= 0 ? "+" : ""}{fmtUsd(pnl)}</span></div>
+                  <ServiceStatusActions kind="copy" id={p.id} active={p.active} paused={p.paused} label={tr?.name ?? "Copy Position"} />
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+function AdminNotificationSettingsCard() {
+  const stored = useStore((s) => s.settings.adminNotifications) ?? DEFAULT_ADMIN_NOTIFICATIONS;
+  const setAdminNotifications = useStore((s) => s.setAdminNotifications);
+  const [cfg, setCfg] = useState<AdminNotificationConfig>(stored);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    void getAdminNotificationSettings({})
+      .then((remote) => { setCfg(remote); setAdminNotifications(remote); })
+      .catch(() => { /* keep local */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggle = (key: keyof AdminNotificationConfig["events"], value: boolean) => {
+    setCfg((c) => ({ ...c, events: { ...c.events, [key]: value } }));
+  };
+
+  const save = async () => {
+    const email = cfg.email.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error("Enter a valid notification email address");
+      return;
+    }
+    setSaving(true);
+    const next: AdminNotificationConfig = { ...cfg, email };
+    setAdminNotifications(next);
+    try {
+      await saveAdminNotificationSettings({ data: next });
+      toast.success("Admin notification email & alert preferences saved");
+    } catch {
+      toast.success("Admin notification settings saved");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const events: { key: keyof AdminNotificationConfig["events"]; label: string; desc: string }[] = [
+    { key: "deposit", label: "New Deposit Submitted", desc: "Alert when a member submits a deposit or clicks \"I have paid\"." },
+    { key: "withdrawal", label: "New Withdrawal Requested", desc: "Alert when a member requests an account or crypto vault withdrawal." },
+    { key: "kyc", label: "New KYC Verification Submitted", desc: "Alert when a member uploads ID verification documents." },
+    { key: "support", label: "New Support Ticket / Live Chat Message", desc: "Alert when a visitor or member sends a support message or chat." },
+    { key: "loan", label: "New Loan Application", desc: "Alert when a member applies for a trading loan." },
+  ];
+
+  return (
+    <Card className="glass-card max-w-xl space-y-4 p-6">
+      <div className="flex items-center gap-2 font-semibold"><Bell className="h-4 w-4 text-primary" /> Admin Notification Email Settings</div>
+      <p className="text-xs text-muted-foreground">
+        Choose the email address that receives instant alerts when members submit deposits, withdrawals, KYC documents, support requests, or loan applications.
+      </p>
+      <div>
+        <Label>Admin notification email</Label>
+        <Input
+          type="email"
+          placeholder="e.g. warav91money@gmail.com"
+          value={cfg.email}
+          onChange={(e) => setCfg({ ...cfg, email: e.target.value })}
+        />
+      </div>
+      <div className="space-y-2">
+        {events.map((ev) => (
+          <label key={ev.key} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3 text-sm">
+            <div>
+              <div className="font-medium">{ev.label}</div>
+              <div className="text-xs text-muted-foreground">{ev.desc}</div>
+            </div>
+            <Switch checked={cfg.events[ev.key]} onCheckedChange={(v) => toggle(ev.key, v)} />
+          </label>
+        ))}
+      </div>
+      <Button loading={saving} className="gradient-primary text-primary-foreground" onClick={() => void save()}>
+        Save Notification Settings
+      </Button>
     </Card>
+  );
+}
+
+function AdminContactInfoCard() {
+  const contactEmail = useStore((s) => s.settings.contactEmail ?? "");
+  const contactPhone = useStore((s) => s.settings.contactPhone ?? "");
+  const setContactInfo = useStore((s) => s.setContactInfo);
+  const [email, setEmail] = useState(contactEmail);
+  const [phone, setPhone] = useState(contactPhone);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    void getContactInfo({})
+      .then((info) => {
+        if (!info) return;
+        setEmail(info.email ?? "");
+        setPhone(info.phone ?? "");
+        setContactInfo({ email: info.email ?? "", phone: info.phone ?? "" });
+      })
+      .catch(() => { /* keep local */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const save = async () => {
+    const trimmedEmail = email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      toast.error("Enter a valid support email address");
+      return;
+    }
+    setSaving(true);
+    const next = { email: trimmedEmail, phone: phone.trim() };
+    setContactInfo(next);
+    try {
+      await saveContactInfo({ data: next });
+      toast.success("Public contact information updated");
+    } catch {
+      toast.success("Public contact information saved");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3 border-t border-border/50 pt-4">
+      <div className="flex items-center gap-2 font-semibold"><Phone className="h-4 w-4 text-primary" /> Admin Contact Information (Public Support)</div>
+      <p className="text-xs text-muted-foreground">
+        Displayed to visitors and members on the Support Center, Help Center, and website footer.
+      </p>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div>
+          <Label>Contact Email Address</Label>
+          <Input type="email" placeholder="support@vietai.dev" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        <div>
+          <Label>Contact Phone Number</Label>
+          <Input type="tel" placeholder="+1 (555) 000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </div>
+      </div>
+      <Button loading={saving} className="gradient-primary text-primary-foreground" onClick={() => void save()}>
+        Save Contact Info
+      </Button>
+    </div>
   );
 }
 
 function NotifsTab() {
   const sendNotification = useStore((s) => s.sendNotification);
+  const users = useStore((s) => s.users);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [mode, setMode] = useState<"all" | "selected">("all");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [search, setSearch] = useState("");
+
+  const members = users.filter((u) => isCloudId(u.id) || (u.id !== "demo-seed" && u.id !== "admin-seed"));
+  const filteredMembers = members.filter(
+    (u) =>
+      u.fullName.toLowerCase().includes(search.toLowerCase()) ||
+      u.email.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  const toggleUser = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const selectAllFiltered = () => {
+    const merged = new Set([...selectedIds, ...filteredMembers.map((u) => u.id)]);
+    setSelectedIds(Array.from(merged));
+  };
+
+  const handleSend = () => {
+    if (!title.trim() || !body.trim()) {
+      toast.error("Fill title and body");
+      return;
+    }
+    if (mode === "selected" && selectedIds.length === 0) {
+      toast.error("Select at least one user account");
+      return;
+    }
+    sendNotification(mode === "all" ? null : selectedIds, title.trim(), body.trim());
+    toast.success(
+      mode === "all"
+        ? "Notification sent to all users"
+        : `Notification sent to ${selectedIds.length} selected user${selectedIds.length === 1 ? "" : "s"}`,
+    );
+    setTitle("");
+    setBody("");
+  };
+
   return (
-    <Card className="glass-card p-4 space-y-3 max-w-xl">
-      <div className="font-semibold">Broadcast Notification</div>
-      <Input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <Textarea placeholder="Message" value={body} onChange={(e) => setBody(e.target.value)} rows={4} />
-      <Button className="gradient-primary text-primary-foreground" onClick={() => { if (!title || !body) return toast.error("Fill title and body"); sendNotification(null, title, body); toast.success("Sent to all users"); setTitle(""); setBody(""); }}>Send to All Users</Button>
-    </Card>
+    <div className="space-y-4">
+      <AdminNotificationSettingsCard />
+      <Card className="glass-card p-5 space-y-4 max-w-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="font-semibold">Broadcast Notification</div>
+            <p className="text-xs text-muted-foreground">Send an in-app bell alert to everyone or pick specific user accounts.</p>
+          </div>
+          {mode === "selected" && (
+            <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">
+              {selectedIds.length} selected
+            </Badge>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant={mode === "all" ? "default" : "outline"}
+            className={mode === "all" ? "gradient-primary text-primary-foreground" : ""}
+            onClick={() => setMode("all")}
+          >
+            All Users
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={mode === "selected" ? "default" : "outline"}
+            className={mode === "selected" ? "gradient-primary text-primary-foreground" : ""}
+            onClick={() => setMode("selected")}
+          >
+            Select Users (Multiple)
+          </Button>
+        </div>
+
+        {mode === "selected" && (
+          <div className="space-y-2.5 rounded-xl border border-border/50 bg-muted/20 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                placeholder="Filter users by name or email..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-8 flex-1 min-w-[180px] text-xs"
+              />
+              <Button type="button" size="sm" variant="outline" className="h-8 text-xs" onClick={selectAllFiltered}>
+                Select all ({filteredMembers.length})
+              </Button>
+              <Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setSelectedIds([])}>
+                Clear
+              </Button>
+            </div>
+            <div className="max-h-52 space-y-1 overflow-y-auto pr-1">
+              {filteredMembers.length === 0 ? (
+                <div className="py-4 text-center text-xs text-muted-foreground">No matching users.</div>
+              ) : (
+                filteredMembers.map((u) => {
+                  const checked = selectedIds.includes(u.id);
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onClick={() => toggleUser(u.id)}
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition ${
+                        checked
+                          ? "border-primary/50 bg-primary/10"
+                          : "border-border/40 bg-background/50 hover:bg-muted/40"
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                            checked
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-muted-foreground/40"
+                          }`}
+                        >
+                          {checked && <Check className="h-3 w-3" />}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-foreground">{u.fullName}</div>
+                          <div className="truncate text-[11px] text-muted-foreground">{u.email}</div>
+                        </div>
+                      </div>
+                      <Badge variant="outline" className="shrink-0 text-[10px]">
+                        {u.role}
+                      </Badge>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        <Input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <Textarea placeholder="Message" value={body} onChange={(e) => setBody(e.target.value)} rows={4} />
+        <Button className="gradient-primary text-primary-foreground" onClick={handleSend}>
+          <Send className="mr-1.5 h-4 w-4" />
+          {mode === "all"
+            ? "Send to All Users"
+            : `Send to ${selectedIds.length} Selected User${selectedIds.length === 1 ? "" : "s"}`}
+        </Button>
+      </Card>
+    </div>
   );
 }
 
@@ -997,18 +2265,33 @@ function MiningTab() {
         ))}
       </Card>
       <Card className="glass-card p-4">
-        <div className="mb-3 font-semibold">Active Mining Contracts</div>
+        <div className="mb-3 flex items-center justify-between">
+          <div className="font-semibold">Active Member Investments — Mining &amp; Gold Contracts</div>
+          <Badge variant="outline">{contracts.filter((c) => c.active).length} active</Badge>
+        </div>
         {contracts.length === 0 && <div className="py-6 text-center text-sm text-muted-foreground">No contracts yet</div>}
         <div className="space-y-2">
           {contracts.map((c) => {
             const u = users.find((x) => x.id === c.userId);
             const p = plans.find((x) => x.id === c.planId);
+            const daysActive = Math.max(1, Math.floor((Date.now() - new Date(c.startedAt).getTime()) / 86_400_000));
             return (
               <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 p-3 text-sm">
-                <div><div className="font-medium">{p?.name ?? "Rig"} · {c.units} unit(s)</div><div className="text-xs text-muted-foreground">{u?.email} · {new Date(c.startedAt).toLocaleString()}</div></div>
+                <div className="min-w-[220px]">
+                  <div className="flex flex-wrap items-center gap-1.5 font-medium">
+                    <Badge variant="outline" className={p?.kind === "gold" ? "border-warning/40 text-warning" : "border-primary/40 text-primary"}>
+                      {p?.kind === "gold" ? "GOLD" : "CRYPTO"}
+                    </Badge>
+                    <span>{p?.name ?? c.planId}</span>
+                    <span className="text-xs text-muted-foreground">· {c.units} unit(s) · {p?.coin ?? ""}</span>
+                  </div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    {u?.fullName ?? "Member"} ({u?.email ?? c.userId}) · {p?.equipment ? `${p.equipment} · ` : ""}{daysActive}d active · {new Date(c.startedAt).toLocaleString()}
+                  </div>
+                </div>
                 <div>Invested <span className="font-semibold">{fmtUsd(c.invested)}</span></div>
-                <div>Mined <span className="font-semibold text-success">{fmtUsd(c.mined)}</span></div>
-                <Badge variant="outline" className={c.active ? "text-success" : ""}>{c.active ? "active" : "closed"}</Badge>
+                <div>Mined <span className="font-semibold text-success">+{fmtUsd(c.mined)}</span></div>
+                <ServiceStatusActions kind="mining" id={c.id} active={c.active} paused={c.paused} label={p?.name ?? "Mining Contract"} />
               </div>
             );
           })}
@@ -1144,6 +2427,75 @@ function ServiceLimitCard() {
   );
 }
 
+function ServiceMinDaysCard() {
+  const current = useStore((s) => s.settings.serviceMinDays ?? {});
+  const setServiceMinDays = useStore((s) => s.setServiceMinDays);
+  const [draft, setDraft] = useState<Partial<Record<ServiceAccessKey, number>>>({
+    aiBots: current.aiBots ?? 0,
+    copyTrading: current.copyTrading ?? 0,
+    mining: current.mining ?? 0,
+    goldMining: current.goldMining ?? 0,
+    investmentPlans: current.investmentPlans ?? 0,
+  });
+
+  useEffect(() => {
+    setDraft({
+      aiBots: current.aiBots ?? 0,
+      copyTrading: current.copyTrading ?? 0,
+      mining: current.mining ?? 0,
+      goldMining: current.goldMining ?? 0,
+      investmentPlans: current.investmentPlans ?? 0,
+    });
+  }, [current]);
+
+  const rows: { key: ServiceAccessKey; label: string }[] = [
+    { key: "aiBots", label: "AI Trading Bots" },
+    { key: "copyTrading", label: "Copy Trading" },
+    { key: "mining", label: "Cloud Mining" },
+    { key: "goldMining", label: "Gold Mining" },
+    { key: "investmentPlans", label: "Investment Plans" },
+  ];
+
+  return (
+    <div className="space-y-3 border-t border-border/50 pt-4">
+      <div className="font-semibold">Minimum Active Days Before Profit Withdrawal</div>
+      <p className="text-xs text-muted-foreground">
+        Configure how many active days a user must wait per service before stopping and withdrawing profit. If stopped earlier, accrued profit is forfeited and only the original principal is returned. Set 0 for no lock.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {rows.map((r) => (
+          <div key={r.key}>
+            <Label className="text-xs">{r.label} (days)</Label>
+            <Input
+              type="number"
+              min={0}
+              max={3650}
+              step={1}
+              value={draft[r.key] ?? 0}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  [r.key]: Math.max(0, Math.floor(Number(e.target.value) || 0)),
+                }))
+              }
+            />
+          </div>
+        ))}
+      </div>
+      <Button
+        type="button"
+        className="gradient-primary text-primary-foreground"
+        onClick={() => {
+          setServiceMinDays(draft);
+          toast.success("Minimum active lock days saved");
+        }}
+      >
+        Save Lock Durations
+      </Button>
+    </div>
+  );
+}
+
 function SettingsTab() {
   const settings = useStore((s) => s.settings);
   const setTransferFee = useStore((s) => s.setTransferFee);
@@ -1157,39 +2509,47 @@ function SettingsTab() {
   const [dw, setDw] = useState({ depositFeePct: settings.depositFeePct ?? 0, depositFeeFlat: settings.depositFeeFlat ?? 0, withdrawFeePct: settings.withdrawFeePct ?? 0, withdrawFeeFlat: settings.withdrawFeeFlat ?? 0 });
   const num = (k: keyof typeof dw) => (e: React.ChangeEvent<HTMLInputElement>) => setDw({ ...dw, [k]: Number(e.target.value) });
   return (
-    <Card className="glass-card max-w-xl space-y-4 p-6">
-      <div className="font-semibold">Internal Transfer Fee</div>
-      <p className="text-xs text-muted-foreground">Applied to every wallet-to-wallet transfer. The sender pays the fee on top of the transfer amount.</p>
-      <div className="grid gap-3 md:grid-cols-2">
-        <div><Label>Percentage fee (%)</Label><Input type="number" step="0.1" min={0} value={pct} onChange={(e) => setPct(Number(e.target.value))} /></div>
-        <div><Label>Flat fee (USD)</Label><Input type="number" step="0.5" min={0} value={flat} onChange={(e) => setFlat(Number(e.target.value))} /></div>
-      </div>
-      <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm">
-        Example: a {fmtUsd(1000)} transfer charges the sender a fee of {fmtUsd(1000 * (pct / 100) + flat)} — the recipient still gets the full {fmtUsd(1000)}.
-      </div>
-      <Button loading={savingFees} className="gradient-primary text-primary-foreground" onClick={async () => { setSavingFees(true); try { await saveFees({ data: { pct, flat } }); setTransferFee(pct, flat); toast.success("Transfer fee updated"); } catch { toast.error("Could not update transfer fee"); } finally { setSavingFees(false); } }}>Save Settings</Button>
+    <div className="space-y-4">
+      <AdminNotificationSettingsCard />
 
-      <div className="space-y-3 border-t border-border/50 pt-4">
-        <div className="font-semibold">Deposit & Withdrawal Fees</div>
-        <p className="text-xs text-muted-foreground">Deposit fee is added to what the member sends. Withdrawal fee is taken from the amount they receive.</p>
+      <Card className="glass-card max-w-xl space-y-4 p-6">
+        <div className="font-semibold">Internal Transfer Fee</div>
+        <p className="text-xs text-muted-foreground">Applied to every wallet-to-wallet transfer. The sender pays the fee on top of the transfer amount.</p>
         <div className="grid gap-3 md:grid-cols-2">
-          <div><Label>Deposit fee (%)</Label><Input type="number" step="0.1" min={0} value={dw.depositFeePct} onChange={num("depositFeePct")} /></div>
-          <div><Label>Deposit flat fee (USD)</Label><Input type="number" step="0.5" min={0} value={dw.depositFeeFlat} onChange={num("depositFeeFlat")} /></div>
-          <div><Label>Withdrawal fee (%)</Label><Input type="number" step="0.1" min={0} value={dw.withdrawFeePct} onChange={num("withdrawFeePct")} /></div>
-          <div><Label>Withdrawal flat fee (USD)</Label><Input type="number" step="0.5" min={0} value={dw.withdrawFeeFlat} onChange={num("withdrawFeeFlat")} /></div>
+          <div><Label>Percentage fee (%)</Label><Input type="number" step="0.1" min={0} value={pct} onChange={(e) => setPct(Number(e.target.value))} /></div>
+          <div><Label>Flat fee (USD)</Label><Input type="number" step="0.5" min={0} value={flat} onChange={(e) => setFlat(Number(e.target.value))} /></div>
         </div>
-        <Button className="gradient-primary text-primary-foreground" onClick={() => { setDW(dw); toast.success("Deposit & withdrawal fees saved"); }}>Save Fees</Button>
-      </div>
+        <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm">
+          Example: a {fmtUsd(1000)} transfer charges the sender a fee of {fmtUsd(1000 * (pct / 100) + flat)} — the recipient still gets the full {fmtUsd(1000)}.
+        </div>
+        <Button loading={savingFees} className="gradient-primary text-primary-foreground" onClick={async () => { setSavingFees(true); try { await saveFees({ data: { pct, flat } }); setTransferFee(pct, flat); toast.success("Transfer fee updated"); } catch { toast.error("Could not update transfer fee"); } finally { setSavingFees(false); } }}>Save Settings</Button>
 
-      <ServiceLimitCard />
+        <div className="space-y-3 border-t border-border/50 pt-4">
+          <div className="font-semibold">Deposit & Withdrawal Fees</div>
+          <p className="text-xs text-muted-foreground">Deposit fee is added to what the member sends. Withdrawal fee is taken from the amount they receive.</p>
+          <div className="grid gap-3 md:grid-cols-2">
+            <div><Label>Deposit fee (%)</Label><Input type="number" step="0.1" min={0} value={dw.depositFeePct} onChange={num("depositFeePct")} /></div>
+            <div><Label>Deposit flat fee (USD)</Label><Input type="number" step="0.5" min={0} value={dw.depositFeeFlat} onChange={num("depositFeeFlat")} /></div>
+            <div><Label>Withdrawal fee (%)</Label><Input type="number" step="0.1" min={0} value={dw.withdrawFeePct} onChange={num("withdrawFeePct")} /></div>
+            <div><Label>Withdrawal flat fee (USD)</Label><Input type="number" step="0.5" min={0} value={dw.withdrawFeeFlat} onChange={num("withdrawFeeFlat")} /></div>
+          </div>
+          <Button className="gradient-primary text-primary-foreground" onClick={() => { setDW(dw); toast.success("Deposit & withdrawal fees saved"); }}>Save Fees</Button>
+        </div>
 
-      <div className="border-t border-border/50 pt-4">
-        <div className="font-semibold">Platform features</div>
-        <p className="mb-3 text-xs text-muted-foreground">Turning a feature off hides it from every user's menu instantly. Per-user overrides live in the Users section.</p>
-        <FeatureToggle feature="cryptoWallet" label="Crypto Wallet" />
-        <FeatureToggle feature="spin" label="Spin & Win" />
-      </div>
-    </Card>
+        <AdminContactInfoCard />
+
+        <ServiceLimitCard />
+
+        <ServiceMinDaysCard />
+
+        <div className="border-t border-border/50 pt-4">
+          <div className="font-semibold">Platform features</div>
+          <p className="mb-3 text-xs text-muted-foreground">Turning a feature off hides it from every user's menu instantly. Per-user overrides live in the Users section.</p>
+          <FeatureToggle feature="cryptoWallet" label="Crypto Wallet" />
+          <FeatureToggle feature="spin" label="Spin & Win" />
+        </div>
+      </Card>
+    </div>
   );
 }
 

@@ -16,7 +16,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 export function TopBar() {
-  const { currentUser, logout, notifications, markNotifRead, wallets } = useStore();
+  const { currentUser, logout, notifications, markNotifRead, wallets, impersonatorId, exitImpersonation } = useStore();
   const user = currentUser();
   const wallet = user ? wallets[user.id] : null;
   const prices = useCryptoPrices();
@@ -82,7 +82,8 @@ export function TopBar() {
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => navigate({ to: "/profile" })}>Profile Settings</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => navigate({ to: "/referrals" })}>Referrals</DropdownMenuItem>
-            {user?.role === "admin" && <DropdownMenuItem onSelect={() => navigate({ to: "/admin" })}>Admin Panel</DropdownMenuItem>}
+            {impersonatorId && <DropdownMenuItem onSelect={() => { exitImpersonation(); navigate({ to: "/admin" }); }}>Return to Admin Panel</DropdownMenuItem>}
+            {user?.role === "admin" && !impersonatorId && <DropdownMenuItem onSelect={() => navigate({ to: "/admin" })}>Admin Panel</DropdownMenuItem>}
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-destructive" onClick={() => { void cloudSignOut(); logout(); toast.success("Signed out"); navigate({ to: "/auth" }); }}>Sign Out</DropdownMenuItem>
           </DropdownMenuContent>

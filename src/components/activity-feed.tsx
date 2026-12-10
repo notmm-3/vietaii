@@ -5,6 +5,7 @@ import { Activity, RefreshCw } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/integrations/supabase/client";
 import { listActivity, logActivity, type ActivityRow } from "@/lib/activity.functions";
+import { isSilentImpersonation } from "@/lib/session-guard";
 
 function deviceLabel() {
   if (typeof navigator === "undefined") return "";
@@ -24,52 +25,53 @@ export function ActivityLogger() {
   const txs = useStore((s) => s.transactions);
   const cryptoTxs = useStore((s) => s.cryptoTxs);
   const uid = useStore((s) => s.currentUser()?.id);
+  const impersonatorId = useStore((s) => s.impersonatorId);
   const seen = useRef<Set<string> | null>(null);
   const seenCrypto = useRef<Set<string> | null>(null);
 
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || impersonatorId || isSilentImpersonation()) return;
     const key = `activity_signin_${uid}`;
     if (sessionStorage.getItem(key)) return;
     // Mark before awaiting so a strict-mode/remounted effect cannot record the same browser sign-in twice.
     sessionStorage.setItem(key, "1");
     void (async () => {
-      if (!(await hasSession())) return;
+      if (!(await hasSession()) || isSilentImpersonation()) return;
       logActivity({ data: { kind: "Sign in", detail: "Signed in to account", device: deviceLabel() } }).catch(() => {});
     })();
-  }, [uid]);
+  }, [uid, impersonatorId]);
 
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || impersonatorId || isSilentImpersonation()) return;
     const mine = txs.filter((t) => t.userId === uid);
     if (!seen.current) { seen.current = new Set(mine.map((t) => t.id)); return; }
     const fresh = mine.filter((t) => !seen.current!.has(t.id));
     fresh.forEach((t) => seen.current!.add(t.id));
     if (!fresh.length) return;
     void (async () => {
-      if (!(await hasSession())) return;
+      if (!(await hasSession()) || isSilentImpersonation()) return;
       for (const t of fresh) {
         logActivity({ data: { kind: t.type, detail: `${t.type} $${Number(t.amount).toLocaleString()} · ${t.status}${t.method ? " · " + t.method : ""}`.slice(0, 300), device: deviceLabel() } }).catch(() => {});
       }
     })();
-  }, [txs, uid]);
+  }, [txs, uid, impersonatorId]);
 
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || impersonatorId || isSilentImpersonation()) return;
     const mine = cryptoTxs.filter((t) => t.userId === uid && (t.kind === "crypto_deposit" || t.kind === "crypto_withdraw"));
     if (!seenCrypto.current) { seenCrypto.current = new Set(mine.map((t) => t.id)); return; }
     const fresh = mine.filter((t) => !seenCrypto.current!.has(t.id));
     fresh.forEach((t) => seenCrypto.current!.add(t.id));
     if (!fresh.length) return;
     void (async () => {
-      if (!(await hasSession())) return;
+      if (!(await hasSession()) || isSilentImpersonation()) return;
       for (const t of fresh) {
         const kind = t.kind === "crypto_deposit" ? "Vault deposit" : "Vault withdrawal";
         const detail = `${kind} ${t.amount.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${t.coin} · $${t.usd.toLocaleString()} · ${t.status}`.slice(0, 300);
         logActivity({ data: { kind, detail, device: deviceLabel() } }).catch(() => {});
       }
     })();
-  }, [cryptoTxs, uid]);
+  }, [cryptoTxs, uid, impersonatorId]);
 
   return null;
 }

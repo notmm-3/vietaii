@@ -96,3 +96,48 @@ export const sendSupportReceipt = createServerFn({ method: "POST" })
       ctaLabel: "Visit VietAi", ctaUrl: `${SITE}/support`,
     }, data.chatId ? `support-receipt-${data.chatId}` : undefined);
   });
+
+const adminEventInput = z.object({
+  event: z.enum(["deposit", "withdrawal", "kyc", "support", "loan"]),
+  title: z.string().min(1).max(160),
+  message: z.string().max(2000).default(""),
+  rows: z.array(rowSchema).max(12).default([]),
+  path: z.string().max(80).optional(),
+  idKey: z.string().max(120).optional(),
+  fallbackEmail: z.string().email().max(255).optional(),
+});
+
+/** Sends an alert email to the admin-configured notification recipient when an event is enabled. */
+export const notifyAdminEvent = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => adminEventInput.parse(d))
+  .handler(async ({ data }) => {
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: row } = await supabaseAdmin.from("site_settings").select("value").eq("key", "admin_notifications").maybeSingle();
+      const cfg = row?.value as { email?: string; events?: Record<string, boolean> } | null | undefined;
+      const recipient = (cfg?.email ?? data.fallbackEmail ?? "").trim();
+      const enabled = cfg?.events ? cfg.events[data.event] !== false : Boolean(data.fallbackEmail);
+      if (!recipient || !enabled) return { sent: false };
+      const result = await deliver(recipient, {
+        title: data.title,
+        message: data.message,
+        rows: data.rows,
+        ctaLabel: "Open Admin Panel",
+        ctaUrl: `${SITE}${data.path ?? "/admin"}`,
+      }, data.idKey ? `admin-${data.event}-${data.idKey}` : undefined);
+      if (result.sent) {
+        const { data: adminProfile } = await supabaseAdmin.from("profiles").select("id").eq("email", recipient).maybeSingle();
+        await supabaseAdmin.from("sent_emails").insert({
+          user_id: adminProfile?.id ?? null,
+          to_email: recipient,
+          subject: data.title.slice(0, 120),
+          body: data.message.slice(0, 4000),
+          kind: `admin_${data.event}`,
+        });
+      }
+      return result;
+    } catch {
+      return { sent: false };
+    }
+  });
+

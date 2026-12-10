@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { LongForm } from "@/components/long-form";
 import longMd from "@/content/pages/help.md?raw";
 import { Card } from "@/components/ui/card";
@@ -7,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/logo";
-import { LifeBuoy, Mail, MessageSquare, ShieldCheck } from "lucide-react";
+import { useStore } from "@/lib/store";
+import { getContactInfo } from "@/lib/admin-control.functions";
+import { LifeBuoy, Mail, MessageSquare, Phone, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/help")({
@@ -23,12 +26,61 @@ export const Route = createFileRoute("/help")({
 });
 
 function HelpPage() {
+  const [mounted, setMounted] = useState(false);
+  const storeEmail = useStore((s) => s.settings.contactEmail);
+  const storePhone = useStore((s) => s.settings.contactPhone);
+  const setContactInfo = useStore((s) => s.setContactInfo);
+  const sendSupportMessage = useStore((s) => s.sendSupportMessage);
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    setMounted(true);
+    getContactInfo({})
+      .then((cfg) => {
+        if (cfg && (cfg.email || cfg.phone)) {
+          setContactInfo({ email: cfg.email ?? "", phone: cfg.phone ?? "" });
+        }
+      })
+      .catch(() => {});
+  }, [setContactInfo]);
+
+  const displayEmail = (mounted ? storeEmail?.trim() : "") || "support@vietai.dev";
+  const displayPhone = mounted ? storePhone?.trim() || "" : "";
+
+  const handleSubmit = () => {
+    const r = sendSupportMessage({
+      subject: "Help Center Request",
+      body: message,
+      email,
+      channel: "ticket",
+    });
+    if (!r.ok) {
+      toast.error(r.error ?? "Unable to send request");
+      return;
+    }
+    toast.success("Support request sent — our team will reply soon.");
+    setMessage("");
+  };
+
   return (
     <main className="min-h-screen bg-background">
       <Header />
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
         <h1 className="font-[Space_Grotesk] text-3xl font-bold md:text-5xl">VietAi Help Center — Support, Guides and Frequently Asked Questions</h1>
         <p className="mt-5 max-w-3xl text-lg text-muted-foreground">Get help with sign in, dashboards, deposits, withdrawals, AI bots, copy trading and premium signals.</p>
+        <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
+          <a href={`mailto:${displayEmail}`} className="inline-flex items-center gap-2 rounded-lg border border-border/60 bg-card/50 px-3.5 py-2 text-muted-foreground transition hover:border-primary/40 hover:text-foreground">
+            <Mail className="h-4 w-4 text-primary" />
+            <span>{displayEmail}</span>
+          </a>
+          {displayPhone && (
+            <a href={`tel:${displayPhone.replace(/\s+/g, "")}`} className="inline-flex items-center gap-2 rounded-lg border border-border/60 bg-card/50 px-3.5 py-2 text-muted-foreground transition hover:border-primary/40 hover:text-foreground">
+              <Phone className="h-4 w-4 text-primary" />
+              <span>{displayPhone}</span>
+            </a>
+          )}
+        </div>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {[
             { icon: LifeBuoy, title: "Dashboard access", text: "Sign in with your registered email and password to reach your dashboard. Contact support if you cannot access your account." },
@@ -45,9 +97,9 @@ function HelpPage() {
         <Card className="glass-card mt-8 max-w-2xl p-6">
           <div className="mb-4 flex items-center gap-2 font-semibold"><MessageSquare className="h-5 w-5 text-primary" /> Send a support request</div>
           <div className="space-y-3">
-            <div><Label>Email</Label><Input type="email" placeholder="you@example.com" /></div>
-            <div><Label>Message</Label><Textarea rows={5} placeholder="Tell us what you need help with" /></div>
-            <Button className="gradient-primary text-primary-foreground" onClick={() => toast.success("Support request received")}>Submit Request</Button>
+            <div><Label>Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></div>
+            <div><Label>Message</Label><Textarea rows={5} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Tell us what you need help with" /></div>
+            <Button className="gradient-primary text-primary-foreground" onClick={handleSubmit}>Submit Request</Button>
           </div>
         </Card>
       </section>

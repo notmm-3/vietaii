@@ -9,6 +9,7 @@ import {
   chatSendMember, chatSendGuest, chatFetchMember, chatFetchGuest, chatCloseMember, chatCloseGuest,
   type ChatRow,
 } from "@/lib/chat.functions";
+import { notifyAdmin } from "@/lib/notify";
 import { MessageCircle, X, Send, Bot, Minus, RotateCcw } from "lucide-react";
 
 type Msg = { id: string; from: "ai" | "me" | "agent" | "system"; text: string };
@@ -116,6 +117,21 @@ export function LiveChat() {
     const payload = { chatId: state.chatId, name, email, subject, body: value, aiReply: state.stage === "done" ? undefined : RECEIVED };
     try {
       if (signedIn) await chatSendMember({ data: payload }); else await chatSendGuest({ data: payload });
+      const adminCfg = useStore.getState().settings.adminNotifications;
+      if (adminCfg?.events?.support !== false) {
+        notifyAdmin({
+          event: "support",
+          idKey: `${state.chatId}-${Date.now()}`,
+          title: `New live chat message — ${subject || "Support"}`,
+          message: `${name || "Visitor"} (${email}) wrote: ${value}`,
+          rows: [
+            { label: "Visitor", value: `${name || "Visitor"} (${email})` },
+            { label: "Topic", value: subject || "Live chat" },
+          ],
+          path: "/admin",
+          fallbackEmail: adminCfg?.email || undefined,
+        });
+      }
       if (state.stage !== "done") {
         setTimeout(() => setState((s) => ({ ...s, stage: "done", msgs: [...s.msgs, { id: mid(), from: "system", text: RECEIVED }] })), 400);
       }

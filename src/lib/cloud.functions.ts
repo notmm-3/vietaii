@@ -134,9 +134,38 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     }[];
     const walletConnections = isAdmin ? allConns : allConns.filter((c) => c.userId === userId);
 
-    // Service connections for the signed-in user (limits and activity must persist across devices).
-    const { data: svcRows } = await supabaseAdmin.from("service_connections").select("*").eq("user_id", userId);
+    // Service connections: admins see all members' active investments, members see their own.
+    const svcQuery = supabaseAdmin.from("service_connections").select("*").order("started_at", { ascending: false });
+    const { data: svcRows } = isAdmin ? await svcQuery : await svcQuery.eq("user_id", userId);
     const svc = svcRows ?? [];
+
+    const { data: contactRow } = await supabaseAdmin.from("site_settings").select("value").eq("key", "contact_info").maybeSingle();
+    const contactInfo = (contactRow?.value ?? null) as { email: string; phone: string } | null;
+
+    let adminNotifications: { email: string; events: { deposit: boolean; withdrawal: boolean; kyc: boolean; support: boolean; loan: boolean } } | null = null;
+    if (isAdmin) {
+      const { data: notifRow } = await supabaseAdmin.from("site_settings").select("value").eq("key", "admin_notifications").maybeSingle();
+      adminNotifications = (notifRow?.value ?? null) as typeof adminNotifications;
+    }
+
+    const { data: svcCtrlRow } = await supabaseAdmin.from("site_settings").select("value").eq("key", "service_controls").maybeSingle();
+    const svcCtrl = (svcCtrlRow?.value ?? {}) as {
+      userAccess?: Record<string, { disabled?: string[]; reason?: string }>;
+      pausedServices?: Record<string, boolean>;
+      minDays?: Partial<Record<import("./cloud-bridge").ServiceAccessKey, number>>;
+    };
+    const userAccessMap = svcCtrl.userAccess ?? {};
+    const pausedMap = svcCtrl.pausedServices ?? {};
+    const serviceMinDays = svcCtrl.minDays ?? {};
+    const pauseKey = (uidVal: string, kind: string, refId: string, startedAt: string) => `${uidVal}|${kind}|${refId}|${startedAt}`;
+
+    const { data: memberNotifRow } = await supabaseAdmin.from("site_settings").select("value").eq("key", "member_notifications").maybeSingle();
+    const allMemberNotifs = (Array.isArray(memberNotifRow?.value) ? memberNotifRow.value : []) as {
+      id: string; userId: string | null; title: string; body: string; createdAt: string;
+    }[];
+    const memberNotifications = isAdmin
+      ? allMemberNotifs
+      : allMemberNotifs.filter((n) => n.userId === null || n.userId === userId);
 
     const kycQuery = supabaseAdmin.from("kyc_submissions").select("*").order("submitted_at", { ascending: false });
     const { data: kycRows, error: kycError } = profileIds ? await kycQuery.in("user_id", profileIds) : await kycQuery;
@@ -167,20 +196,33 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
     }
 
     return {
-      botActivations: svc.filter((r) => r.kind === "bot").map((a) => ({
-        id: a.id, userId: a.user_id, botId: a.ref_id, invested: Number(a.invested ?? 0),
-        earnings: Number(a.progress ?? 0), active: !!a.active, activatedAt: a.started_at ?? new Date().toISOString(),
-      })),
-      copyPositions: svc.filter((r) => r.kind === "copy").map((p) => ({
-        id: p.id, userId: p.user_id, traderId: p.ref_id, invested: Number(p.invested ?? 0),
-        currentValue: Number(p.progress ?? 0), active: !!p.active, startedAt: p.started_at ?? new Date().toISOString(),
-      })),
-      miningContracts: svc.filter((r) => r.kind === "mining").map((c) => ({
-        id: c.id, userId: c.user_id, planId: c.ref_id, units: Number(c.units ?? 1), invested: Number(c.invested ?? 0),
-        mined: Number(c.progress ?? 0), active: !!c.active, startedAt: c.started_at ?? new Date().toISOString(),
-      })),
+      botActivations: svc.filter((r) => r.kind === "bot").map((a) => {
+        const started = a.started_at ?? new Date().toISOString();
+        return {
+          id: a.id, userId: a.user_id, botId: a.ref_id, invested: Number(a.invested ?? 0),
+          earnings: Number(a.progress ?? 0), active: !!a.active, paused: !!pausedMap[pauseKey(a.user_id, "bot", a.ref_id, started)], activatedAt: started,
+        };
+      }),
+      copyPositions: svc.filter((r) => r.kind === "copy").map((p) => {
+        const started = p.started_at ?? new Date().toISOString();
+        return {
+          id: p.id, userId: p.user_id, traderId: p.ref_id, invested: Number(p.invested ?? 0),
+          currentValue: Number(p.progress ?? 0), active: !!p.active, paused: !!pausedMap[pauseKey(p.user_id, "copy", p.ref_id, started)], startedAt: started,
+        };
+      }),
+      miningContracts: svc.filter((r) => r.kind === "mining").map((c) => {
+        const started = c.started_at ?? new Date().toISOString();
+        return {
+          id: c.id, userId: c.user_id, planId: c.ref_id, units: Number(c.units ?? 1), invested: Number(c.invested ?? 0),
+          mined: Number(c.progress ?? 0), active: !!c.active, paused: !!pausedMap[pauseKey(c.user_id, "mining", c.ref_id, started)], startedAt: started,
+        };
+      }),
       userId,
       addressPool: poolRow?.value as { depositAddresses: import("./store").DepositAddress[]; paymentMethods: import("./store").PaymentMethod[] } | null,
+      contactInfo,
+      adminNotifications,
+      memberNotifications,
+      serviceMinDays,
       walletVersion: wallets?.find(w => w.user_id === userId)?.updated_at ?? null,
       isAdmin,
       features,
@@ -206,6 +248,8 @@ export const cloudBootstrap = createServerFn({ method: "POST" })
         referralCode: p.referral_code,
         referredBy: p.referred_by ?? null,
         createdAt: p.created_at ?? new Date().toISOString(),
+        ...(userAccessMap[p.id]?.disabled ? { disabledServices: userAccessMap[p.id]!.disabled as import("./cloud-bridge").ServiceAccessKey[] } : {}),
+        ...(userAccessMap[p.id]?.reason ? { serviceBlockedReason: userAccessMap[p.id]!.reason } : {}),
       })),
       wallets: (wallets ?? []).map((w) => ({
         userId: w.user_id,
@@ -393,7 +437,7 @@ export const cloudAdjustBalance = createServerFn({ method: "POST" })
     return { ok: true, balance };
   });
 
-/** Admin: suspend/unsuspend or verify/unverify a user. */
+/** Admin: block/unblock or verify/unverify a user. */
 export const cloudSetUserFlags = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
@@ -403,12 +447,21 @@ export const cloudSetUserFlags = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase as never, context.userId);
+    if (data.suspended && data.userId === context.userId) {
+      throw new Error("You cannot block your own account");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const patch = {
       ...(data.suspended !== undefined ? { is_suspended: data.suspended } : {}),
       ...(data.verified !== undefined ? { is_verified: data.verified } : {}),
     };
     if (Object.keys(patch).length === 0) return { ok: true };
+    if (data.suspended !== undefined) {
+      const { error: banErr } = await supabaseAdmin.auth.admin.updateUserById(data.userId, {
+        ban_duration: data.suspended ? "876000h" : "none",
+      });
+      if (banErr) throw new Error(banErr.message);
+    }
     const { error } = await supabaseAdmin.from("profiles").update(patch).eq("id", data.userId);
     if (error) throw new Error(error.message);
     if (data.verified !== undefined) {
@@ -430,6 +483,25 @@ export const cloudSetUserFlags = createServerFn({ method: "POST" })
       }
     }
     return { ok: true };
+  });
+
+/** Checks whether a banned email corresponds to a blocked account vs deleted account. */
+export const checkBannedAccountReason = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ email: z.string().email() }).parse(input))
+  .handler(async ({ data }) => {
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: profile } = await supabaseAdmin
+        .from("profiles")
+        .select("is_suspended, deleted_at")
+        .ilike("email", data.email.trim())
+        .maybeSingle();
+      if (profile?.deleted_at) return { reason: "deleted" as const };
+      if (profile?.is_suspended) return { reason: "blocked" as const };
+      return { reason: "unknown" as const };
+    } catch {
+      return { reason: "unknown" as const };
+    }
   });
 
 
@@ -647,3 +719,125 @@ export const cloudSaveWalletConnection = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+const serviceAccessKeySchema = z.enum(["aiBots", "copyTrading", "mining", "goldMining", "investmentPlans", "signals"]);
+
+/** Admin: enable/disable investment services for a user and optionally save a custom restriction reason. */
+export const cloudSetUserServiceAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      userId: z.string().min(1),
+      disabledServices: z.array(serviceAccessKeySchema),
+      reason: z.string().max(400).default(""),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin.from("site_settings").select("value").eq("key", "service_controls").maybeSingle();
+    const current = (row?.value ?? {}) as { userAccess?: Record<string, { disabled?: string[]; reason?: string }>; pausedServices?: Record<string, boolean> };
+    const next = {
+      ...current,
+      userAccess: {
+        ...(current.userAccess ?? {}),
+        [data.userId]: { disabled: data.disabledServices, reason: data.reason.trim() },
+      },
+    };
+    const { error } = await supabaseAdmin
+      .from("site_settings")
+      .upsert({ key: "service_controls", value: next, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Admin: pause, resume, or disconnect a user's active investment service. */
+export const cloudManageServiceConnection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      action: z.enum(["pause", "resume", "disconnect"]),
+      userId: z.string().min(1),
+      kind: z.enum(["bot", "copy", "mining", "investment", "signal"]),
+      refId: z.string().min(1),
+      startedAt: z.string().min(1),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const key = `${data.userId}|${data.kind}|${data.refId}|${data.startedAt}`;
+    const { data: row } = await supabaseAdmin.from("site_settings").select("value").eq("key", "service_controls").maybeSingle();
+    const current = (row?.value ?? {}) as { userAccess?: Record<string, { disabled?: string[]; reason?: string }>; pausedServices?: Record<string, boolean> };
+    const pausedServices = { ...(current.pausedServices ?? {}) };
+    if (data.action === "pause") pausedServices[key] = true;
+    else delete pausedServices[key];
+    await supabaseAdmin
+      .from("site_settings")
+      .upsert({ key: "service_controls", value: { ...current, pausedServices }, updated_at: new Date().toISOString() }, { onConflict: "key" });
+
+    if (data.action === "disconnect" && (data.kind === "bot" || data.kind === "copy" || data.kind === "mining")) {
+      await supabaseAdmin
+        .from("service_connections")
+        .update({ active: false })
+        .eq("user_id", data.userId)
+        .eq("kind", data.kind)
+        .eq("ref_id", data.refId)
+        .eq("active", true);
+    }
+    return { ok: true };
+  });
+
+/** Admin: store broadcast or multi-user in-app notifications so members see them across devices. */
+export const cloudSendMemberNotification = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      userIds: z.array(z.string().min(1)).nullable(),
+      title: z.string().trim().min(1).max(200),
+      body: z.string().trim().min(1).max(2000),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin.from("site_settings").select("value").eq("key", "member_notifications").maybeSingle();
+    const existing = (Array.isArray(row?.value) ? row.value : []) as {
+      id: string; userId: string | null; title: string; body: string; createdAt: string;
+    }[];
+    const stamp = new Date().toISOString();
+    const added = data.userIds === null
+      ? [{ id: crypto.randomUUID(), userId: null, title: data.title, body: data.body, createdAt: stamp }]
+      : data.userIds.map((uidVal) => ({ id: crypto.randomUUID(), userId: uidVal, title: data.title, body: data.body, createdAt: stamp }));
+    const next = [...added, ...existing].slice(0, 500);
+    const { error } = await supabaseAdmin
+      .from("site_settings")
+      .upsert({ key: "member_notifications", value: next, updated_at: stamp }, { onConflict: "key" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Admin: save minimum active days per service before profits can be withdrawn without forfeiture. */
+export const cloudSaveServiceMinDays = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      minDays: z.record(serviceAccessKeySchema, z.number().int().min(0).max(3650)),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase as never, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin.from("site_settings").select("value").eq("key", "service_controls").maybeSingle();
+    const current = (row?.value ?? {}) as Record<string, unknown>;
+    const { error } = await supabaseAdmin
+      .from("site_settings")
+      .upsert(
+        { key: "service_controls", value: { ...current, minDays: data.minDays }, updated_at: new Date().toISOString() },
+        { onConflict: "key" },
+      );
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,8 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/lib/store";
+import { getContactInfo } from "@/lib/admin-control.functions";
 import { toast } from "sonner";
-import { LifeBuoy, Mail, MessageSquare } from "lucide-react";
+import { LifeBuoy, Mail, MessageSquare, Phone } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/support")({
   head: () => ({ meta: [
@@ -26,19 +27,45 @@ function Page() {
   const user = useStore((s) => s.currentUser());
   const send = useStore((s) => s.sendSupportMessage);
   const messages = useStore((s) => s.supportMessages);
+  const contactEmail = useStore((s) => s.settings.contactEmail);
+  const contactPhone = useStore((s) => s.settings.contactPhone);
+  const setContactInfo = useStore((s) => s.setContactInfo);
   const [name, setName] = useState(user?.fullName ?? "");
   const [email, setEmail] = useState(user?.email ?? "");
   const [subject, setSubject] = useState("");
   const [msg, setMsg] = useState("");
 
+  useEffect(() => {
+    getContactInfo({})
+      .then((cfg) => {
+        if (cfg && (cfg.email || cfg.phone)) {
+          setContactInfo({ email: cfg.email ?? "", phone: cfg.phone ?? "" });
+        }
+      })
+      .catch(() => {});
+  }, [setContactInfo]);
+
+  const displayEmail = contactEmail?.trim() || "support@vietai.dev";
+  const displayPhone = contactPhone?.trim() || "";
   const mine = messages.filter((m) => m.userId === user?.id || m.email === email);
 
   return (
     <div className="space-y-6 max-w-3xl">
       <div><h1 className="font-[Space_Grotesk] text-2xl font-bold md:text-3xl">Support Center</h1><p className="text-sm text-muted-foreground">We're here 24/7 to help.</p></div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className={`grid gap-4 sm:grid-cols-2 ${displayPhone ? "lg:grid-cols-4" : "md:grid-cols-3"}`}>
         <Card className="glass-card p-5"><LifeBuoy className="h-5 w-5 text-primary" /><div className="mt-2 font-semibold">Live Chat</div><div className="text-xs text-muted-foreground">Use the chat bubble, bottom-right</div></Card>
-        <Card className="glass-card p-5"><Mail className="h-5 w-5 text-primary" /><div className="mt-2 font-semibold">Email</div><div className="text-xs text-muted-foreground">support@vietai.dev</div></Card>
+        <Card className="glass-card p-5">
+          <Mail className="h-5 w-5 text-primary" />
+          <div className="mt-2 font-semibold">Email</div>
+          <a href={`mailto:${displayEmail}`} className="mt-0.5 block break-all text-xs text-muted-foreground hover:text-primary">{displayEmail}</a>
+        </Card>
+        {displayPhone && (
+          <Card className="glass-card p-5">
+            <Phone className="h-5 w-5 text-primary" />
+            <div className="mt-2 font-semibold">Phone</div>
+            <a href={`tel:${displayPhone.replace(/\s+/g, "")}`} className="mt-0.5 block text-xs text-muted-foreground hover:text-primary">{displayPhone}</a>
+          </Card>
+        )}
         <Card className="glass-card p-5"><MessageSquare className="h-5 w-5 text-primary" /><div className="mt-2 font-semibold">Ticket</div><div className="text-xs text-muted-foreground">Replies arrive in your notifications</div></Card>
       </div>
 

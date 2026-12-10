@@ -210,3 +210,74 @@ export const claimWelcomeBonus = createServerFn({ method: "POST" })
     await writeSetting(supabaseAdmin, "welcome_bonus_claimed", { ...claimed, [context.userId]: new Date().toISOString() });
     return { coin: cfg.coin, usd: cfg.usd };
   });
+
+export type AdminNotificationEvents = {
+  deposit: boolean;
+  withdrawal: boolean;
+  kyc: boolean;
+  support: boolean;
+  loan: boolean;
+};
+
+export type AdminNotificationConfig = {
+  email: string;
+  events: AdminNotificationEvents;
+};
+
+export const DEFAULT_ADMIN_NOTIFICATIONS: AdminNotificationConfig = {
+  email: "",
+  events: { deposit: true, withdrawal: true, kyc: true, support: true, loan: true },
+};
+
+export const getAdminNotificationSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return await readSetting<AdminNotificationConfig>(supabaseAdmin, "admin_notifications", DEFAULT_ADMIN_NOTIFICATIONS);
+  });
+
+export const saveAdminNotificationSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: AdminNotificationConfig) => z.object({
+    email: z.string().trim().max(255).refine((v) => !v || z.string().email().safeParse(v).success, "Enter a valid email address"),
+    events: z.object({
+      deposit: z.boolean(),
+      withdrawal: z.boolean(),
+      kyc: z.boolean(),
+      support: z.boolean(),
+      loan: z.boolean(),
+    }),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await writeSetting(supabaseAdmin, "admin_notifications", data);
+    return { ok: true };
+  });
+
+export type ContactInfoConfig = { email: string; phone: string };
+
+export const getContactInfo = createServerFn({ method: "GET" })
+  .handler(async () => {
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      return await readSetting<ContactInfoConfig | null>(supabaseAdmin, "contact_info", null);
+    } catch {
+      return null;
+    }
+  });
+
+export const saveContactInfo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: ContactInfoConfig) => z.object({
+    email: z.string().trim().max(255).refine((v) => !v || z.string().email().safeParse(v).success, "Enter a valid email address"),
+    phone: z.string().trim().max(60),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await writeSetting(supabaseAdmin, "contact_info", data);
+    return { ok: true };
+  });
+

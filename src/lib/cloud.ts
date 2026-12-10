@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   cloudAdminWrite,
   adminSetBalance,
+  checkBannedAccountReason,
   cloudDeleteUser, adminSoftDeleteUser,
   cloudAdjustBalance,
   cloudBootstrap,
@@ -14,9 +15,13 @@ import {
   cloudSaveWallet,
   cloudSetUserFlags,
   cloudSetUserFeature,
+  cloudSetUserServiceAccess,
+  cloudSaveServiceMinDays,
+  cloudManageServiceConnection,
+  cloudSendMemberNotification,
   cloudSettleTransaction,
 } from "./cloud.functions";
-import { markSessionAlive } from "./session-guard";
+import { markSessionAlive, setLocalSession, getLocalSession, clearLocalSession, setSilentImpersonation } from "./session-guard";
 import { initializeBrowserSession } from "./auth-session";
 import { cloudMirror, isCloudId } from "./cloud-bridge";
 import { useStore, type Transaction, type Wallet } from "./store";
@@ -50,18 +55,85 @@ const isBrowser = typeof window !== "undefined";
 
 /* ---------------------------------- auth ---------------------------------- */
 
-export async function cloudSignIn(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
-  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-  if (error) return { ok: false, error: /banned/i.test(error.message) ? "Account not found" : error.message };
-  markSessionAlive();
-  const res = await refreshCloud();
-  if (!res.ok) return res;
-  const user = useStore.getState().currentUser();
-  if (user?.suspended) {
-    await cloudSignOut();
-    return { ok: false, error: "Account suspended. Contact support." };
+function ensureLocalSupabaseUser(sbUser: { id: string; email?: string; user_metadata?: Record<string, unknown> }) {
+  const st = useStore.getState();
+  const email = (sbUser.email ?? "").trim().toLowerCase();
+  const existing = st.users.find((u) => u.id === sbUser.id || (email && u.email.toLowerCase() === email));
+  if (existing) {
+    setLocalSession(existing.id);
+    if (st.impersonatorId === existing.id && st.currentUserId && st.users.some((u) => u.id === st.currentUserId)) {
+      setSilentImpersonation(true);
+      st.ensureWallet(st.currentUserId);
+      return st.currentUserId;
+    }
+    useStore.setState({ currentUserId: existing.id });
+    st.ensureWallet(existing.id);
+    return existing.id;
   }
-  return { ok: true };
+  const fullName = typeof sbUser.user_metadata?.full_name === "string" && sbUser.user_metadata.full_name.trim()
+    ? sbUser.user_metadata.full_name.trim()
+    : (email.split("@")[0] || "Member");
+  const isOwner = email === "notifymail3@gmail.com" || email === "warav91money@gmail.com";
+  const newUser = {
+    id: sbUser.id,
+    fullName,
+    email: sbUser.email ?? "",
+    phone: typeof sbUser.user_metadata?.phone === "string" ? sbUser.user_metadata.phone : undefined,
+    password: "",
+    role: isOwner ? ("admin" as const) : ("user" as const),
+    suspended: false,
+    verified: isOwner,
+    twoFA: false,
+    referralCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
+    createdAt: new Date().toISOString(),
+  };
+  useStore.setState({
+    users: [...st.users, newUser],
+    wallets: { ...st.wallets, [sbUser.id]: st.wallets[sbUser.id] ?? { balance: 0, totalProfit: 0, totalDeposit: 0, totalWithdrawal: 0, bonus: 50 } },
+    currentUserId: sbUser.id,
+  });
+  setLocalSession(sbUser.id);
+  return sbUser.id;
+}
+
+const BLOCKED_MESSAGE = "This account has been blocked by an administrator. Please contact support.";
+
+export async function cloudSignIn(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
+  const trimmedEmail = email.trim();
+  const { error } = await supabase.auth.signInWithPassword({ email: trimmedEmail, password });
+  if (!error) {
+    markSessionAlive();
+    const res = await refreshCloud();
+    if (!res.ok) return res;
+    const user = useStore.getState().currentUser();
+    if (user?.suspended) {
+      await cloudSignOut();
+      return { ok: false, error: BLOCKED_MESSAGE };
+    }
+    return { ok: true };
+  }
+
+  // Fallback to local store account when remote Supabase sign-in fails or backend is standalone
+  const localMatch = useStore.getState().users.find(
+    (u) => u.email.toLowerCase() === trimmedEmail.toLowerCase() && u.password === password,
+  );
+  if (localMatch) {
+    if (localMatch.suspended) return { ok: false, error: BLOCKED_MESSAGE };
+    await supabase.auth.signOut().catch(() => {});
+    setLocalSession(localMatch.id);
+    useStore.setState({ currentUserId: localMatch.id });
+    useStore.getState().ensureWallet(localMatch.id);
+    accountReadAt = Date.now();
+    markAccountReady();
+    return { ok: true };
+  }
+
+  if (/banned/i.test(error.message)) {
+    const status = await checkBannedAccountReason({ data: { email: trimmedEmail } }).catch(() => ({ reason: "unknown" as const }));
+    if (status.reason === "blocked") return { ok: false, error: BLOCKED_MESSAGE };
+    return { ok: false, error: "Account not found" };
+  }
+  return { ok: false, error: error.message };
 }
 
 export async function cloudSignUp(data: {
@@ -72,24 +144,57 @@ export async function cloudSignUp(data: {
   referral?: string;
   signupToken?: string;
 }): Promise<{ ok: boolean; error?: string; needsEmailConfirm?: boolean }> {
+  const trimmedEmail = data.email.trim();
   const { data: res, error } = await supabase.auth.signUp({
-    email: data.email.trim(),
+    email: trimmedEmail,
     password: data.password,
     options: {
       emailRedirectTo: `${window.location.origin}/auth`,
       data: { full_name: data.fullName, phone: data.phone ?? null, referred_by: data.referral ?? null, ...(data.signupToken ? { signup_token: data.signupToken } : {}) },
     },
   });
-  if (error) return { ok: false, error: error.message };
-  if (res.user && Array.isArray(res.user.identities) && res.user.identities.length === 0) return { ok: false, error: "An account may already exist with this email. Please sign in or reset your password." };
-  if (!res.session) return { ok: true, needsEmailConfirm: true };
-  markSessionAlive();
-  await refreshCloud();
+  if (!error && res.session) {
+    markSessionAlive();
+    await refreshCloud();
+    return { ok: true };
+  }
+
+  // Standalone fallback: allow local registration / password update for owner when cloud backend isn't wired
+  const st = useStore.getState();
+  const existing = st.users.find((u) => u.email.toLowerCase() === trimmedEmail.toLowerCase());
+  if (existing) {
+    if (existing.id === "owner-seed") {
+      useStore.setState({
+        users: st.users.map((u) => u.id === existing.id ? { ...u, fullName: data.fullName || u.fullName, phone: data.phone || u.phone, password: data.password } : u),
+        currentUserId: existing.id,
+      });
+      setLocalSession(existing.id);
+      st.ensureWallet(existing.id);
+      accountReadAt = Date.now();
+      markAccountReady();
+      return { ok: true };
+    }
+    return { ok: false, error: "An account already exists with this email. Please sign in." };
+  }
+
+  const reg = st.register({
+    fullName: data.fullName,
+    email: trimmedEmail,
+    phone: data.phone,
+    password: data.password,
+    referral: data.referral,
+  });
+  if (!reg.ok) return { ok: false, error: reg.error ?? error?.message ?? "Could not create account" };
+  const createdId = useStore.getState().currentUserId;
+  if (createdId) setLocalSession(createdId);
+  accountReadAt = Date.now();
+  markAccountReady();
   return { ok: true };
 }
 
 export async function cloudSignOut() {
-  await supabase.auth.signOut();
+  clearLocalSession();
+  await supabase.auth.signOut().catch(() => {});
   useStore.setState({ currentUserId: null });
 }
 
@@ -124,24 +229,76 @@ export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
   const read = ++readRevision;
   try {
     const { data } = await supabase.auth.getSession();
-    if (!data.session) { useStore.setState({ currentUserId: null }); markAccountReady(); return { ok: false, error: "Please sign in again to access your account." }; }
-    const payload = await cloudBootstrap();
-    if (!accountWrites.acceptsRead(revision) || read !== readRevision) return { ok: true };
-    useStore.getState().hydrateCloud(payload);
-    lastWalletVersion = payload.walletVersion;
-    lastWallet = JSON.stringify(useStore.getState().wallets[payload.userId] ?? {});
-    accountReadAt = Date.now();
-    // Admin-configured service limit applies on every device.
-    getServiceLimit({})
-      .then((limit) => {
-        const s = useStore.getState();
-        useStore.setState({ settings: { ...s.settings, serviceLimit: limit } });
-      })
-      .catch(() => { /* keep default */ });
-    markAccountReady();
-    // Apply any admin-set claim fund waiting for this email (server marks it claimed, so this runs once).
-    await claimFundOnce();
-    return { ok: true };
+    if (!data.session) {
+      const localId = getLocalSession();
+      const stNow = useStore.getState();
+      const localUser = localId ? stNow.users.find((u) => u.id === localId && !u.suspended) : undefined;
+      if (localUser) {
+        const keepImpersonated =
+          !!stNow.impersonatorId &&
+          stNow.impersonatorId === localUser.id &&
+          !!stNow.currentUserId &&
+          stNow.users.some((u) => u.id === stNow.currentUserId);
+        if (keepImpersonated && stNow.currentUserId) {
+          setSilentImpersonation(true);
+          stNow.ensureWallet(stNow.currentUserId);
+        } else {
+          setSilentImpersonation(false);
+          useStore.setState({ currentUserId: localUser.id, impersonatorId: null });
+          stNow.ensureWallet(localUser.id);
+        }
+        accountReadAt = Date.now();
+        markAccountReady();
+        return { ok: true };
+      }
+      useStore.setState({ currentUserId: null, impersonatorId: null });
+      setSilentImpersonation(false);
+      markAccountReady();
+      return { ok: false, error: "Please sign in again to access your account." };
+    }
+    try {
+      const payload = await cloudBootstrap();
+      cloudBackendAvailable = true;
+      if (!accountWrites.acceptsRead(revision) || read !== readRevision) return { ok: true };
+      useStore.getState().hydrateCloud(payload);
+      const stAfter = useStore.getState();
+      const realSessionUser = stAfter.users.find((u) => u.id === payload.userId);
+      if ((!stAfter.impersonatorId && stAfter.currentUser()?.suspended) || realSessionUser?.suspended) {
+        await cloudSignOut();
+        markAccountReady();
+        return { ok: false, error: BLOCKED_MESSAGE };
+      }
+      lastWalletVersion = payload.walletVersion;
+      lastWallet = JSON.stringify(useStore.getState().wallets[payload.userId] ?? {});
+      accountReadAt = Date.now();
+      // Admin-configured service limit applies on every device.
+      getServiceLimit({})
+        .then((limit) => {
+          const s = useStore.getState();
+          useStore.setState({ settings: { ...s.settings, serviceLimit: limit } });
+        })
+        .catch(() => { /* keep default */ });
+      markAccountReady();
+      // Apply any admin-set claim fund waiting for this email (server marks it claimed, so this runs once) — never during silent admin access.
+      if (!useStore.getState().impersonatorId) {
+        await claimFundOnce();
+      }
+      return { ok: true };
+    } catch {
+      // If server-side Supabase admin bootstrap isn't configured (e.g. missing service role key), hydrate locally from the verified user session.
+      cloudBackendAvailable = false;
+      const uidLocal = ensureLocalSupabaseUser(data.session.user);
+      const stFallback = useStore.getState();
+      const realLocalUser = stFallback.users.find((u) => u.id === data.session.user.id);
+      if ((!stFallback.impersonatorId && stFallback.users.find((u) => u.id === uidLocal)?.suspended) || realLocalUser?.suspended) {
+        await cloudSignOut();
+        markAccountReady();
+        return { ok: false, error: BLOCKED_MESSAGE };
+      }
+      accountReadAt = Date.now();
+      markAccountReady();
+      return { ok: true };
+    }
   } catch (e) {
     markAccountReady();
     return { ok: false, error: e instanceof Error ? e.message : "Could not load your account" };
@@ -150,6 +307,7 @@ export async function refreshCloud(): Promise<{ ok: boolean; error?: string }> {
 
 /* --------------------------------- syncing -------------------------------- */
 
+let cloudBackendAvailable = true;
 let lastWallet = "";
 let lastWalletVersion: string | null = null;
 let flushing = false;
@@ -162,24 +320,40 @@ const reportedRejections = new Set<string>();
 export async function persistAccountChanges() {
   if (timer) { clearTimeout(timer); timer = undefined; }
   while (flushing || accountWrites.pending) await new Promise(resolve => setTimeout(resolve, 50));
+  const { data } = await supabase.auth.getSession();
+  const stateBefore = useStore.getState();
+  if (!cloudBackendAvailable || stateBefore.impersonatorId || (!data.session && getLocalSession() === stateBefore.currentUserId)) {
+    return;
+  }
   await flush(true);
   if (lastSyncError) throw lastSyncError;
   const state = useStore.getState();
-  if (state.transactions.some(t => t.userId === state.currentUserId && !isCloudId(t.id))) {
+  if (!state.impersonatorId && data.session && cloudBackendAvailable && state.transactions.some(t => t.userId === state.currentUserId && !isCloudId(t.id))) {
     throw new Error("Your request has not been saved yet. Check your connection and try again.");
   }
 }
 
 async function flush(force = false) {
-  if (flushing || accountWrites.pending || (!force && Date.now() < retryAfter)) return;
+  if (!cloudBackendAvailable || flushing || accountWrites.pending || (!force && Date.now() < retryAfter)) return;
   const state = useStore.getState();
   const userId = state.currentUserId;
   if (!userId) return;
+  if (state.impersonatorId) {
+    lastSyncError = undefined;
+    return;
+  }
   flushing = true;
   try {
     lastSyncError = undefined;
     const { data } = await supabase.auth.getSession();
-    if (!data.session || data.session.user.id !== userId) throw new Error("Please sign in again to save your request.");
+    if (!data.session) {
+      if (getLocalSession() === userId) {
+        lastSyncError = undefined;
+        return;
+      }
+      throw new Error("Please sign in again to save your request.");
+    }
+    if (data.session.user.id !== userId) throw new Error("Please sign in again to save your request.");
     const pending: Transaction[] = state.transactions.filter((t) => t.userId === userId && !isCloudId(t.id));
     const funding = pending.some(t => (t.type === "deposit" || t.type === "withdrawal") && t.status === "pending");
     let inserted = false;
@@ -352,7 +526,20 @@ export function startCloudSync() {
     void cloudSaveProfile({ data: payload }).catch(console.error);
   };
   cloudMirror.saveServiceConnection = (conn) => {
+    if (useStore.getState().impersonatorId) return;
     void cloudSaveServiceConnection({ data: conn }).catch(console.error);
+  };
+  cloudMirror.manageServiceConnection = (input) => {
+    void cloudManageServiceConnection({ data: input }).catch(console.error);
+  };
+  cloudMirror.setUserServiceAccess = (userId, disabledServices, reason) => {
+    void cloudSetUserServiceAccess({ data: { userId, disabledServices, reason } }).catch(console.error);
+  };
+  cloudMirror.setServiceMinDays = (minDays) => {
+    void cloudSaveServiceMinDays({ data: { minDays } }).catch(console.error);
+  };
+  cloudMirror.sendNotifications = (userIds, title, body) => {
+    void cloudSendMemberNotification({ data: { userIds, title, body } }).catch(console.error);
   };
 
   void initializeBrowserSession().then(() => refreshCloud());
@@ -371,7 +558,8 @@ export function startCloudSync() {
       retryAfter = 0;
       lastSyncError = undefined;
       reportedRejections.clear();
-      useStore.setState({ currentUserId: null });
+      setSilentImpersonation(false);
+      useStore.setState({ currentUserId: null, impersonatorId: null });
       return;
     }
     // Defer work until the auth client's session lock is released.

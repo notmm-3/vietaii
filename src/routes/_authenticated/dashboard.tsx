@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { loadPublishedNewsletters } from "@/lib/newsletter-client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -72,6 +73,12 @@ function Dashboard() {
     </div>
   );
 
+  const [hasDispatches, setHasDispatches] = useState(false);
+  useEffect(() => {
+    void loadPublishedNewsletters()
+      .then((list) => setHasDispatches(list.length > 0))
+      .catch(() => {});
+  }, []);
   return (
     <div className="space-y-4">
       <ConnectWalletDialog open={connectOpen} onOpenChange={setConnectOpen} />
@@ -81,7 +88,16 @@ function Dashboard() {
           <h1 className="text-2xl font-bold md:text-3xl">Welcome back, {user.fullName.split(" ")[0]}!</h1>
           <p className="text-sm text-muted-foreground">Your investment dashboard overview</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {hasDispatches && (
+            <Button
+              variant="outline"
+              onClick={() => window.dispatchEvent(new CustomEvent("vietai:open-newsletter"))}
+            >
+              <Newspaper className="mr-2 h-4 w-4 text-primary" />
+              Newsletters
+            </Button>
+          )}
           <Button variant="outline" onClick={() => setConnectOpen(true)}><WalletIcon className="mr-2 h-4 w-4" />Connect Wallet</Button>
           <Button asChild className="bg-success text-success-foreground hover:bg-success/90"><Link to="/investment-plans"><ArrowUpRight className="mr-2 h-4 w-4" />Invest Now</Link></Button>
         </div>

@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { authenticatedIdentity, matchesSession } from "@/lib/auth-session";
 import { Mail, Lock, Eye, EyeOff, User, Phone, ShieldCheck, Zap, Radio, ArrowRight } from "lucide-react";
 
-type Search = { mode?: "login" | "register" };
+type Search = { mode?: "login" | "register"; blocked?: string };
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [
@@ -26,18 +26,28 @@ export const Route = createFileRoute("/auth")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ]}),
-  validateSearch: (s: Record<string, unknown>): Search => ({ mode: s.mode === "register" ? "register" : "login" }),
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    mode: s.mode === "register" ? "register" : "login",
+    blocked: s.blocked === "1" ? "1" : undefined,
+  }),
   component: Auth,
 });
+
+const BLOCKED_TEXT = "This account has been blocked by an administrator. Please contact support.";
 
 function Auth() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const user = useStore((s) => s.currentUser());
   useEffect(() => {
+    if (search.blocked === "1") {
+      toast.error(BLOCKED_TEXT, { id: "account-blocked" });
+    }
+  }, [search.blocked]);
+  useEffect(() => {
     let cancelled = false;
     void authenticatedIdentity().then(identity => {
-      if (!cancelled && user && matchesSession(user.id, identity?.id)) {
+      if (!cancelled && user && !user.suspended && matchesSession(user.id, identity?.id)) {
         void navigate({ to: user.role === "admin" ? "/admin" : "/dashboard" });
       }
     });
@@ -67,6 +77,11 @@ function Auth() {
       <div className="flex items-center justify-center p-4 md:p-8">
         <Card className="glass-card w-full max-w-md p-6 md:p-8">
           <div className="mb-6 flex items-center justify-between lg:hidden"><Logo /><Link to="/" className="text-sm text-muted-foreground">Home</Link></div>
+          {search.blocked === "1" && (
+            <div className="mb-5 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+              {BLOCKED_TEXT}
+            </div>
+          )}
           <Tabs defaultValue={search.mode ?? "login"}>
             <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="login">Sign In</TabsTrigger><TabsTrigger value="register">Register</TabsTrigger></TabsList>
             <TabsContent value="login" className="mt-6"><LoginForm /></TabsContent>

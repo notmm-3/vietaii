@@ -8,10 +8,32 @@ export type ServiceConnection =
   | { kind: "copy"; traderId: string; invested: number; currentValue: number; active: boolean; startedAt: string }
   | { kind: "mining"; planId: string; units: number; invested: number; mined: number; active: boolean; startedAt: string };
 
+export type ServiceAccessKey =
+  | "aiBots"
+  | "copyTrading"
+  | "mining"
+  | "goldMining"
+  | "investmentPlans"
+  | "signals";
+
 export type CloudMirror = {
   settleTx?: (id: string, approve: boolean) => void;
   /** Persist a service activation (active=true inserts, active=false closes the matching open row). */
   saveServiceConnection?: (conn: ServiceConnection) => void;
+  /** Admin: pause, resume, or disconnect any member's service connection. */
+  manageServiceConnection?: (input: {
+    action: "pause" | "resume" | "disconnect";
+    userId: string;
+    kind: "bot" | "copy" | "mining" | "investment" | "signal";
+    refId: string;
+    startedAt: string;
+  }) => void;
+  /** Admin: enable or disable investment service access for a member. */
+  setUserServiceAccess?: (userId: string, disabledServices: ServiceAccessKey[], reason: string) => void;
+  /** Admin: set minimum active days per service before profits can be withdrawn. */
+  setServiceMinDays?: (minDays: Partial<Record<ServiceAccessKey, number>>) => void;
+  /** Admin: persist targeted or broadcast in-app notifications for members. */
+  sendNotifications?: (userIds: string[] | null, title: string, body: string) => void;
   adjustBalance?: (userId: string, delta: number, note: string) => void;
   setUserFlags?: (userId: string, flags: { suspended?: boolean; verified?: boolean }) => void;
   /** Admin: persist an absolute wallet snapshot + freshly created rows for any user. */
